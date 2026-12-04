@@ -631,7 +631,7 @@ function AdaptiveNowPlaying({
   listeningSessions: LibraryState['activity']['sessions'];
   reduceMotion: boolean;
 }): React.ReactElement {
-  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, metadata, listeningSessions);
+  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
   const {screenReader, app: appBackground} = useDisplay();
   const accent = themeAccent(theme);
   const stationName = station?.name ?? 'No station tuned';

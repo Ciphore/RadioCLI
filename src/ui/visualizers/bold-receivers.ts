@@ -42,19 +42,6 @@ const flowField: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Seventies racing stripes: fat bands of colour sweeping diagonally across the panel and bending as they go.
-const retroStripes: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const v = y / p.ph, bend = Math.sin(x / p.pw * Math.PI * 1.5 + t * 0.4) * 0.28 + (x / p.pw - 0.5) * 0.5;
-    const stripe = (v - 0.5 - bend) * 7 + 3.5, index = Math.floor(stripe), inside = stripe - index;
-    const on = index >= 0 && index < 7 && inside > 0.1;
-    p.px(x, y, on ? ink(index / 3 - 1, 0.78 + 0.12 * Math.sin(x * 0.2 - t * 6 + index)) : ink(-0.6, 0.1));
-  }
-  p.flush();
-  return g.finish();
-};
-
 const ARCS = ['╭╯', '╰╮'];
 // A floor of arc tiles: each one is turned one of two ways, and waves of turning roll through, rewriting the maze as they pass.
 const arcTiles: Builder = (pulse, width, height, theme) => {
@@ -91,19 +78,6 @@ const halftoneWave: Builder = (pulse, width, height, theme) => {
     const level = clamp(0.5 + 0.5 * Math.sin(a * 9 - t * 3) * Math.exp(-a * 0.9) + 0.5 * Math.sin(b2 * 9 - t * 3.4) * Math.exp(-b2 * 0.9));
     g.set(x, y, level > 0.78 ? '⬤' : level > 0.58 ? '●' : level > 0.38 ? '•' : level > 0.2 ? '∙' : '·', ink(u * 0.8 + level * 0.6 - 0.4, 0.3 + 0.7 * level), undefined, level > 0.58);
   }
-  return g.finish();
-};
-
-// Marbled paper: inks floated on water and combed, the veins folding back on themselves as the tray is tilted.
-const marbling: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const u = x / p.ph * 0.9, v = y / p.ph * 0.9;
-    const wx = u + 0.5 * noise(u * 1.4 + t * 0.05, v * 1.4, 1) + 0.25 * Math.sin(v * 5 + t * 0.2), wy = v + 0.5 * noise(u * 1.4, v * 1.4 - t * 0.05, 2) + 0.2 * Math.sin(u * 4 - t * 0.15);
-    const vein = noise(wx * 2.2, wy * 2.2, 3) * 9 + wx * 1.5, band2 = Math.floor(vein), edge = Math.abs(vein - band2 - 0.5) * 2;
-    p.px(x, y, g.paint.ink(edge > 0.86 ? 0.92 : 0.22 + 0.43 * hash(band2, 4) + 0.1 * edge));
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -187,8 +161,8 @@ const testCard: Builder = (pulse, width, height, theme) => {
 
 export const boldReceiverBuilders = {
   'demo-plasma': demoPlasma, 'flow-field': flowField,
-  'retro-stripes': retroStripes, 'arc-tiles': arcTiles, 'glyph-tide': glyphTide,
-  'halftone-wave': halftoneWave, marbling, 'circuit-traces': circuitTraces,
+  'arc-tiles': arcTiles, 'glyph-tide': glyphTide,
+  'halftone-wave': halftoneWave, 'circuit-traces': circuitTraces,
   aura,
   'ink-bloom': inkBloom, 'test-card': testCard
 };

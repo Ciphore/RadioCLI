@@ -7,8 +7,8 @@ import {receiverStyleNames} from './receiver-style-registry.js';
 import {buildVisualizer} from './receiver-visualizers.js';
 
 const sets = {
-  oel: {builders: oelReceiverBuilders, count: 8},
-  playerviz: {builders: playervizReceiverBuilders, count: 6}
+  oel: {builders: oelReceiverBuilders, count: 5},
+  playerviz: {builders: playervizReceiverBuilders, count: 4}
 };
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 const frame = (style: ReceiverStyle, pulse: number, theme: 'violet' | 'mono' | 'ruby' | 'blue' = 'violet') =>
@@ -80,6 +80,5 @@ describe('OEL and classic media player details', () => {
     expect(text('oel-dancers')).toMatch(/DEMO\s+GROOVE/);
     expect(text('car-tachometer')).toMatch(/RPM[\s\S]*MPH/);
     expect(text('xplod-ring')).toMatch(/XPLOD[\s\S]*101\.9/);
-    expect(text('minidisc')).toMatch(/MDLP[\s\S]*ATRAC3[\s\S]*LIVE/);
   });
 });

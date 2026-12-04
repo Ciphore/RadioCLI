@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, type Builder} from './cell-canvas.js';
+import {TAU, braille, fract, grid, mix, seconds, smooth, type Builder} from './cell-canvas.js';
 
 const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 const safe = (theme: ThemeName) => (hex: string): string => {
@@ -66,46 +66,6 @@ const tourbillon: Builder = (pulse, width, height, theme) => {
     g.write(2, g.h - 1, 'SWISS MADE', mix(plate, steel, 0.5), bg);
     g.write(g.w - 11, g.h - 1, '21 JEWELS', ruby, bg);
   }
-  return g.finish();
-};
-
-// 9. Gothic cathedral stained-glass rose window: 12-fold stone tracery mullions illuminated by a traversing diagonal sunbeam.
-const roseWindow: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const wall = c('#0b0b10'), stone = c('#181920');
-  const cx = p.pw / 2, cy = p.ph / 2, R = Math.max(3, Math.min(p.ph * 0.47, p.pw * 0.38));
-  const beamCenter = Math.sin(t * 0.32) * R * 1.15;
-  const swell = 0.85 + 0.3 * kick(t);
-  for (let y = 0; y < p.ph; y++) {
-    for (let x = 0; x < p.pw; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy) / R;
-      if (d > 1.04) {
-        // Subtle nave dust motes catching stray light outside the rose.
-        const mote = hash(x * 13 + y, Math.floor(t * 0.7)) > 0.996 ? 0.35 : 0;
-        p.px(x, y, mix(wall, g.paint.accent, mote));
-        continue;
-      }
-      if (d > 0.96) { p.px(x, y, stone); continue; }
-      const ang = (Math.atan2(dy, dx) + TAU) % TAU;
-      const sector = Math.floor(ang / TAU * 12), secF = fract(ang / TAU * 12);
-      const petalRib = Math.abs(secF - 0.5) > 0.44 && d > 0.18;
-      const ringRib = Math.abs(d - 0.2) < 0.045 || Math.abs(d - 0.58) < 0.042 || Math.abs(d - 0.82) < 0.04;
-      const archRib = d > 0.58 && d < 0.82 && Math.abs((d - 0.58) / 0.24 - Math.sin(secF * Math.PI) * 0.85) < 0.08;
-      if (petalRib || ringRib || archRib) { p.px(x, y, stone); continue; }
-      // Jewel-toned stained glass color per ring & petal, lit dynamically by the diagonal sunbeam.
-      const hueShift = d < 0.2 ? 0.0 : d < 0.58 ? (sector % 2 ? 0.75 : -0.65) : d < 0.82 ? (sector % 3 - 1) * 0.85 : (sector % 2 ? -0.85 : 0.9);
-      const jewel = g.paint.fan(hueShift + Math.sin(t * 0.15) * 0.2);
-      const beamDist = Math.abs((dx * 0.75 + dy * 0.65) - beamCenter);
-      const sun = Math.exp(-(beamDist * beamDist) / Math.max(18, R * R * 0.28)) * swell;
-      const bandBoost = band(sector * 1.8, t) * 0.28;
-      const litGlass = mix(mix(wall, jewel, 0.42 + bandBoost), mix(jewel, '#ffffff', 0.48), clamp(sun));
-      p.px(x, y, litGlass);
-    }
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -191,6 +151,5 @@ const chessMatch: Builder = (pulse, width, height, theme) => {
 
 export const atelierReceiverBuilders = {
   tourbillon,
-  'rose-window': roseWindow,
   'chess-match': chessMatch
 };

@@ -1,6 +1,6 @@
 import type {ThemeName} from '../../types.js';
 import {themeAccent} from '../theme.js';
-import {TAU, band, clamp, fract, hash, kick, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {TAU, band, clamp, fract, kick, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 
 type Cell = {text: string; color: string; backgroundColor?: string};
 type Line = {text: string; color: string; segments: Cell[]};
@@ -139,38 +139,6 @@ const barsAndWaves: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// Iconic Windows Media Player XP "Energy Bliss": sweeping translucent silky plasma ribbons and drifting luminous motes.
-const energyBliss: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const surge = 0.78 + 0.42 * kick(t);
-  s.shade((u, v, ink) => {
-    let total = 0, top = 0, topTint = 0.5;
-    for (let r = 0; r < 5; r++) {
-      const p = r * 1.17 + t * (0.48 + r * 0.09);
-      const center = Math.sin(u * (1.25 + r * 0.22) + p) * (0.46 + 0.12 * Math.sin(t * 0.7 + r))
-        + Math.cos(u * 2.4 - p * 0.7) * 0.18 + (r - 2) * 0.15;
-      const d = Math.abs(v - center);
-      const thick = 0.14 + 0.06 * Math.sin(u * 2.1 + p * 1.3);
-      const body = Math.exp(-(d * d) / (thick * thick * 1.4)) * 0.36;
-      const edge = Math.exp(-((d - thick * 0.65) ** 2) * 260) * 0.95;
-      const glow = (body + edge) * (0.75 + 0.35 * band(r * 3.2, t)) * surge;
-      const tint = tri(r / 5 + u * 0.16 + t * 0.05);
-      if (glow > top) { top = glow; topTint = tint; }
-      total += glow;
-    }
-    ink.tint = topTint;
-    return total * 0.72;
-  });
-  // Drifting glowing motes caught in the ribbons.
-  for (let m = 0; m < 16; m++) {
-    const mu = (fract(hash(m, 3) + t * (0.04 + 0.06 * hash(m, 4))) * 2 - 1) * s.U;
-    const mv = Math.sin(mu * 1.5 + t * 0.8 + m) * 0.65;
-    s.dot(mu, mv, hash(m, 5), (0.65 + 0.65 * kick(t)) * s.gain);
-  }
-  return s.finish();
-};
-
 // Classic WMP "Blazing Colors": fluid iridescent interference bands folding outward from shifting focal points.
 const blazingColors: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -263,39 +231,9 @@ const avsSuperscope: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// WMP "Scope" / Winamp dual-channel glowing stereo oscilloscope with center beat-spike bridges.
-const scopePeaks: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const midL = s.ph * 0.3, midR = s.ph * 0.7, amp = s.ph * 0.2;
-  let prevL: number | undefined, prevR: number | undefined;
-  for (let x = 0; x < s.w; x++) {
-    const u = x / Math.max(1, s.w - 1) * 2 - 1;
-    const yL = Math.round(midL + wave(u, t) * amp);
-    const yR = Math.round(midR + wave(u * 1.15 + 0.6, t * 1.04 + 0.9) * amp);
-    // Subtle phosphor graticule & center harmonic beat spikes bridging L and R.
-    if (x % 6 === 0) {
-      const spike = Math.round(band(x / 6 * 1.5, t) * (s.ph * 0.22));
-      const cy = Math.floor(s.ph / 2);
-      for (let d = -spike; d <= spike; d++) s.put(x, cy + d, 0.52, 0.32 * (1 - Math.abs(d) / Math.max(1, spike + 1)));
-    }
-    s.trace(x, yL, prevL, 0.2, 1.35);
-    s.trace(x, yR, prevR, 0.82, 1.35);
-    for (const dy of [-2, -1, 1, 2]) {
-      const halo = Math.abs(dy) === 1 ? 0.42 : 0.15;
-      s.put(x, yL + dy, 0.2, halo);
-      s.put(x, yR + dy, 0.82, halo);
-    }
-    prevL = yL; prevR = yR;
-  }
-  return s.finish();
-};
-
 export const playervizReceiverBuilders = {
   'bars-and-waves': barsAndWaves,
-  'energy-bliss': energyBliss,
   'blazing-colors': blazingColors,
   'geiss-vortex': geissVortex,
   'avs-superscope': avsSuperscope,
-  'scope-peaks': scopePeaks,
 };

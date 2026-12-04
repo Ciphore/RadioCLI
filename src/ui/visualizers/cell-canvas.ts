@@ -6,10 +6,7 @@ type Line = {text: string; color: string; segments: Cell[]};
 export type ReceiverData = {
   nowMs?: number;
   listeningSeconds?: number;
-  streamSeconds?: number;
   stopwatchSeconds?: number;
-  title?: string;
-  paused?: boolean;
 };
 export type Builder = (pulse: number, width: number, height: number, theme: ThemeName, data?: ReceiverData) => Line[];
 export type Rgb = [number, number, number];

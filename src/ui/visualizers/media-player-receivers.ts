@@ -225,31 +225,6 @@ const musicalColors: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// The waveform fed back into itself: every echo a little larger and further round.
-const milkdrop: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const samples = Math.max(8, Math.min(120, s.w));
-  for (let k = 10; k >= 0; k--) {
-    const tk = t - k * 0.06;
-    const zoom = 1.2 ** k;
-    const turn = k * 0.11 * Math.sin(t * 0.21) + t * 0.1;
-    const c = Math.cos(turn) * zoom, sn = Math.sin(turn) * zoom;
-    const tint = tri(k / 11 + t * 0.04);
-    const amount = (k ? 0.5 : 1.1) * 0.84 ** k * s.gain;
-    const drive = 0.5 + 0.5 * kick(tk);
-    let pu = 0, pv = 0;
-    for (let i = 0; i <= samples; i++) {
-      const x = (i / samples * 2 - 1) * 0.75;
-      const y = (Math.sin(x * 5.3 + tk * 3.1) * 0.6 + Math.sin(x * 12 - tk * 4.7) * 0.3) * drive * 0.4;
-      const u = x * c - y * sn, v = x * sn + y * c;
-      if (i) s.line(pu, pv, u, v, tint, amount);
-      pu = u; pv = v;
-    }
-  }
-  return s.finish();
-};
-
 // Fans of beams sweeping up through haze from three rigs under the stage.
 const laserShow: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -384,7 +359,6 @@ export const mediaPlayerReceiverBuilders = {
   plenoptic,
   spikes,
   'musical-colors': musicalColors,
-  milkdrop,
   'laser-show': laserShow,
   disco,
   ridgeline,

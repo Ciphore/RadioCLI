@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {sessionSeconds} from '../activity/stats.js';
 import {stationKey} from '../storage/store.js';
-import type {IcyNowPlaying, ListeningSession, PlaybackState, ReceiverStyle, Station} from '../types.js';
+import type {ListeningSession, PlaybackState, ReceiverStyle, Station} from '../types.js';
 import {useDisplay} from './display-context.js';
 import {useReceiverPulse} from './receiver-animation.js';
 import {seconds, type ReceiverData} from './visualizers/cell-canvas.js';
@@ -10,16 +10,15 @@ export function useReceiverFrame(
   style: ReceiverStyle,
   station: Station | null,
   playback: PlaybackState,
-  metadata: IcyNowPlaying | null,
   sessions?: ListeningSession[]
 ): {pulse: number; data?: ReceiverData} {
   const pulse = useReceiverPulse();
   const {reduceMotion} = useDisplay();
   const [, refreshClock] = useState(0);
-  const wallClock = style === 'golden-gate-live' || style === 'nixie-deck';
+  const wallClock = style === 'golden-gate-live';
   useEffect(() => {
     const needsTick = (wallClock && (reduceMotion || playback.state === 'paused')) ||
-      (reduceMotion && playback.state === 'playing' && (style === 'odometer' || style === 'minidisc'));
+      (reduceMotion && playback.state === 'playing' && style === 'odometer');
     if (!playback.ready || !needsTick) return;
     const id = setInterval(() => refreshClock(Date.now()), 1000);
     return () => clearInterval(id);
@@ -48,18 +47,9 @@ export function useReceiverFrame(
       return {pulse, data: {listeningSeconds: recordedSeconds + Math.max(confirmed, Number.isFinite(live) ? live : 0)}};
     }
     case 'golden-gate-live':
-    case 'nixie-deck':
       return {pulse, data: {nowMs: Date.now()}};
     case 'segment-clock':
       return {pulse: reduceMotion ? 0 : pulse, data: {stopwatchSeconds: seconds(pulse)}};
-    case 'minidisc': {
-      const elapsed = (Date.now() - Date.parse(playback.startedAt ?? '')) / 1000;
-      return {pulse, data: {
-        streamSeconds: playback.elapsedSeconds ?? (playback.state === 'playing' && Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0),
-        title: metadata?.title || station?.name,
-        paused: playback.state === 'paused'
-      }};
-    }
     default:
       return {pulse};
   }

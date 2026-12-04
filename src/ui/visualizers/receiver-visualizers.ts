@@ -116,11 +116,8 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   silk: buildSilk,
   'ripple-tank': rippleTank,
   phyllotaxis: buildPhyllotaxis,
-  harmonograph: buildHarmonograph,
   moire: buildMoire,
   galaxy: buildGalaxy,
-  caustics: buildCaustics,
-  lorenz: buildLorenz,
   fern: buildFern,
   chladni: buildChladni,
   tesseract,
@@ -1300,39 +1297,6 @@ function buildPhyllotaxis(
   return brailleToLines(canvas, accent);
 }
 
-function buildHarmonograph(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const ax = dotsWide * 0.44;
-  const ay = dotsHigh * 0.44;
-  const f1 = 2 + 0.3 * Math.sin(pulse * 0.01);
-  const f2 = 3 + 0.3 * Math.cos(pulse * 0.012);
-  const phase = pulse * 0.02;
-  const samples = 900;
-
-  for (let s = 0; s < samples; s += 1) {
-    const t = s * 0.05;
-    const decay = Math.exp(-t * 0.022);
-    const x = cx + ax * decay * Math.sin(f1 * t + phase);
-    const y = cy + ay * decay * Math.sin(f2 * t + phase * 1.3);
-    const frac = s / samples;
-    const colorIndex = Math.min(ramp.length - 1, 1 + Math.round((1 - frac) * (ramp.length - 2)));
-    brailleSet(canvas, x, y, ramp[colorIndex] ?? accent);
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
 function buildMoire(
   pulse: number,
   width: number,
@@ -1489,101 +1453,6 @@ function buildGalaxy(
     const sx = hashNoise(s, 30, 0) * dotsWide;
     const sy = hashNoise(s, 31, 0) * dotsHigh;
     brailleSet(canvas, sx, sy, '#ffffff');
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildCaustics(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const grid = emptyMotionGrid(width, height, '#04141a');
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const nx = (x / width) * 6;
-      const ny = (y / height) * 6;
-      const field =
-        Math.sin(nx + pulse * 0.06) +
-        Math.sin(ny * 1.3 - pulse * 0.05) +
-        Math.sin((nx + ny) * 0.9 + pulse * 0.04) +
-        Math.sin((nx - ny) * 1.1 - pulse * 0.045);
-      const ridged = 1 - Math.abs(field) / 4;
-      const value = Math.pow(clampNumber(ridged, 0, 1), 3);
-      let glyph = ' ';
-      if (value > 0.86) {
-        glyph = '█';
-      } else if (value > 0.72) {
-        glyph = '▓';
-      } else if (value > 0.58) {
-        glyph = '▒';
-      } else if (value > 0.45) {
-        glyph = '░';
-      } else if (value > 0.33) {
-        glyph = '·';
-      }
-
-      if (glyph !== ' ') {
-        const colorIndex = Math.min(ramp.length - 1, Math.max(1, Math.round(value * (ramp.length - 1))));
-        paintCell(grid, x, y, glyph, value > 0.86 ? '#dffaff' : ramp[colorIndex] ?? accent);
-      }
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
-function buildLorenz(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const steps = 1500;
-  const dt = 0.009;
-  const sigma = 10;
-  const rho = 28;
-  const beta = 8 / 3;
-  const points: Array<[number, number, number]> = [];
-  let x = 0.1;
-  let y = 0;
-  let z = 0;
-
-  for (let i = 0; i < steps; i += 1) {
-    x += sigma * (y - x) * dt;
-    y += (x * (rho - z) - y) * dt;
-    z += (x * y - beta * z) * dt;
-    points.push([x, y, z]);
-  }
-
-  const angle = pulse * 0.02;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const scaleX = (dotsWide * 0.42) / 26;
-  const scaleZ = (dotsHigh * 0.46) / 26;
-  const head = Math.floor(pulse * 6) % steps;
-
-  for (let i = 0; i < steps; i += 1) {
-    const point = points[i]!;
-    const rx = point[0] * cos - point[1] * sin;
-    const sx = cx + rx * scaleX;
-    const sy = cy - (point[2] - 25) * scaleZ;
-    const distance = (i - head + steps) % steps;
-    const depth = clampNumber((point[2] - 5) / 40, 0, 1);
-    const color = distance < 45 ? '#ffffff' : ramp[Math.min(ramp.length - 1, 1 + Math.round(depth * (ramp.length - 2)))] ?? accent;
-    brailleSet(canvas, sx, sy, color);
   }
 
   return brailleToLines(canvas, accent);

@@ -22,7 +22,6 @@ export const receiverStyleRegistry = [
   {id: 'tunnel', maxRows: 14, minRows: 7},
   {id: 'infinity-mirror', maxRows: 14, minRows: 7},
   {id: 'phosphene', maxRows: 14, minRows: 7},
-  {id: 'phosphene-ii', maxRows: 14, minRows: 7},
   {id: 'xplod-ring', maxRows: 14, minRows: 7},
   {id: 'radial-eq', maxRows: 14, minRows: 7},
   {id: 'radial-spectrum', maxRows: 14, minRows: 7},
@@ -32,10 +31,8 @@ export const receiverStyleRegistry = [
   // Scopes, strings, and geometric curves
   {id: 'lissajous', maxRows: 14, minRows: 7},
   {id: 'avs-superscope', maxRows: 14, minRows: 7},
-  {id: 'harmonograph', maxRows: 14, minRows: 7},
   {id: 'harmonograph-ii', maxRows: 14, minRows: 7},
   {id: 'torus-knot-ii', maxRows: 14, minRows: 7},
-  {id: 'lorenz', maxRows: 14, minRows: 7},
   {id: 'lorenz-ii', maxRows: 14, minRows: 7},
   {id: 'goniometer', maxRows: 14, minRows: 7},
   {id: 'phase-scope', maxRows: 14, minRows: 7},
@@ -43,7 +40,6 @@ export const receiverStyleRegistry = [
   {id: 'string-art', maxRows: 14, minRows: 7},
   {id: 'chladni', maxRows: 14, minRows: 7},
   {id: 'snowflake', maxRows: 14, minRows: 7},
-  {id: 'mandala', maxRows: 14, minRows: 7},
   {id: 'flower-of-life', maxRows: 14, minRows: 7},
   {id: 'gyroscope', maxRows: 14, minRows: 7},
 
@@ -63,7 +59,6 @@ export const receiverStyleRegistry = [
   {id: 'fractal-tree', maxRows: 14, minRows: 7},
   {id: 'julia', maxRows: 14, minRows: 7},
   {id: 'newton', maxRows: 14, minRows: 7},
-  {id: 'newton-ii', maxRows: 14, minRows: 7},
   {id: 'neural-net', maxRows: 14, minRows: 7},
 
   // Waves, folds, and layered contours
@@ -74,27 +69,20 @@ export const receiverStyleRegistry = [
   {id: 'silk-ii', maxRows: 14, minRows: 7},
   {id: 'silk-fold', maxRows: 14, minRows: 7},
   {id: 'braille-wave-ii', maxRows: 14, minRows: 7},
-  {id: 'milkdrop', maxRows: 14, minRows: 7},
-  {id: 'energy-bliss', maxRows: 14, minRows: 7},
   {id: 'afterglow', maxRows: 14, minRows: 7},
-  {id: 'scope-peaks', maxRows: 14, minRows: 7},
   {id: 'heartbeat', maxRows: 14, minRows: 7},
-  {id: 'retro-stripes', maxRows: 14, minRows: 7},
 
   // Fluid light, plasma, and particles
   {id: 'ripple-tank', maxRows: 14, minRows: 7},
-  {id: 'caustics', maxRows: 14, minRows: 7},
   {id: 'caustics-ii', maxRows: 14, minRows: 7},
   {id: 'pool-light', maxRows: 14, minRows: 7},
   {id: 'lava-lamp', maxRows: 14, minRows: 7},
   {id: 'ink-bloom', maxRows: 14, minRows: 7},
   {id: 'demo-plasma', maxRows: 14, minRows: 7},
   {id: 'crossfade', maxRows: 14, minRows: 7},
-  {id: 'crossfade-ii', maxRows: 14, minRows: 7},
   {id: 'ambience', maxRows: 14, minRows: 7},
   {id: 'aura', maxRows: 14, minRows: 7},
   {id: 'blazing-colors', maxRows: 14, minRows: 7},
-  {id: 'holi', maxRows: 14, minRows: 7},
   {id: 'wind-map', maxRows: 14, minRows: 7},
   {id: 'flow-field', maxRows: 14, minRows: 7},
   {id: 'soda-fizz', maxRows: 14, minRows: 7},
@@ -108,7 +96,6 @@ export const receiverStyleRegistry = [
   {id: 'vfd-spectrum', maxRows: 14, minRows: 7},
   {id: 'leds', maxRows: 10, minRows: 7},
   {id: 'leds-ii', maxRows: 14, minRows: 7},
-  {id: 'led-ladder', maxRows: 14, minRows: 7},
   {id: 'copper-bars', maxRows: 14, minRows: 7},
   {id: 'copper-bars-ii', maxRows: 14, minRows: 7},
   {id: 'progress-bars', maxRows: 14, minRows: 7},
@@ -125,10 +112,8 @@ export const receiverStyleRegistry = [
   {id: 'fair-isle', maxRows: 14, minRows: 7},
   {id: 'knotwork', maxRows: 14, minRows: 7},
   {id: 'zellige', maxRows: 14, minRows: 7},
-  {id: 'rose-window', maxRows: 14, minRows: 7},
   {id: 'kaleidoscope', maxRows: 14, minRows: 7},
   {id: 'kaleidoscope-ii', maxRows: 14, minRows: 7},
-  {id: 'marbling', maxRows: 14, minRows: 7},
   {id: 'mondrian', maxRows: 14, minRows: 7},
   {id: 'klimt', maxRows: 14, minRows: 7},
   {id: 'musical-colors', maxRows: 14, minRows: 7},
@@ -142,7 +127,6 @@ export const receiverStyleRegistry = [
   {id: 'boot-sequence', maxRows: 14, minRows: 7},
   {id: 'glyph-tide', maxRows: 14, minRows: 7},
   {id: 'circuit-traces', maxRows: 14, minRows: 7},
-  {id: 'pipes', maxRows: 14, minRows: 7},
   {id: 'laser-show', maxRows: 14, minRows: 7},
   {id: 'disco', maxRows: 14, minRows: 7},
   {id: 'matrix-ii', maxRows: 14, minRows: 7},
@@ -156,7 +140,6 @@ export const receiverStyleRegistry = [
   {id: 'starfield', maxRows: 14, minRows: 7},
   {id: 'planetarium', maxRows: 14, minRows: 7},
   {id: 'liftoff', maxRows: 14, minRows: 8, resetPulse: true},
-  {id: 'light-prism', maxRows: 14, minRows: 7},
   {id: 'kites', maxRows: 14, minRows: 7},
   {id: 'balloon-fiesta', maxRows: 14, minRows: 7},
   {id: 'paper-lanterns', maxRows: 14, minRows: 7},
@@ -226,20 +209,12 @@ export const receiverStyleRegistry = [
   {id: 'shortwave', maxRows: 14, minRows: 7},
 
   // Radio hardware, media, and clocks
-  {id: 'head-unit', maxRows: 14, minRows: 7},
-  {id: 'dial-scale', maxRows: 14, minRows: 7},
-  {id: 'vu-needles', maxRows: 14, minRows: 7},
   {id: 'reel-to-reel', maxRows: 14, minRows: 7},
-  {id: 'tube-amp', maxRows: 14, minRows: 7},
-  {id: 'telegraph', maxRows: 14, minRows: 7},
   {id: 'turntable', maxRows: 14, minRows: 7},
   {id: 'compact-disc', maxRows: 14, minRows: 7},
-  {id: 'minidisc', maxRows: 14, minRows: 7},
-  {id: 'nixie-deck', maxRows: 14, minRows: 7},
   {id: 'segment-clock', maxRows: 14, minRows: 7},
   {id: 'odometer', maxRows: 14, minRows: 7},
   {id: 'tourbillon', maxRows: 14, minRows: 7},
-  {id: 'metronome', maxRows: 14, minRows: 7},
 
   // Games, machines, and mechanical toys
   {id: 'falling-blocks', maxRows: 14, minRows: 7},
@@ -261,8 +236,6 @@ export const receiverStyleRegistry = [
   {id: 'gallop-ascii', maxRows: 18, minRows: 7},
   {id: 'gallop-led', maxRows: 18, minRows: 7},
   {id: 'oel-dancers', maxRows: 14, minRows: 7},
-  {id: 'marching-band', maxRows: 14, minRows: 7},
-  {id: 'aquarium', maxRows: 14, minRows: 7},
   {id: 'moon-jellies', maxRows: 14, minRows: 7},
   {id: 'koi-pond', maxRows: 14, minRows: 7},
 ] as const;
@@ -344,7 +317,13 @@ const retiredReceiverStyleNames = [
   'times-square', 'shanghai-neon', 'vegas-strip', 'miami-synth', 'oel-racer',
   'boombox', 'tape-deck', 'music-box', 'brick-breaker', 'space-invaders',
   'serpent', 'maze-chase', 'pinball', 'minesweeper', 'oel-dolphins',
-  'terrarium'
+  'terrarium',
+  'phosphene-ii', 'harmonograph', 'lorenz', 'mandala', 'newton-ii',
+  'milkdrop', 'energy-bliss', 'scope-peaks', 'retro-stripes', 'caustics',
+  'crossfade-ii', 'holi', 'led-ladder', 'rose-window', 'marbling',
+  'pipes', 'light-prism', 'head-unit', 'dial-scale', 'vu-needles',
+  'tube-amp', 'telegraph', 'minidisc', 'nixie-deck', 'metronome',
+  'marching-band', 'aquarium'
 ] as const;
 
 const retiredReceiverStyles = new Set<string>(retiredReceiverStyleNames);

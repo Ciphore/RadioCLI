@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 import {lettering} from './festive-receivers.js';
 
 const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
@@ -79,41 +79,6 @@ const odometer: Builder = (pulse, width, height, theme, data) => {
   return g.finish();
 };
 
-const MORSE: Record<string, string> = {A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..'};
-const SIGNAL = 'CQ CQ CQ DE RADIOCLI ON THE AIR TONIGHT K ';
-const TAPE = (() => {
-  // One unit per column: dot one on, dash three on, one off between marks, three between letters, seven between words.
-  const marks: number[] = [], letters: string[] = [];
-  for (const char of SIGNAL) {
-    if (char === ' ') { for (let i = 0; i < 4; i++) { marks.push(0); letters.push(' '); } continue; }
-    const startAt = marks.length;
-    for (const mark of MORSE[char]!) { for (let i = 0; i < (mark === '.' ? 1 : 3); i++) marks.push(1); marks.push(0); }
-    marks.push(0, 0);
-    while (letters.length < marks.length) letters.push(letters.length === startAt ? char : ' ');
-  }
-  return {marks, letters};
-})();
-
-// A message coming in on the wire: marks inked on a moving tape, a sounder lamp keeping time, and the letters decoded underneath.
-const telegraph: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const paper = mix(panelBackground, '#eadfc4', 0.9), mid = Math.floor(g.h / 2), tapeH = Math.max(1, Math.min(3, g.h - 4)), head = g.w - 8;
-  const now = Math.floor(t * 12), length = TAPE.marks.length, on = TAPE.marks[now % length] === 1;
-  for (let x = 0; x < head; x++) {
-    const at = ((now - (head - 1 - x)) % length + length) % length;
-    for (let y = 0; y < tapeH; y++) g.set(x, mid - Math.floor(tapeH / 2) + y, ' ', paper, paper);
-    if (TAPE.marks[at]) g.set(x, mid, '━', '#1d1a16', paper, true);
-    if (g.h >= 5 && TAPE.letters[at] !== ' ' && now - (head - 1 - x) >= 0) g.set(x, mid + Math.floor(tapeH / 2) + 1, TAPE.letters[at]!, g.paint.accent, undefined, true);
-    if (g.h >= 6 && x % 6 === 0) g.set(x, mid - Math.floor(tapeH / 2) - 1, '·', g.paint.ink(0.3));
-  }
-  g.write(head + 1, mid, on ? '◉' : '○', on ? '#ffd24a' : g.paint.ink(0.3));
-  g.write(head + 3, mid, on ? '))) ' : '    ', g.paint.ink(0.6));
-  if (g.h >= 4) g.write(Math.max(0, head - 2), Math.max(0, mid - Math.floor(tapeH / 2) - 1), '▼', g.paint.ink(0.6));
-  if (g.h >= 7) g.write(1, 0, `WIRE  ${pad(12 + band(3, t) * 4, 2)} WPM  ${fract(t) < 0.5 ? 'RX' : '  '}`, g.paint.ink(0.45));
-  return g.finish();
-};
-
 // The mast itself: a lattice with a red lamp on top, and the signal leaving it in rings that thin out as they go.
 const radioTower: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -149,6 +114,5 @@ export const arcadeReceiverBuilders = {
   turntable,
   'boot-sequence': bootSequence,
   odometer,
-  telegraph,
   'radio-tower': radioTower
 };

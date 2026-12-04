@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {TAU, clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
 import {season} from './festive-receivers.js';
 
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number, x: number, y: number) => string | undefined): void => {
@@ -85,30 +85,6 @@ const koiPond: Builder = (pulse, width, height, theme) => {
     if (hash(pad, 9) > 0.6) disc(p, x, y, r * 0.5, r * 0.4, (dx, dy) => c(mix('#ffd0e0', '#ff7ab0', Math.hypot(dx, dy))));
   }
   p.flush();
-  return g.finish();
-};
-
-// A mandala drawn ring by ring from the middle, each ring turning against its neighbours, then swept away.
-const mandala: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const local = (t + 4) % 32, rings = 7, most = Math.min(b.dh * 0.49, b.dw * 0.3), cx = b.dw / 2 - 0.5, cy = b.dh / 2 - 0.5, fade = 1 - smooth((local - 29) / 3);
-  for (let ring = 0; ring < rings; ring++) {
-    const drawn = clamp((local - ring * 2.4) / 2.4);
-    if (drawn <= 0) continue;
-    const base = most * (ring + 1) / rings, petals = 6 * (1 + (ring % 3)), turn = t * 0.1 * (ring % 2 ? -1 : 1), tone = mix(panelBackground, g.paint.fan(ring / (rings - 1) * 2 - 1), fade);
-    const steps = Math.ceil(base * 14);
-    for (let i = 0; i <= steps * drawn; i++) {
-      const a = i / steps * TAU, lobe = Math.abs(Math.sin(a * petals / 2));
-      // Odd rings are scalloped, even rings pointed; a plain circle closes each one.
-      const r = base * (ring % 2 ? 0.82 + 0.18 * lobe : 0.82 + 0.18 * lobe ** 3);
-      b.dot(cx + Math.cos(a + turn) * r * 1.6, cy + Math.sin(a + turn) * r, tone);
-      if (i % 3 === 0) b.dot(cx + Math.cos(a) * base * 0.8 * 1.6, cy + Math.sin(a) * base * 0.8, mix(panelBackground, tone, 0.45));
-    }
-  }
-  b.flush();
-  g.set(Math.floor(cx / 2), Math.floor(cy / 4), '✦', mix(panelBackground, '#ffffff', fade), undefined, true);
   return g.finish();
 };
 
@@ -198,7 +174,6 @@ export const museReceiverBuilders = {
   'moon-jellies': moonJellies,
   'paper-lanterns': paperLanterns,
   'koi-pond': koiPond,
-  mandala,
   'bubble-wrap': bubbleWrap,
   'wind-turbines': windTurbines,
   'balloon-fiesta': balloonFiesta,

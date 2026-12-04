@@ -141,7 +141,7 @@ describe('ReceiverAnimationProvider', () => {
   it('keeps the reduced-motion stopwatch readable, pauses it, and resets on a style change', async () => {
     vi.useFakeTimers();
     function Clock({style, playback}: {style: ReceiverStyle; playback: PlaybackState}): React.ReactElement {
-      const {pulse, data} = useReceiverFrame(style, null, playback, null);
+      const {pulse, data} = useReceiverFrame(style, null, playback);
       return <Text>{pulse}/{Math.floor(data?.stopwatchSeconds ?? 0)}</Text>;
     }
     const reduced = resolveDisplayMode({reduceMotion: true}, {});
@@ -181,7 +181,7 @@ describe('ReceiverAnimationProvider', () => {
       id: 'earlier', station, startedAt: '2026-11-26T17:00:00Z', endedAt: '2026-11-26T17:03:00Z', listenedSeconds: 180
     };
     function Odometer({playback, current}: {playback: PlaybackState; current: ListeningSession}): React.ReactElement {
-      const {data} = useReceiverFrame('odometer', station, playback, null, [current, earlier]);
+      const {data} = useReceiverFrame('odometer', station, playback, [current, earlier]);
       return <Text>{data?.listeningSeconds}</Text>;
     }
     const view = renderReceiver(<Odometer playback={playing} current={active} />);

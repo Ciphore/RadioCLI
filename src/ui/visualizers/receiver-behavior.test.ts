@@ -33,12 +33,8 @@ describe('receiver clocks and continuous scenes', () => {
   });
 
   it('shows real time values even in narrow terminals', () => {
-    const nowMs = new Date(2026, 1, 5, 23, 48).getTime();
-    expect(text(frame('nixie-deck', 90, {nowMs}, 20, 6))).toContain('23:48');
     expect(text(frame('segment-clock', 90, {stopwatchSeconds: 0}, 20, 6))).toContain('00:00');
     expect(text(frame('segment-clock', 0, {stopwatchSeconds: 6001}, 20, 6))).toContain('100:01');
-    expect(text(frame('minidisc', 0, {streamSeconds: 3661}, 20, 6))).toContain('1:01:01');
-    expect(text(frame('minidisc', 0, {title: 'Björk - Jóga', paused: true}))).toMatch(/PAUSE[\s\S]*Bjork - Joga/);
     const minute = (listeningSeconds: number, pulse = 0) => frame('odometer', pulse, {listeningSeconds});
     expect(minute(59)).toEqual(minute(0));
     expect(minute(60)).not.toEqual(minute(59));

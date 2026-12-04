@@ -231,7 +231,7 @@ describe('receiver visualizers', () => {
   it('groups related receivers and defaults to ultracode', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
     expect(receiverStyleNames[0]).toBe(defaultReceiverStyle);
-    expect(receiverStyleNames).toHaveLength(232);
+    expect(receiverStyleNames).toHaveLength(205);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
     const groups = [
       ['ultracode', 'pulse-grid', 'ripple-code', 'breathe'],
@@ -285,7 +285,13 @@ describe('receiver visualizers', () => {
       'times-square', 'shanghai-neon', 'vegas-strip', 'miami-synth', 'oel-racer',
       'boombox', 'tape-deck', 'music-box', 'brick-breaker', 'space-invaders',
       'serpent', 'maze-chase', 'pinball', 'minesweeper', 'oel-dolphins',
-      'terrarium'
+      'terrarium',
+      'phosphene-ii', 'harmonograph', 'lorenz', 'mandala', 'newton-ii',
+      'milkdrop', 'energy-bliss', 'scope-peaks', 'retro-stripes', 'caustics',
+      'crossfade-ii', 'holi', 'led-ladder', 'rose-window', 'marbling',
+      'pipes', 'light-prism', 'head-unit', 'dial-scale', 'vu-needles',
+      'tube-amp', 'telegraph', 'minidisc', 'nixie-deck', 'metronome',
+      'marching-band', 'aquarium'
     ];
     for (const style of retired) {
       expect(receiverStyleNames).not.toContain(style);

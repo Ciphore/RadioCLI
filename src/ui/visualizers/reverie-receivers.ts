@@ -211,34 +211,6 @@ const hourglass: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A metronome: the arm swings through its arc and the weight catches the light at each end, exactly on the beat.
-const metronome: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const cx = b.dw / 2, base = b.dh - 2, tall = b.dh * 0.92, wood = g.paint.ink(0.5);
-  // The case: a tall trapezium with a scale down its face.
-  for (const side of [-1, 1]) b.line(cx + side * tall * 0.34, base, cx + side * tall * 0.1, base - tall, wood);
-  b.line(cx - tall * 0.34, base, cx + tall * 0.34, base, wood); b.line(cx - tall * 0.1, base - tall, cx + tall * 0.1, base - tall, wood);
-  for (let mark = 1; mark < 9; mark++) b.line(cx - 2, base - tall * mark / 10, cx + 2, base - tall * mark / 10, g.paint.ink(0.25));
-  const swing = Math.sin(Math.PI * t * 2) * 0.5, pivotY = base - tall * 0.12;
-  const tipX = cx + Math.sin(swing) * tall * 0.86, tipY = pivotY - Math.cos(swing) * tall * 0.86;
-  for (let ghost = 3; ghost >= 1; ghost--) {
-    const past = Math.sin(Math.PI * (t - ghost * 0.035) * 2) * 0.5;
-    b.line(cx, pivotY, cx + Math.sin(past) * tall * 0.86, pivotY - Math.cos(past) * tall * 0.86, mix(panelBackground, g.paint.accent, 0.3 - ghost * 0.07));
-  }
-  b.line(cx, pivotY, tipX, tipY, mix(g.paint.accent, '#ffffff', 0.4));
-  b.flush();
-  const weight = 0.55;
-  g.set(Math.floor((cx + Math.sin(swing) * tall * 0.86 * weight) / 2), Math.floor((pivotY - Math.cos(swing) * tall * 0.86 * weight) / 4), '◆', mix(g.paint.fan(0.8), '#ffffff', Math.abs(Math.sin(swing * 2)) > 0.8 ? 0.6 : 0), undefined, true);
-  if (g.w > 34) {
-    const count = Math.floor(t * 2) % 4;
-    for (let n = 0; n < 4; n++) g.write(Math.floor(g.w / 2 + tall * 0.25) + 2 + n * 3, Math.floor(g.h / 2), String(n + 1), n === count ? (n === 0 ? g.paint.fan(0.95) : g.paint.accent) : g.paint.ink(0.2));
-    g.write(Math.floor(g.w / 2 + tall * 0.25) + 2, Math.floor(g.h / 2) + 1, '120 allegro', g.paint.ink(0.4));
-  }
-  return g.finish();
-};
-
 const CHORES = ['Reticulating splines', 'Warming up the valves', 'Untangling headphone cables', 'Rewinding the tape', 'Tuning the fourth string', 'Dusting the stylus', 'Counting the stars', 'Aligning the antenna', 'Polishing the dial', 'Buffering good vibes', 'Asking the cat to move', 'Waiting for the bridge', 'Finding the lost chord', 'Charging the flux capacitor'];
 
 // The installer that never finishes: a list of important-sounding jobs, each with its own bar, some of them going backwards.
@@ -274,6 +246,5 @@ export const reverieReceiverBuilders = {
   breathe,
   'night-drive': nightDrive,
   hourglass,
-  metronome,
   'progress-bars': progressBars,
 };

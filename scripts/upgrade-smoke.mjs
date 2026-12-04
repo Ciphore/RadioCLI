@@ -127,7 +127,7 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     const registry = rendered.names;
     assert.equal(rendered.defaultStyle, 'ultracode');
     assert.deepEqual(registry.slice(0, 4), ['ultracode', 'pulse-grid', 'ripple-code', 'breathe']);
-    assert.equal(registry.length, 232);
+    assert.equal(registry.length, 205);
     assert.equal(new Set(registry).size, registry.length);
     for (const style of ['gallop-fine', 'alpine', 'boat-lake', 'crossfade', 'weave-lines']) {
       assert.ok(registry.includes(style), `Missing receiver style ${style}.`);
@@ -160,7 +160,7 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     assert.equal(readdirSync(home).some(name => name.includes('.bad-')), false, 'An old process quarantined the shared library.');
     await candidate.call('updateSettings', {receiverStyle: 'ultracode'});
     assert.equal((await candidate.call('snapshot')).settings.receiverStyle, 'ultracode');
-    writeFileSync(`${file}.receiver-v2.json`, JSON.stringify({version: 1, receiverStyle: 'orbit-rings', libraryReceiverStyle: 'ultracode'}));
+    writeFileSync(`${file}.receiver-v2.json`, JSON.stringify({version: 1, receiverStyle: 'minidisc', libraryReceiverStyle: 'ultracode'}));
     const migrated = await candidate.call('snapshot');
     assert.equal(migrated.settings.receiverStyle, 'ultracode', 'A retired receiver selection did not migrate.');
     for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(migrated[key], before[key], `Preview migration lost ${key}.`);

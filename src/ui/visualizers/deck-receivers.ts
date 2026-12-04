@@ -1,14 +1,9 @@
 import {panelBackground} from '../theme.js';
-import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, type Builder, type Pixels} from './cell-canvas.js';
+import {band, fract, grid, mix, pixels, seconds, type Builder, type Pixels} from './cell-canvas.js';
 import {lettering} from './festive-receivers.js';
 
 const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 const clock = (t: number): string => `${pad2(t / 60 % 100)}:${pad2(t % 60)}`;
-const TITLE = 'RADIOCLI  ***  WORLD RADIO IN YOUR TERMINAL  ***  STEREO  ***  ';
-const scroll = (text: string, t: number, wide: number, speed = 6): string => {
-  const at = Math.floor(t * speed);
-  return Array.from({length: Math.max(0, wide)}, (_, i) => text[(at + i) % text.length]!).join('');
-};
 /** Pixel lettering with the unlit segments faintly visible, the way a fluorescent tube shows its ghosts. */
 const glass = (p: Pixels, text: string, left: number, top: number, scale: number, lit: string, ghost?: string): void => {
   for (let y = 0; y < 5 * scale; y++) for (let x = 0; x < (text.length * 6 - 1) * scale; x++) {
@@ -16,40 +11,6 @@ const glass = (p: Pixels, text: string, left: number, top: number, scale: number
     if (lettering(text, fx, fy)) p.px(left + x, top + y, lit);
     else if (ghost && fx % 6 !== 5 && lettering('8'.repeat(text.length), fx, fy) && /\d/.test(text[Math.floor(fx / 6)] ?? '')) p.px(left + x, top + y, ghost);
   }
-};
-
-// The dashboard at night: frequency in glowing segments, a stereo lamp, station text crawling past, and six presets underneath.
-const headUnit: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const tube = g.paint.accent, dim = mix(panelBackground, tube, 0.13), face = '#05080b';
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, face);
-  const preset = Math.floor(t / 7) % 6, seeking = (t % 7) < 1.2;
-  const freq = seeking ? 87.5 + ((t * 31) % 20.5) : [88.1, 91.5, 94.9, 98.7, 101.1, 104.3][preset]!;
-  const scale = Math.max(1, Math.floor(Math.min((p.ph - 10) / 5, p.pw * 0.62 / 29)));
-  const top = Math.max(2, Math.floor((p.ph - 5 * scale) / 2) - 2);
-  const text = freq.toFixed(1);
-  glass(p, text, 2, top, scale, mix(tube, '#ffffff', 0.25), dim);
-  const right = 2 + text.length * 6 * scale + 9;
-  // Spectrum: narrow stacked segments, the lowest always lit.
-  const bars = Math.max(0, Math.floor((p.pw - right - 3) / 3)), tall = Math.max(2, p.ph - 12);
-  for (let bar = 0; bar < bars; bar++) {
-    const level = Math.round(band(bar * 1.3, t) * tall / 2);
-    for (let seg = 0; seg < tall / 2; seg++) for (let w = 0; w < 2; w++) p.px(right + bar * 3 + w, p.ph - 8 - seg * 2, seg <= level ? (seg > tall * 0.38 ? g.paint.fan(0.9) : tube) : dim);
-  }
-  p.flush();
-  const cell = (x: number): number => Math.floor(x);
-  g.write(1, 0, 'FM1', tube, face);
-  g.write(6, 0, seeking ? 'SEEK' : 'ST', seeking ? (fract(t * 4) < 0.5 ? g.paint.fan(0.9) : dim) : tube, face);
-  if (g.w > 44) g.write(g.w - 9, 0, 'LOUD  DX', dim, face);
-  g.write(cell(2 + text.length * 6 * scale), Math.floor((top + 5 * scale) / 2) - 1, 'MHz', tube, face);
-  if (g.h >= 6) g.write(1, g.h - 2, scroll(TITLE, t, Math.min(g.w - 2, 40)), mix(tube, '#ffffff', 0.15), face);
-  for (let n = 0; n < 6 && g.h >= 4; n++) {
-    const x = 1 + n * Math.floor((g.w - 2) / 6), on = n === preset && !seeking;
-    g.write(x, g.h - 1, ` ${n + 1} `, on ? face : dim, on ? tube : mix(panelBackground, tube, 0.07));
-  }
-  return g.finish();
 };
 
 // A fluorescent analyser: every band a ladder of bright bricks behind a fine mesh, with a cap that hangs before it falls.
@@ -71,39 +32,6 @@ const vfdSpectrum: Builder = (pulse, width, height, theme) => {
     }
     if (rows < g.h && b % 3 === 0) g.write(left + b * pitch, g.h - 1, ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'][Math.floor(b / 3) % 10]!.slice(0, pitch * 3 - 1), mix(panelBackground, tube, 0.4));
   }
-  return g.finish();
-};
-
-// A pair of moving-coil meters: needles that overshoot and settle, a red sector past zero, and a lamp when the peak clips.
-const vuNeedles: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const meters = g.w >= 44 ? 2 : 1, paper = mix(panelBackground, '#f2e6c4', 0.9), mark = '#2b241a';
-  const meterW = Math.floor(g.w / meters) - 2;
-  const clips: [number, boolean][] = [];
-  for (let m = 0; m < meters; m++) {
-    const x0 = 1 + m * (meterW + 2);
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < meterW; x++) g.set(x0 + x, y, ' ', paper, paper);
-    const r = Math.min(b.dh * 1.08, meterW * 1.5), cx = (x0 + meterW / 2) * 2, cy = b.dh * 0.2 + r;
-    const at = (v: number, radius: number): [number, number] => { const a = (-0.62 + 1.24 * v) ; return [cx + Math.sin(a) * radius, cy - Math.cos(a) * radius]; };
-    for (let i = 0; i <= 120; i++) { const [x, y] = at(i / 120, r); b.dot(x, y, i > 88 ? '#c8281e' : mark); if (i > 88) { const [x2, y2] = at(i / 120, r - 1.5); b.dot(x2, y2, '#c8281e'); } }
-    for (let tick = 0; tick <= 10; tick++) { const [x1, y1] = at(tick / 10, r), [x2, y2] = at(tick / 10, r - (tick % 5 ? 3 : 5)); b.line(x1, y1, x2, y2, tick > 7 ? '#c8281e' : mark); }
-    // The needle follows the level through a slow spring, so it leans into loud passages and hangs on the way back.
-    let level = 0;
-    for (let k = 0; k < 6; k++) level += band(3 + m * 5 + k, t - k * 0.05) * (6 - k) / 21;
-    const v = clamp(0.12 + level * 1.15 + 0.05 * Math.sin(t * 9 + m) * kick(t));
-    const [nx, ny] = at(v, r - 2), [bx, by] = at(v, r * 0.25);
-    b.line(bx, by, nx, ny, '#101010');
-    clips.push([x0, v > 0.84]);
-  }
-  b.flush(paper);
-  clips.forEach(([x0, clip], m) => {
-    g.write(x0 + 1, g.h - 1, m ? 'R' : 'L', mark, paper);
-    g.write(x0 + Math.floor(meterW / 2) - 1, Math.max(0, g.h - 2), 'VU', mark, paper);
-    if (g.h >= 4) { g.write(x0 + 2, 0, '-20', mark, paper); g.write(x0 + meterW - 4, 0, '+3', '#c8281e', paper); }
-    g.write(x0 + meterW - 3, g.h - 1, '●', clip ? '#ff3020' : '#6b5d48', paper);
-  });
   return g.finish();
 };
 
@@ -140,38 +68,6 @@ const segmentClock: Builder = (pulse, width, height, theme, data) => {
   return g.finish();
 };
 
-// An analogue tuner: a lit scale, a needle hunting along it, and the signal meter rising when it lands on a station.
-const dialScale: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const lamp = mix(panelBackground, '#ffd98a', 0.9), glassTone = mix(panelBackground, '#ffd98a', 0.1);
-  const stations = [88.5, 91.1, 94.3, 97.9, 100.7, 103.5, 106.9];
-  const leg = Math.floor(t / 5), from = stations[Math.floor(hash(leg, 1) * 7)]!, to = stations[Math.floor(hash(leg + 1, 1) * 7)]!;
-  const moving = smooth(clamp((t - leg * 5) / 2.2)), freq = from + (to - from) * moving;
-  const locked = moving >= 1;
-  const scaleRow = Math.floor(g.h * 0.35), pos = (f: number): number => Math.round(2 + (f - 87) / 21 * (g.w - 5));
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) g.set(x, y, ' ', lamp, y < g.h - (g.h >= 6 ? 2 : 0) ? glassTone : undefined);
-  for (let f = 88; f <= 108; f += 0.5) {
-    const x = pos(f), whole = f % 2 === 0;
-    g.set(x, scaleRow, whole ? '┃' : f % 1 === 0 ? '│' : '╵', lamp, glassTone);
-    if (whole && scaleRow > 0) g.write(x - 1, scaleRow - 1, String(f), lamp, glassTone);
-  }
-  if (g.h >= 8) for (let f = 540; f <= 1600; f += 106) g.write(Math.round(2 + (f - 540) / 1060 * (g.w - 8)), scaleRow + 2, String(f), mix(glassTone, lamp, 0.4), glassTone);
-  g.write(0, scaleRow, 'FM', g.paint.accent, glassTone);
-  const needle = pos(freq);
-  for (let y = 0; y < g.h - (g.h >= 6 ? 2 : 0); y++) g.set(needle, y, '┃', '#ff4a3a', glassTone, true);
-  if (g.h >= 6) {
-    const signal = locked ? 0.75 + 0.2 * band(2, t) : 0.15 + 0.2 * hash(Math.floor(t * 12), 3);
-    const meter = Math.max(0, Math.min(24, g.w - 26));
-    g.write(1, g.h - 1, 'SIGNAL ', g.paint.ink(0.5));
-    g.write(8, g.h - 1, '▮'.repeat(Math.round(signal * meter)), g.paint.accent);
-    g.write(8 + Math.round(signal * meter), g.h - 1, '▯'.repeat(meter - Math.round(signal * meter)), g.paint.ink(0.2));
-    g.write(g.w - 15, g.h - 1, '● STEREO', locked ? '#ff4a3a' : g.paint.ink(0.2));
-    g.write(g.w - 6, g.h - 1, freq.toFixed(1).padStart(5), g.paint.ink(0.9));
-  }
-  return g.finish();
-};
-
 // A disc at speed: the rainbow that slides round a spinning CD, and the track counter beside it.
 const compactDisc: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -197,35 +93,8 @@ const compactDisc: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Studio ladders: left and right in rows of lamps from green through amber to red, each with a peak that waits before letting go.
-const ledLadder: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const names = g.h >= 8 ? ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'].slice(0, Math.min(6, Math.floor((g.h - 1) / 2))) : g.h >= 3 ? ['L', 'R'] : ['M'];
-  const gap = Math.max(1, Math.floor((g.h - 1) / names.length)), label = 4, lamps = Math.max(1, Math.floor((g.w - label - 1) / 2));
-  const top = Math.floor((g.h - 1 - names.length * gap) / 2);
-  const tone = (at: number): string => at > 0.9 ? g.paint.fan(0.98) : at > 0.74 ? g.paint.fan(0.55) : g.paint.accent;
-  names.forEach((name, ch) => {
-    const y = top + ch * gap;
-    const level = clamp(band(2 + ch * 4, t) * 1.25 + 0.06), levelLamp = Math.round(level * lamps);
-    let peak = levelLamp;
-    for (let k = 1; k < 16; k++) peak = Math.max(peak, Math.round(clamp(band(2 + ch * 4, t - k * 0.08) * 1.25 + 0.06) * lamps) - Math.max(0, k - 7));
-    g.write(0, y, name.padEnd(3), g.paint.ink(0.7));
-    for (let lamp = 0; lamp < lamps; lamp++) {
-      const at = lamp / lamps, on = lamp < levelLamp || lamp === peak;
-      g.set(label + lamp * 2, y, '▮', on ? (lamp === peak ? mix(tone(at), '#ffffff', 0.5) : tone(at)) : mix(panelBackground, tone(at), 0.16), undefined, on);
-    }
-  });
-  if (g.h >= 3) for (const [db, at] of [['-40', 0], ['-20', 0.36], ['-10', 0.58], ['-3', 0.78], ['0', 0.88], ['+3', 0.96]] as const) g.write(label + Math.round(at * lamps) * 2, g.h - 1, db, g.paint.ink(0.4));
-  return g.finish();
-};
-
 export const deckReceiverBuilders = {
-  'head-unit': headUnit,
   'vfd-spectrum': vfdSpectrum,
-  'vu-needles': vuNeedles,
   'segment-clock': segmentClock,
-  'dial-scale': dialScale,
   'compact-disc': compactDisc,
-  'led-ladder': ledLadder
 };

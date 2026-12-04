@@ -1,36 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, seconds, textPixel, tri, type Builder, type Rgb} from './cell-canvas.js';
-
-// Box-drawing plumbing that grows until the panel is full, then starts over.
-const pipes: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const cycle = Math.max(24, Math.round(g.w * g.h * 0.55));
-  const step = Math.floor(pulse) * 2;
-  const epoch = Math.floor(step / (cycle + 36 - Math.round(cycle * 0.12)));
-  // Each run opens with some plumbing already laid, so the panel is never bare.
-  const grown = Math.min(cycle, Math.round(cycle * 0.12) + step % (cycle + 36 - Math.round(cycle * 0.12)));
-  const random = mulberry(epoch * 7919 + g.w * 131 + g.h);
-  const dx = [1, 0, -1, 0], dy = [0, 1, 0, -1];
-  const joints: Record<string, string> = {'02': '━', '13': '┃', '01': '┏', '12': '┓', '03': '┗', '23': '┛'};
-  const outside = (x: number, y: number): boolean => x < 0 || x >= g.w || y < 0 || y >= g.h;
-  let x = 0, y = 0, heading = 0, remaining = 0, color = '', count = 0;
-  for (let i = 0; i < grown; i++) {
-    if (remaining <= 0) {
-      x = Math.floor(random() * g.w); y = Math.floor(random() * g.h); heading = Math.floor(random() * 4);
-      remaining = 12 + Math.floor(random() * (g.w + g.h));
-      color = g.paint.fan(tri(count++ * 0.31 + epoch * 0.17) * 2 - 1);
-    }
-    const turn = random();
-    let next = turn < 0.12 ? (heading + 1) % 4 : turn < 0.24 ? (heading + 3) % 4 : heading;
-    for (let tries = 0; tries < 4 && outside(x + dx[next]!, y + dy[next]!); tries++) next = (next + 1) % 4;
-    const from = (heading + 2) % 4;
-    g.set(x, y, joints[`${Math.min(from, next)}${Math.max(from, next)}`] ?? (next % 2 ? '┃' : '━'), color, undefined, true);
-    if (outside(x + dx[next]!, y + dy[next]!)) { remaining = 0; continue; }
-    x += dx[next]!; y += dy[next]!; heading = next; remaining--;
-  }
-  if (grown > 0 && grown < cycle) g.set(x, y, '●', g.paint.ink(1), undefined, true);
-  return g.finish();
-};
+import {TAU, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, textPixel, tri, type Builder, type Rgb} from './cell-canvas.js';
 
 // The idle logo that never quite hits the corner, changing colour off every wall.
 const bounce: Builder = (pulse, width, height, theme) => {
@@ -230,47 +199,11 @@ const windMap: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const FISH: [string, string][] = [['><>', '<><'], ["><(('>", "<'))><"], ['><(((*>', '<*)))><'], ['>=>', '<=<'], ["}><{{{'>", "<'}}}><{"]];
-
-// The terminal aquarium: typed fish, typed weed, and bubbles that are just the letter o.
-const aquarium: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  for (let x = 0; x < g.w; x++) {
-    g.set(x, 0, Math.sin(x * 0.6 + t * 1.8) + Math.sin(x * 0.23 - t) > 0.5 ? '^' : '~', g.paint.ink(0.45));
-    if (g.h > 3) g.set(x, g.h - 1, hash(x, 9) > 0.7 ? '.' : '_', g.paint.ink(0.3));
-  }
-  for (let weed = 0; weed < Math.floor(g.w / 9); weed++) {
-    const x = Math.floor((weed + hash(weed, 11)) * 9);
-    const tall = 1 + Math.floor(hash(weed, 12) * Math.max(1, g.h * 0.45));
-    for (let n = 0; n < tall; n++) g.set(x, g.h - 2 - n, Math.sin(t * 1.3 + n * 0.9 + weed) > 0 ? ')' : '(', g.paint.fan(-0.75 + 0.2 * hash(weed, 13)));
-  }
-  for (let bubble = 0; bubble < Math.max(2, Math.floor(g.w / 7)); bubble++) {
-    const rise = fract(t * (0.07 + 0.06 * hash(bubble, 21)) + hash(bubble, 22));
-    const y = Math.round((1 - rise) * (g.h - 2)) + 1;
-    const x = Math.round(hash(bubble, 23) * (g.w - 1) + Math.sin(t * 2 + bubble) * 0.8);
-    if (y > 0 && y < g.h - 1) g.set(x, y, rise > 0.7 ? 'O' : rise > 0.35 ? 'o' : '.', g.paint.ink(0.35 + 0.4 * rise));
-  }
-  for (let fish = 0; fish < Math.max(2, Math.round(g.w * g.h / 150)); fish++) {
-    const shape = FISH[Math.floor(hash(fish, 31) * FISH.length)]!;
-    const right = hash(fish, 32) > 0.5;
-    const body = shape[right ? 0 : 1];
-    const lap = g.w + body.length + 6;
-    const swum = fract(t * (2 + 5 * hash(fish, 33)) / lap + hash(fish, 34)) * lap;
-    const x = Math.round(right ? swum - body.length : g.w - swum);
-    const y = Math.max(1, 1 + Math.round(hash(fish, 35) * Math.max(0, g.h - 4) + Math.sin(t * 0.7 + fish * 1.9) * 0.6));
-    g.write(x, Math.min(y, Math.max(0, g.h - 2)), body, g.paint.fan(hash(fish, 36) * 2 - 1));
-  }
-  return g.finish();
-};
-
 export const screensaverReceiverBuilders = {
-  pipes,
   bounce,
   gem,
   'piano-roll': pianoRoll,
   quilt,
   gyroscope,
   'wind-map': windMap,
-  aquarium
 };

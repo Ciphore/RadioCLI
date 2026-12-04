@@ -56,7 +56,7 @@ export function NowPlayingScreen({
   width,
   height
 }: NowPlayingProps): React.ReactElement {
-  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, metadata, listeningSessions);
+  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
   const {panel: panelBackground, ascii, screenReader} = useDisplay();
   // In ASCII mode route every rendered string through the glyph mapper so no
   // braille, block, box-drawing, or punctuation (·, ★) leaks to the terminal.

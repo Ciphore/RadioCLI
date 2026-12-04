@@ -9,8 +9,8 @@ const styles = Object.keys(mediaPlayerReceiverBuilders) as (keyof typeof mediaPl
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 
 describe('media player receivers', () => {
-  it('registers nine distinct, animated scenes', () => {
-    expect(styles).toHaveLength(9);
+  it('registers eight distinct, animated scenes', () => {
+    expect(styles).toHaveLength(8);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);

@@ -440,53 +440,6 @@ const menorah: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Handfuls of colour thrown into the air, hanging there and drifting into each other.
-const holi: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const powders = ['#ff2f92', '#ffd400', '#00c2ff', '#3ddc5a', '#ff7a00', '#9b4dff'].map(c).concat(g.paint.accent)
-    .map(hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)));
-  const light = new Float32Array(p.pw * p.ph * 3);
-  // Two throws a second. Each cloud leaves the ground fast, slows, spreads and thins.
-  for (let throwAt = Math.floor(t * 2); throwAt > Math.floor(t * 2) - 11; throwAt--) {
-    const age = t - throwAt / 2;
-    const fromX = hash(throwAt, 1) * p.pw, lift = (0.35 + 0.55 * hash(throwAt, 2)) * p.ph, lean = (hash(throwAt, 3) - 0.5) * p.pw * 0.28;
-    const rise = 1 - Math.exp(-age * 2.2);
-    const cx = fromX + lean * rise, cy = p.ph - lift * rise + age * age * 0.25;
-    const size = (2 + p.ph * 0.42 * (1 - Math.exp(-age * 1.5))) * (0.75 + 0.5 * hash(throwAt, 4));
-    const strength = clamp(1.5 - age * 0.27) * (1.5 + 0.9 * hash(throwAt, 5));
-    const tone = powders[(throwAt % powders.length + powders.length) % powders.length]!;
-    for (let y = Math.max(0, Math.floor(cy - size)); y < Math.min(p.ph, cy + size); y++) {
-      for (let x = Math.max(0, Math.floor(cx - size * 1.5)); x < Math.min(p.pw, cx + size * 1.5); x++) {
-        const d = Math.hypot((x - cx) / 1.5, y - cy) / size;
-        if (d >= 1) continue;
-        // Powder is grainy: the cloud is solid in the middle and speckled towards its edge.
-        const grain = hash(x * 3.3 + y * 7.9, throwAt);
-        const dust = strength * (1 - d) ** 1.5 * (grain < 1.15 - d ? 1 : 0.15) * (0.6 + 0.4 * noise(x * 0.3, y * 0.3 - t * 0.6, throwAt));
-        const at = (y * p.pw + x) * 3;
-        light[at] = light[at]! + tone[0]! * dust; light[at + 1] = light[at + 1]! + tone[1]! * dust; light[at + 2] = light[at + 2]! + tone[2]! * dust;
-      }
-    }
-  }
-  const channel = (value: number): string => Math.round(clamp(value / 255) * 31).toString(32);
-  const tones = new Map<string, string>();
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const at = (y * p.pw + x) * 3;
-    const peak = Math.max(light[at]!, light[at + 1]!, light[at + 2]!);
-    if (peak < 26) continue;
-    // Overlapping clouds mix like pigment, not like light: scale back instead of burning out to white.
-    const scale = peak > 255 ? 255 / peak : 1;
-    const key = channel(light[at]! * scale) + channel(light[at + 1]! * scale) + channel(light[at + 2]! * scale);
-    let tone = tones.get(key);
-    if (!tone) tones.set(key, tone = '#' + [...key].map(digit => (parseInt(digit, 32) * 8).toString(16).padStart(2, '0')).join(''));
-    p.px(x, y, tone);
-  }
-  p.flush();
-  return g.finish();
-};
-
 export const festiveReceiverBuilders = {
   'merry-christmas': merryChristmas,
   'santa-sleigh': santaSleigh,
@@ -495,5 +448,4 @@ export const festiveReceiverBuilders = {
   'new-year': newYear,
   'eid-night': eidNight,
   menorah,
-  holi
 };
