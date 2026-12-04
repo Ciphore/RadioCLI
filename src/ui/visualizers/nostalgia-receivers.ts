@@ -3,36 +3,6 @@ import {panelBackground} from '../theme.js';
 import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, replay, seconds, smooth, tri, type Builder, type Run} from './cell-canvas.js';
 const BLOCKS = ' ▁▂▃▄▅▆▇█';
 
-// The disk optimiser: scattered blocks are read from the far end and packed against the start.
-const defrag: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const status = g.h >= 6 ? 2 : 0;
-  const rows = g.h - status, total = g.w * rows;
-  const epoch = Math.floor(t / 44);
-  const progress = Math.min(1, (t - epoch * 44) / 40);
-  const used = Array.from({length: total}, (_, i) => hash(i, epoch * 3 + 1) < 0.5 + 0.3 * Math.sin(i * 0.011 + epoch));
-  const frontier = Math.floor(progress * used.filter(Boolean).length);
-  // Every packed block that was not already in place came from the tail.
-  let borrowed = frontier - used.slice(0, frontier).filter(Boolean).length;
-  let tail = total;
-  while (borrowed > 0 && tail > frontier) if (used[--tail]) borrowed--;
-  const packed = g.paint.accent, loose = mix(panelBackground, g.paint.fan(-0.8), 0.6), free = g.paint.ink(0.05);
-  for (let i = 0; i < total; i++) {
-    const x = i % g.w, y = Math.floor(i / g.w);
-    if (progress < 1 && i >= frontier - 2 && i <= frontier) g.set(x, y, '■', g.paint.fan(0.9), undefined, true);
-    else if (progress < 1 && i >= tail && i < tail + 3) g.set(x, y, '■', g.paint.ink(1), undefined, true);
-    else g.set(x, y, '■', i < frontier ? packed : used[i] && i < tail ? loose : free);
-  }
-  if (status) {
-    const done = Math.round(progress * g.w);
-    g.write(0, g.h - 2, '█'.repeat(done), g.paint.accent);
-    g.write(done, g.h - 2, '░'.repeat(g.w - done), g.paint.ink(0.2));
-    g.write(0, g.h - 1, (progress < 1 ? `Defragmenting drive C:  ${Math.floor(progress * 100)}% complete` : 'Defragmentation complete.').slice(0, g.w), g.paint.ink(0.8));
-  }
-  return g.finish();
-};
-
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
 // You won. The foundations empty themselves a card at a time, and each one bounces away leaving its whole flight behind.
@@ -319,7 +289,6 @@ const shortwave: Builder = (pulse, width, height, theme) => {
 };
 
 export const nostalgiaReceiverBuilders = {
-  defrag,
   solitaire,
   'maze-3d': maze3d,
   sand,

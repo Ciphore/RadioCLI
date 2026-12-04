@@ -42,24 +42,6 @@ const flowField: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Stained glass that will not hold still: every pane belongs to its nearest lamp, and the lamps drift.
-const mosaicDrift: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse);
-  const lead = mix('#05070a', g.paint.accent, 0.04);
-  const seeds = Array.from({length: Math.round(clamp(p.pw * p.ph / 150, 6, 40))}, (_, i) => ({
-    x: p.pw * (0.5 + 0.5 * Math.sin(t * (0.1 + 0.1 * hash(i, 1)) + hash(i, 2) * TAU)), y: p.ph * (0.5 + 0.5 * Math.cos(t * (0.13 + 0.1 * hash(i, 3)) + hash(i, 4) * TAU)), glow: 0.58 + 0.2 * hash(i, 5), i
-  }));
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    let first = Infinity, second = Infinity, owner = seeds[0]!;
-    for (const seed of seeds) { const d = Math.hypot((x - seed.x) / 1.3, y - seed.y); if (d < first) { second = first; first = d; owner = seed; } else if (d < second) second = d; }
-    // Lead between the panes; each pane brightest at its heart and lit in turn by the beat.
-    const level = Math.max(0.08, owner.glow - first * 0.027) + (owner.i === Math.floor(t * 2) % seeds.length ? 0.15 * kick(t) : 0);
-    p.px(x, y, second - first < 1.1 ? lead : g.paint.ink(level));
-  }
-  p.flush();
-  return g.finish();
-};
-
 // Seventies racing stripes: fat bands of colour sweeping diagonally across the panel and bending as they go.
 const retroStripes: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
@@ -97,28 +79,6 @@ const glyphTide: Builder = (pulse, width, height, theme) => {
     const level = clamp(swell);
     g.set(x, y, SHADES[Math.round(level * (SHADES.length - 1))]!, ink(v * 1.6 - 0.8 + level * 0.4, 0.3 + 0.7 * level), undefined, level > 0.75);
   }
-  return g.finish();
-};
-
-// Glitch art: a calm gradient whose columns keep getting sorted by brightness between two shifting thresholds.
-const pixelSort: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  const column = new Float32Array(p.ph);
-  for (let x = 0; x < p.pw; x++) {
-    for (let y = 0; y < p.ph; y++) column[y] = clamp(0.5 + 0.35 * Math.sin(y * 0.33 + x * 0.05 + t * 0.6) + 0.3 * (noise(x * 0.06 - t * 0.2, y * 0.18, 2) - 0.5) + 0.2 * Math.sin(x * 0.11 - t));
-    // The sorted span starts and stops where the picture crosses a threshold, so it tears along the picture's own edges.
-    const low = 0.3 + 0.2 * Math.sin(t * 0.5 + x * 0.02), reach = 0.35 + 0.6 * noise(x * 0.09, t * 0.35, 9);
-    let y = 0;
-    while (y < p.ph) {
-      if (column[y]! < low) { y++; continue; }
-      let end = y;
-      while (end < p.ph && column[end]! >= low && end - y < p.ph * reach) end++;
-      column.subarray(y, end).sort();
-      y = end + 1;
-    }
-    for (let row = 0; row < p.ph; row++) p.px(x, row, ink(x / p.pw * 1.6 - 0.8 + column[row]! * 0.5, column[row]!));
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -169,32 +129,6 @@ const circuitTraces: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A sunburst: alternating rays turning slowly behind a sun that swells on the beat.
-const sunburst: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  const cx = p.pw / 2, cy = p.ph * 1.02, sun = p.ph * (0.34 + 0.05 * kick(t));
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const dx = (x + 0.5 - cx) / 1.25, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-    if (d < sun) { p.px(x, y, ink(0.9, 0.82 + 0.18 * (1 - d / sun))); continue; }
-    const ray = Math.floor((a + t * 0.12) / (Math.PI / 14)), far = clamp((d - sun) / (p.pw * 0.5));
-    p.px(x, y, ink(ray % 2 ? 0.75 - far * 0.9 : -0.2 - far * 0.6, ray % 2 ? 0.72 - far * 0.3 : 0.34 - far * 0.14));
-  }
-  p.flush();
-  return g.finish();
-};
-
-// Op art: stripes that swell and pinch as a wave passes through them, until the flat panel seems to bulge.
-const rileyWaves: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const v = y / p.ph, shift = Math.sin(v * TAU * 1.2 + t * 0.9) * 2.6 + Math.sin(v * TAU * 0.5 - t * 0.5 + x * 0.02) * 3.4;
-    const stripe = fract((x + shift * (1 + 0.6 * Math.sin(x * 0.05 + t * 0.3))) / 5);
-    p.px(x, y, stripe < 0.5 ? ink(Math.sin(x * 0.02 + t * 0.2), 0.9) : '#06080b');
-  }
-  p.flush();
-  return g.finish();
-};
-
 // Nothing but colour: big soft fields drifting through each other, slow enough to forget it is moving.
 const aura: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g, 49, 17);
@@ -208,40 +142,7 @@ const aura: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// The hypnotist's wheel: two arms of a spiral turning inward, pulling the eye to the middle.
-const hypnoSpiral: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  const cx = p.pw / 2, cy = p.ph / 2;
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const dx = (x + 0.5 - cx) / 1.3, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-    const arm = Math.sin(a * 2 + Math.log(d + 1) * 5.5 - t * 2.4);
-    p.px(x, y, arm > 0 ? ink(Math.sin(d * 0.06 - t * 0.3), 0.55 + 0.4 * arm) : '#05070a');
-  }
-  p.flush();
-  return g.finish();
-};
-
 /** Flat layered silhouettes, far to near; each layer scrolls faster than the one behind. */
-const layers = (g: Grid, t: number, count: number, crest: (x: number, layer: number, time: number) => number, tone: (layer: number, depth: number) => string, sky: (y: number) => string): ReturnType<Grid['finish']> => {
-  const p = pixels(g);
-  for (let y = 0; y < p.ph; y++) { const s = sky(y / p.ph); for (let x = 0; x < p.pw; x++) p.px(x, y, s); }
-  for (let layer = 0; layer < count; layer++) for (let x = 0; x < p.pw; x++) {
-    const top = Math.round(p.ph * crest(x, layer, t));
-    for (let y = Math.max(0, top); y < p.ph; y++) p.px(x, y, tone(layer, (y - top) / p.ph));
-  }
-  p.flush();
-  return g.finish();
-};
-
-// A sea in flat bands: swells rolling through at different depths, foam on every crest.
-const swell: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), ink = palette(g);
-  return layers(g, seconds(pulse), 6,
-    (x, layer, t) => 0.2 + layer * 0.14 + 0.05 * Math.sin(x * (0.05 - layer * 0.004) + t * (0.8 + layer * 0.35) * (layer % 2 ? 1 : -1) + layer * 1.7) + 0.02 * Math.sin(x * 0.17 - t * 2 + layer),
-    (layer, depth) => depth < 0.035 ? ink(-0.5, 1) : ink(-0.2 - layer * 0.14, 0.72 - layer * 0.09 - depth * 0.5),
-    v => ink(0.7 - v * 0.9, 0.62 + v * 0.25));
-};
-
 // Drops of ink let into clear water: each one blooms, feathers at its edge, and thins away as the next arrives.
 const inkBloom: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
@@ -284,27 +185,10 @@ const testCard: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A wall of light tiles running through its programmes: sweeps, checkerboards, ripples from the middle, and rain.
-const lightWall: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), t = seconds(pulse), ink = palette(g);
-  const tileW = g.w >= 60 ? 6 : 4, tileH = g.h >= 10 ? 2 : 1, columns = Math.ceil(g.w / tileW), rows = Math.ceil(g.h / tileH), programme = Math.floor(t / 6) % 4, beat = Math.floor(t * 4);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
-    const far = Math.hypot(col - columns / 2, (row - rows / 2) * 2);
-    const level = programme === 0 ? clamp(1 - Math.abs(((col + row) - t * 9) % (columns + rows) + (columns + rows)) % (columns + rows) / 5)
-      : programme === 1 ? ((col + row + beat) % 2 ? 0.95 : 0.12)
-        : programme === 2 ? clamp(0.5 + 0.5 * Math.sin(far * 0.9 - t * 5))
-          : hash(col * 17 + row, beat) > 0.7 ? 1 : 0.1;
-    const tone = ink(tri(col / columns + row * 0.13 + t * 0.05) * 2 - 1, 0.1 + 0.85 * level), dark = mix(tone, '#000000', 0.35);
-    for (let y = 0; y < tileH; y++) for (let x = 0; x < tileW - 1; x++) g.set(col * tileW + x, row * tileH + y, y === tileH - 1 && tileH > 1 ? '▁' : ' ', dark, tone);
-  }
-  return g.finish();
-};
-
 export const boldReceiverBuilders = {
-  'demo-plasma': demoPlasma, 'flow-field': flowField, 'mosaic-drift': mosaicDrift,
-  'retro-stripes': retroStripes, 'arc-tiles': arcTiles, 'glyph-tide': glyphTide, 'pixel-sort': pixelSort,
-  'halftone-wave': halftoneWave, marbling, 'circuit-traces': circuitTraces, sunburst,
-  'riley-waves': rileyWaves, aura,
-  'hypno-spiral': hypnoSpiral, swell,
-  'ink-bloom': inkBloom, 'test-card': testCard, 'light-wall': lightWall
+  'demo-plasma': demoPlasma, 'flow-field': flowField,
+  'retro-stripes': retroStripes, 'arc-tiles': arcTiles, 'glyph-tide': glyphTide,
+  'halftone-wave': halftoneWave, marbling, 'circuit-traces': circuitTraces,
+  aura,
+  'ink-bloom': inkBloom, 'test-card': testCard
 };

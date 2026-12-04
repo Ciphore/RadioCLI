@@ -40,18 +40,6 @@ const tokyoRain = scene((p, t, c, accent) => {
   rain(p, t, c('#b9c6e6'));
 });
 
-// Miami in neon: a striped sun, palms in silhouette, pastel hotel fronts outlined in tube, and a grid road running out to sea.
-const miamiSynth = scene((p, t, c, accent) => {
-  const base = Math.round(p.ph * 0.64), sky = (y: number): string => c(ramp(['#12063a', '#5a1880', '#ff4f9a', '#ffb060'], y / base)), sunR = Math.min(p.ph * 0.34, p.pw * 0.18), sunY = base - sunR * 0.3;
-  wash(p, y => y < base ? sky(y) : c('#0c0424')); starlight(p, t, base * 0.4, c('#ffffff'), c('#12063a'));
-  disc(p, p.pw / 2, sunY, sunR * 1.25, sunR, (_, dy) => { const y = sunY + dy * sunR; return y >= base || (dy > 0 && fract(dy * 4.5 - t * 0.3) < 0.16 + dy * 0.3) ? undefined : c(ramp(['#fff06a', '#ff9a3c', '#ff2e7e'], (dy + 1) / 2)); });
-  const tubes = ['#35f0ff', '#ff5ad8', '#b0ff5a', '#ffd23a', accent];
-  towers(p, base, 610, 0.1, 0.34, (n, dx, y, top, w) => (y === top || dx === 0 || dx === w - 1 || (base - y) % 4 === 0) ? c(tubes[n % 5]!) : lit(n, dx, y, base, 0.4) ? c('#fff3c0') : c('#1a0838'));
-  for (let n = 0; n < p.pw / 20; n++) { let x = (n + 0.5) * 20, y = base; const tall = p.ph * (0.3 + 0.12 * hash(n, 1)); for (let s = 0; s < tall; s++) { x += (n % 2 ? 1 : -1) * s / tall * 0.5; y--; p.px(Math.round(x), y, c('#07020f')); } for (let f = 0; f < 7; f++) { const a = -Math.PI * 0.95 + f / 6 * Math.PI * 0.9 + Math.sin(t + f + n) * 0.07; for (let s = 0; s < tall * 0.45; s++) p.px(Math.round(x + Math.cos(a) * s * 1.3), Math.round(y + Math.sin(a) * s * 0.7 + (s / (tall * 0.45)) ** 2 * tall * 0.24), c('#07020f')); } }
-  const row = (y: number): number => Math.floor(1.5 / ((y - base + 1) / (p.ph - base)) + t * 2);
-  for (let y = base; y < p.ph; y++) { const depth = (y - base + 1) / (p.ph - base), gap = depth * p.pw * 0.12 + 0.6, line = y === base || (depth > 0.25 && row(y) !== row(y - 1)); for (let x = 0; x < p.pw; x++) { const lane = (x + 0.5 - p.pw / 2) / gap; if (line || Math.abs(lane - Math.round(lane)) * gap < 0.5) p.px(x, y, mix(c('#0c0424'), c('#35f0ff'), 0.3 + 0.6 * depth + 0.1 * kick(t))); } }
-});
-
 // Chicago in the snow: the elevated train rattling round the Loop, steam from the vents, and the lake wind driving the flakes sideways.
 const chicagoSnow = scene((p, t, c) => {
   const base = Math.round(p.ph * 0.82), sky = (y: number): string => c(ramp(['#1c2440', '#3a4466', '#6f7590'], y / base));
@@ -81,17 +69,6 @@ const sydneyHarbor = scene((p, t, c, accent) => {
   for (let s = 0; s < shells; s++) { const r = p.ph * (0.3 - s * 0.035), cx = ox + s * p.ph * 0.2; disc(p, cx, water, r * 0.9, r, (dx, dy) => dy > 0 || dx < -0.15 - dy * 0.6 ? undefined : c(mix('#f4f0e4', '#8a90b0', clamp(Math.hypot(dx, dy) < 0.9 ? 0.25 + dx * 0.5 + (1 + dy) * 0.3 : 0)))); }
   for (let x = Math.round(ox - p.ph * 0.3); x < ox + shells * p.ph * 0.22; x++) p.px(x, water - 1, c('#6a5a4a'));
   mirror(p, water, t, c('#05060f'), 0.6);
-});
-
-// Argyle: knitted diamonds in three yarns with fine diagonal stitching laid over them, the whole cloth sliding slowly sideways.
-const argyle = scene((p, t, c, accent) => {
-  const s = Math.max(6, Math.round(p.ph / 2.2)), yarns = [mix(accent, '#000000', 0.35), accent, c('#efe6d0'), mix(accent, '#ffffff', 0.45)], slide = t * 3;
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const u = (x + slide) / (s * 1.3), v = y / s, a = u + v, b = u - v, cell = (Math.floor(a) + Math.floor(b)) & 1, row = Math.floor(a) - Math.floor(b);
-    // Diamonds alternate two colours by row; a thin contrasting line runs through the middle of every one.
-    const stitch = Math.abs(fract(a + 0.5) - 0.5) < 0.045 || Math.abs(fract(b + 0.5) - 0.5) < 0.045, knit = ((x + y) & 1) ? 0.08 : 0;
-    p.px(x, y, stitch && ((x + y) % 3 !== 0) ? yarns[2]! : mix(cell ? yarns[((row % 2) + 2) % 2 ? 1 : 3]! : yarns[0]!, '#000000', knit));
-  }
 });
 
 const SHOUT = ['WOW!', 'POP!', 'ZING', 'OH!', 'BANG', 'YEAH'];
@@ -127,6 +104,6 @@ const bounceParty = scene((p, t, c, accent) => {
 
 export const cityscapeReceiverBuilders = {
   'tokyo-rain': tokyoRain,
-  'miami-synth': miamiSynth, 'chicago-snow': chicagoSnow, 'sydney-harbor': sydneyHarbor,
-  'argyle': argyle, 'pop-panels': popPanels, 'bounce-party': bounceParty
+  'chicago-snow': chicagoSnow, 'sydney-harbor': sydneyHarbor,
+  'pop-panels': popPanels, 'bounce-party': bounceParty
 };

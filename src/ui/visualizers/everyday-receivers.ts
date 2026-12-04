@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, mix, noise, pixels, sceneColors, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {clamp, fract, grid, hash, mix, noise, pixels, sceneColors, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
 
 const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number) => string | undefined): void => {
@@ -113,76 +113,6 @@ const subwayMap: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A weather radar: the beam going round, and bands of rain lighting up as it passes over them and fading until it returns.
-const weatherRadar: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const cx = p.pw / 2, cy = p.ph / 2, r = Math.min(p.ph * 0.49, p.pw * 0.4), sweep = t * 1.3;
-  const scale = [g.paint.fan(-0.9), g.paint.fan(-0.3), g.paint.fan(0.4), g.paint.fan(0.95)];
-  disc(p, cx, cy, r * 1.25, r, (dx, dy) => {
-    const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), since = fract((sweep - a) / TAU);
-    // Storm cells drift with the wind; what the screen shows is how hard it was raining when the beam last looked.
-    const seen = t - since * TAU / 1.3, rain = noise(dx * 2.6 + seen * 0.08 + 9, dy * 2.6 - seen * 0.03, 4) * 1.3 - 0.78 + 0.25 * noise(dx * 7, dy * 7 + seen * 0.1, 8);
-    const ringMark = Math.abs(fract(d * 3) - 0.5) > 0.47 || Math.abs(dx) < 0.012 || Math.abs(dy) < 0.02;
-    const glow = (1 - since) ** 6;
-    const echo = rain > 0 ? mix(panelBackground, scale[Math.min(3, Math.floor(rain * 7))]!, 0.4 + 0.6 * (1 - since) ** 0.7) : mix(panelBackground, g.paint.accent, 0.05);
-    return mix(ringMark ? mix(echo, g.paint.accent, 0.3) : echo, '#ffffff', glow * 0.5);
-  });
-  p.flush();
-  if (g.w > 46) { g.write(1, 0, 'WX RADAR', g.paint.ink(0.6)); g.write(1, 1, `RANGE ${pad(120, 3)} km`, g.paint.ink(0.4)); g.write(g.w - 12, g.h - 1, `AZ ${pad((sweep / TAU * 360) % 360, 3)}°`, g.paint.ink(0.5)); }
-  return g.finish();
-};
-
-// Sonar: a ping leaves the centre, and whatever it reaches answers with a blip that fades until the next one.
-const sonar: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const cx = b.dw / 2, cy = b.dh / 2, reach = Math.hypot(b.dw / 2, b.dh / 2), period = 3, since = t % period, front = since / period * reach * 1.1;
-  for (let ring = 1; ring <= 4; ring++) for (let i = 0; i < 90; i++) { const a = i / 90 * TAU; b.dot(cx + Math.cos(a) * ring * b.dh * 0.22 * 1.4, cy + Math.sin(a) * ring * b.dh * 0.22, g.paint.ink(0.13)); }
-  for (let i = 0; i < front * 5; i++) { const a = i / (front * 5) * TAU; b.dot(cx + Math.cos(a) * front, cy + Math.sin(a) * front * 0.8, mix(panelBackground, g.paint.accent, clamp(1.1 - since / period))); }
-  b.flush();
-  const contacts: [number, number, number][] = [];
-  for (let contact = 0; contact < Math.max(4, Math.round(g.w * g.h / 120)); contact++) {
-    const drift = t * 0.02, x = (hash(contact, 1) + drift * (hash(contact, 2) - 0.5)) % 1, y = hash(contact, 3);
-    contacts.push([x * g.w, y * g.h, Math.hypot((x - 0.5) * b.dw, (y - 0.5) * b.dh / 0.8)]);
-  }
-  for (const [x, y, far] of contacts) {
-    const heard = front - far, age = heard > 0 ? heard / (reach * 1.1) * period : since + period - far / (reach * 1.1) * period;
-    const strength = clamp(1.1 - age / 2.6);
-    if (strength > 0.05) g.set(Math.floor(x), Math.floor(y), age < 0.25 ? '◉' : '●', mix(panelBackground, mix(g.paint.fan(0.8), '#ffffff', age < 0.25 ? 0.6 : 0), strength), undefined, age < 0.5);
-  }
-  g.set(Math.floor(g.w / 2), Math.floor(g.h / 2), '◆', g.paint.ink(1), undefined, true);
-  if (g.w > 40) g.write(1, 0, `PING ${pad(Math.floor(t / period) % 1000, 3)}   ${since < 0.3 ? '•))' : '   '}`, g.paint.ink(0.5));
-  return g.finish();
-};
-
-// A dandelion clock in a light wind: seeds let go one at a time and sail off on their parachutes, and then it grows them back.
-const dandelion: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const local = t % 30, headX = b.dw * 0.26, headY = b.dh * 0.44, r = Math.min(b.dh * 0.3, b.dw * 0.16), seeds = 46;
-  const lean = Math.sin(t * 0.8) * 2;
-  for (let s = 0; s <= 30; s++) { const u = s / 30; b.dot(headX + lean * u * u - (1 - u) * 3, b.dh - 1 - u * (b.dh - 1 - headY), g.paint.fan(-0.6)); b.dot(headX + lean * u * u - (1 - u) * 3 + 1, b.dh - 1 - u * (b.dh - 1 - headY), g.paint.fan(-0.6)); }
-  for (let seed = 0; seed < seeds; seed++) {
-    const a = seed / seeds * TAU * 3.3, depth = 0.5 + 0.5 * Math.sin(seed * 2.1), leaves = 2 + hash(seed, 1) * 21, regrow = local > 25 ? smooth((local - 25) / 5) : 0;
-    const gone = local - leaves, tone = mix(panelBackground, mix(g.paint.accent, '#ffffff', 0.6), 0.45 + 0.55 * depth);
-    let x = headX + lean + Math.cos(a) * r * (0.5 + 0.5 * depth) * 1.2, y = headY + Math.sin(a) * r * (0.5 + 0.5 * depth), tiltA = a;
-    if (gone > 0 && !regrow) {
-      // Off the head: the wind carries it right and gently up, bobbing, the tuft always trailing above the seed.
-      x += gone * (9 + 6 * hash(seed, 2)) + Math.sin(gone * 1.3 + seed) * 3; y += -gone * (1.2 + 1.5 * hash(seed, 3)) + Math.sin(gone * 2.1 + seed) * 2.5; tiltA = -Math.PI / 2 + Math.sin(gone * 1.3 + seed) * 0.4;
-      if (x > b.dw + 4) continue;
-    } else if (regrow) { x = headX + lean + (x - headX - lean) * regrow; y = headY + (y - headY) * regrow; }
-    b.line(x, y, x + Math.cos(tiltA) * 3, y + Math.sin(tiltA) * 3, tone);
-    for (const fan of [-0.7, 0, 0.7]) b.dot(x + Math.cos(tiltA + fan) * 4.5, y + Math.sin(tiltA + fan) * 4.5, tone);
-  }
-  for (let i = 0; i < 16; i++) b.dot(headX + lean + Math.cos(i / 16 * TAU) * 1.5, headY + Math.sin(i / 16 * TAU) * 1.5, g.paint.fan(0.6));
-  b.flush();
-  return g.finish();
-};
-
 // Kites up on a good day: diamonds leaning into the gusts, tails snapping behind, strings running down to the hill.
 const kites: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -243,9 +173,6 @@ export const everydayReceiverBuilders = {
   'train-window': trainWindow,
   'city-windows': cityWindows,
   'subway-map': subwayMap,
-  'weather-radar': weatherRadar,
-  sonar,
-  dandelion,
   kites,
   elevator
 };

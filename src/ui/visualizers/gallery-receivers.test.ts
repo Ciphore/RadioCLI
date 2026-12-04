@@ -12,7 +12,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 150): string => rows(sty
 
 describe('gallery receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(7);
+    expect(styles).toHaveLength(5);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -31,8 +31,7 @@ describe('gallery receivers', () => {
     expect(glyphs('mondrian').trim()).toBe('');
     expect(glyphs('lichtenstein')).toMatch(/[●•·]/);
     expect(glyphs('klimt')).toMatch(/[⠁-⣿][\s\S]*[◆●▪◉▲]/);
-    expect(glyphs('schotter')).toMatch(/^[\s⠁-⣿]+$/);
-    for (const style of ['kandinsky', 'haring'] as const) expect(glyphs(style), style).toMatch(/[▀▄]/);
+    expect(glyphs('haring')).toMatch(/[▀▄]/);
   });
 
   it('keeps a Mondrian to three colours, black and paper', () => {

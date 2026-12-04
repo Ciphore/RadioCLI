@@ -32,23 +32,6 @@ describe('receiver clocks and continuous scenes', () => {
     expect(colorChange / (before.length * 3)).toBeLessThan(1);
   });
 
-  it('lowers each Workshop press to the gift lid as it passes underneath', () => {
-    const column = (pulse: number, x: number) => frame('workshop', pulse).flatMap(row => {
-      const pixels = row.segments!.flatMap(segment => Array.from(segment.text, glyph =>
-        [glyph === '▀' ? segment.color : segment.backgroundColor, segment.backgroundColor]));
-      return pixels[x]!;
-    });
-    const wrapRest = column(0, 26);
-    const wrapContact = column(4, 26);
-    expect(wrapContact.indexOf('#d8283c')).toBeGreaterThan(wrapRest.indexOf('#d8283c'));
-    expect(wrapContact.slice(13, 16)).toEqual(['#d8283c', '#d8283c', '#6b4a2d']);
-    expect(column(5, 26)[15]).toBe('#1f8f4d');
-    const bowRest = column(4, 53);
-    const bowContact = column(9, 53);
-    expect(bowContact.indexOf('#f6c453')).toBeGreaterThan(bowRest.indexOf('#f6c453'));
-    expect(bowContact.slice(10, 13)).toEqual(['#f6c453', '#f6c453', '#f2f6fb']);
-  });
-
   it('shows real time values even in narrow terminals', () => {
     const nowMs = new Date(2026, 1, 5, 23, 48).getTime();
     expect(text(frame('nixie-deck', 90, {nowMs}, 20, 6))).toContain('23:48');

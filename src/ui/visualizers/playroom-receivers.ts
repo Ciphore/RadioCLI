@@ -1,7 +1,6 @@
 import {panelBackground} from '../theme.js';
-import {TAU, clamp, fract, grid, hash, kick, mix, pixels, seconds, stroke, tri, type Builder} from './cell-canvas.js';
+import {TAU, clamp, fract, grid, kick, mix, pixels, seconds, stroke, tri, type Builder} from './cell-canvas.js';
 
-const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 /** Distance travelled back and forth inside a range, as a position. */
 const fold = (distance: number, range: number): number => range > 0 ? range - Math.abs(distance % (2 * range) - range) : 0;
 
@@ -51,104 +50,6 @@ const boingBall: Builder = (pulse, width, height, theme) => {
     }
   }
   p.flush();
-  return g.finish();
-};
-
-type Minefield = {columns: number; rows: number; mine: Uint8Array; count: Uint8Array; shown: Float32Array; flagged: Float32Array; total: number; mines: number};
-const minefields = new Map<string, Minefield>();
-
-/** Lay a field and play it through once, recording when each square is opened or flagged. */
-function minefield(columns: number, rows: number, epoch: number): Minefield {
-  const key = `${columns}x${rows}@${epoch}`;
-  const cached = minefields.get(key);
-  if (cached) return cached;
-  const size = columns * rows;
-  const mine = new Uint8Array(size), count = new Uint8Array(size);
-  const shown = new Float32Array(size).fill(Infinity), flagged = new Float32Array(size).fill(Infinity);
-  const start = Math.floor(rows / 2) * columns + Math.floor(columns / 2);
-  const around = (cell: number): number[] => {
-    const x = cell % columns, y = Math.floor(cell / columns), out: number[] = [];
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if ((dx || dy) && x + dx >= 0 && x + dx < columns && y + dy >= 0 && y + dy < rows) out.push(cell + dy * columns + dx);
-    }
-    return out;
-  };
-  const safeStart = new Set([start, ...around(start)]);
-  let mines = 0;
-  for (let cell = 0; cell < size; cell++) if (!safeStart.has(cell) && hash(cell, epoch * 13 + columns) < 0.15) { mine[cell] = 1; mines++; }
-  for (let cell = 0; cell < size; cell++) count[cell] = around(cell).filter(other => mine[other]).length;
-  let clock = 0;
-  const open = (first: number): void => {
-    // Opening a blank square opens its whole neighbourhood, almost at once.
-    const queue = [first];
-    shown[first] = clock;
-    while (queue.length) {
-      const cell = queue.shift()!;
-      if (count[cell]) continue;
-      for (const other of around(cell)) if (!mine[other] && shown[other] === Infinity) { clock += 0.12; shown[other] = clock; queue.push(other); }
-    }
-  };
-  open(start);
-  for (;;) {
-    // Then the player thinks, and opens a safe square on the edge of what is known.
-    let best = -1, rank = Infinity;
-    for (let cell = 0; cell < size; cell++) {
-      if (mine[cell] || shown[cell] !== Infinity || !around(cell).some(other => shown[other] !== Infinity)) continue;
-      const order = hash(cell, epoch + 77);
-      if (order < rank) { rank = order; best = cell; }
-    }
-    if (best < 0) break;
-    clock += 2.5;
-    open(best);
-  }
-  for (let cell = 0; cell < size; cell++) if (!mine[cell] && shown[cell] === Infinity) { clock += 1; shown[cell] = clock; }
-  // A mine is flagged once everything safe around it has been opened.
-  for (let cell = 0; cell < size; cell++) {
-    if (mine[cell]) flagged[cell] = Math.max(0, ...around(cell).filter(other => !mine[other]).map(other => shown[other]!)) + 1.5;
-  }
-  if (minefields.size >= 6) minefields.delete(minefields.keys().next().value!);
-  const field = {columns, rows, mine, count, shown, flagged, total: clock + 2, mines};
-  minefields.set(key, field);
-  return field;
-}
-
-// The other game that came with the computer, playing itself: squares open, numbers appear, flags go down, sunglasses go on.
-const minesweeper: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const header = g.h >= 6 ? 1 : 0;
-  const columns = Math.max(1, Math.floor(g.w / 2)), rows = g.h - header;
-  const left = Math.floor((g.w - columns * 2) / 2);
-  const epoch = Math.floor(t / 34), local = t - epoch * 34;
-  const field = minefield(columns, rows, epoch);
-  const clock = Math.min(1, local / 30) * field.total;
-  const won = local >= 30;
-  const raised = [g.paint.ink(0.36), g.paint.ink(0.31)], sunk = g.paint.ink(0.06);
-  let flags = 0, latest = -1, latestAt = -1;
-  for (let cell = 0; cell < columns * rows; cell++) {
-    if (field.shown[cell]! <= clock && field.shown[cell]! > latestAt) { latestAt = field.shown[cell]!; latest = cell; }
-  }
-  for (let cell = 0; cell < columns * rows; cell++) {
-    const x = left + cell % columns * 2, y = header + Math.floor(cell / columns);
-    const tile = raised[(cell % columns + Math.floor(cell / columns)) & 1]!;
-    if (field.mine[cell]) {
-      const flag = won || field.flagged[cell]! <= clock;
-      if (flag) flags++;
-      g.set(x, y, flag ? '►' : ' ', g.paint.fan(0.95), tile, true);
-      g.set(x + 1, y, ' ', tile, tile);
-    } else if (field.shown[cell]! <= clock) {
-      const back = cell === latest && !won ? g.paint.accent : sunk;
-      const n = field.count[cell]!;
-      g.set(x, y, n ? String(n) : ' ', back === sunk ? g.paint.fan(clamp((n - 1) / 2.5 - 1, -1, 1)) : panelBackground, back, true);
-      g.set(x + 1, y, ' ', back, back);
-    } else { g.set(x, y, ' ', tile, tile); g.set(x + 1, y, ' ', tile, tile); }
-  }
-  if (header) {
-    const face = won ? 'B)' : clock - latestAt < field.total * 0.004 ? ':O' : ':)';
-    g.write(left, 0, String(Math.max(0, field.mines - flags)).padStart(3, '0'), g.paint.fan(0.95));
-    g.write(Math.floor(g.w / 2) - 1, 0, face, g.paint.ink(1));
-    g.write(Math.max(left + 4, left + columns * 2 - 3), 0, String(Math.floor(Math.min(local, 30) * 3)).padStart(3, '0'), g.paint.fan(0.95));
-  }
   return g.finish();
 };
 
@@ -206,51 +107,7 @@ const steamTrain: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const PLACES = ['TOKYO', 'LAGOS', 'LIMA', 'OSLO', 'PARIS', 'HAVANA', 'NAIROBI', 'MUMBAI', 'BERLIN', 'SEOUL', 'BOGOTA', 'CAIRO', 'DUBLIN', 'SYDNEY', 'LISBON', 'ACCRA'];
 /** One line of the report the printer is working through. */
-const reportLine = (line: number, wide: number): string => {
-  const item = line % 14;
-  if (item === 0) return `RADIOCLI SIGNAL REPORT${' '.repeat(Math.max(1, wide - 30))}PAGE ${pad2(1 + line / 14)}`.slice(0, wide);
-  if (item === 1) return '='.repeat(wide);
-  if (item === 13) return '- '.repeat(wide / 2);
-  const level = 0.15 + 0.85 * hash(line, 1) ** 0.7;
-  const meter = Math.max(4, Math.min(34, wide - 30));
-  const filled = Math.round(level * meter);
-  return `${(88.1 + line * 7 % 100 * 0.2).toFixed(1).padStart(5)} MHz |${'#'.repeat(filled)}${' '.repeat(meter - filled)}| ${String(Math.round(level * 100)).padStart(3)}%  ${PLACES[Math.floor(hash(line, 2) * PLACES.length)]!}`.slice(0, wide);
-};
-
-// Fanfold paper climbing out of a dot-matrix printer, one pass of the head at a time, out and back.
-const dotMatrix: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const strip = g.w >= 24 ? 3 : 0;
-  const wide = Math.max(1, g.w - strip * 2);
-  const perLine = wide / 95 + 0.22;
-  // The job is already a page deep when we look in.
-  const current = Math.floor(t / perLine) + g.h;
-  const struck = Math.min(wide, Math.floor((t - (current - g.h) * perLine) * 95));
-  const printing = g.h >= 3 ? g.h - 2 : g.h - 1;
-  for (let y = 0; y < g.h; y++) {
-    const line = current - (printing - y);
-    // Green-bar paper: the shading belongs to the sheet, so it climbs with the print.
-    const paper = Math.floor(line / 2) & 1 ? g.paint.ink(0.11) : g.paint.ink(0.05);
-    for (let x = 0; x < g.w; x++) g.set(x, y, ' ', paper, paper);
-    if (strip) {
-      for (const edge of [0, g.w - 1]) g.set(edge, y, line & 1 ? ' ' : 'o', g.paint.ink(0.4), paper);
-      for (const edge of [2, g.w - 3]) g.set(edge, y, '┊', g.paint.ink(0.22), paper);
-    }
-    if (line < 0 || y > printing) continue;
-    const text = reportLine(line, wide);
-    const backwards = line % 2 === 1;
-    for (let c = 0; c < text.length; c++) {
-      const done = y < printing || (backwards ? c >= wide - struck : c < struck);
-      if (done && text[c] !== ' ') g.set(strip + c, y, text[c]!, text[c] === '#' ? g.paint.fan(c / wide * 2 - 1) : g.paint.ink(0.86), paper);
-    }
-    if (y === printing && struck < wide) g.set(strip + (backwards ? wide - 1 - struck : struck), y, '█', g.paint.accent, paper);
-  }
-  return g.finish();
-};
-
 const ICONS = [[10, 31, 31, 14, 4], [21, 21, 31, 4, 4], [21, 14, 31, 14, 21], [14, 21, 31, 21, 14], [4, 14, 31, 31, 14]];
 const NOTE = [6, 5, 4, 12, 28, 8];
 
@@ -427,9 +284,7 @@ const dominoes: Builder = (pulse, width, height, theme) => {
 
 export const playroomReceiverBuilders = {
   'boing-ball': boingBall,
-  minesweeper,
   'steam-train': steamTrain,
-  'dot-matrix': dotMatrix,
   'lcd-pet': lcdPet,
   'newtons-cradle': newtonsCradle,
   abacus,

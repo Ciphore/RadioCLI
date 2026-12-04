@@ -190,48 +190,6 @@ const blazingColors: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// WMP "Trilogy" / AVS 3D orbiting light spheres with comet ribbon trails and beat shockwave rings.
-const trilogyOrbs: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  // Expanding beat shockwave ring from the center star.
-  const ringR = fract(t * 1.0) * 1.45, ringFade = (1 - fract(t * 1.0)) ** 1.5;
-  s.shade((u, v, ink) => {
-    const r = Math.hypot(u, v);
-    const shock = Math.exp(-((r - ringR) ** 2) * 90) * ringFade * 0.75;
-    const core = 0.14 / (r * r * 14 + 0.09) * (0.7 + 0.6 * kick(t));
-    ink.tint = tri(r * 0.4 + t * 0.1);
-    return shock + core;
-  });
-  // Three luminous 3D orbiting orbs with sweeping multi-step ribbon trails.
-  const trailSteps = 22;
-  for (let o = 0; o < 3; o++) {
-    const baseA = o * TAU / 3;
-    const tint = o / 3 + 0.15;
-    let pu = 0, pv = 0;
-    for (let k = trailSteps; k >= 0; k--) {
-      const tk = t - k * 0.032;
-      const a = tk * (1.35 + o * 0.19) + baseA;
-      const inc = 0.65 + o * 0.45;
-      const x = Math.cos(a) * 0.85, y = Math.sin(a) * Math.cos(inc + tk * 0.3) * 0.72, z = Math.sin(a) * Math.sin(inc + tk * 0.3) * 0.85;
-      const persp = 1.9 / (2.5 - z);
-      const u = x * persp, v = y * persp;
-      const fade = (1 - k / trailSteps) ** 1.7 * (0.55 + 0.45 * (z + 1) / 2);
-      if (k < trailSteps) s.line(pu, pv, u, v, tri(tint + k * 0.015), 0.72 * fade * s.gain);
-      if (k === 0) {
-        const glow = (1.5 + 0.7 * kick(t)) * s.gain;
-        s.dot(u, v, tint, glow * 1.8);
-        for (let r = 0; r < 6; r++) {
-          const ra = r * TAU / 6 + t * 2;
-          s.dot(u + Math.cos(ra) * 0.07, v + Math.sin(ra) * 0.07, tint, glow * 0.7);
-        }
-      }
-      pu = u; pv = v;
-    }
-  }
-  return s.finish();
-};
-
 // Classic 1999 Winamp "Geiss" feedback swirl: warped audio waveform echoes spiraling outward from a pulsing core.
 const geissVortex: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -333,88 +291,11 @@ const scopePeaks: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// Classic 2000s 3D mirrored-floor equalizer: glowing spectrum pillars, rising dust motes, and rippled glassy reflections.
-const mirrorBars: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const horizon = Math.max(2, Math.floor(s.ph * 0.64));
-  const pitch = s.w >= 54 ? 4 : s.w >= 26 ? 3 : 2;
-  const bars = Math.max(1, Math.floor(s.w / pitch));
-  const left = Math.floor((s.w - bars * pitch) / 2);
-  // Subtle horizon line sheen.
-  for (let x = 0; x < s.w; x++) s.put(x, horizon, 0.5, 0.26);
-  for (let b = 0; b < bars; b++) {
-    const i = b / bars * 22;
-    const h = Math.round(band(i, t) * (horizon - 2));
-    let pk = h;
-    for (let k = 1; k < 12; k++) pk = Math.max(pk, Math.round(band(i, t - k * 0.08) * (horizon - 2) - k * 0.6));
-    const bw = Math.max(1, pitch - 1);
-    for (let dx = 0; dx < bw; dx++) {
-      const x = left + b * pitch + dx;
-      const edgeDim = bw >= 3 && (dx === 0 || dx === bw - 1) ? 0.78 : 1;
-      for (let d = 0; d < h; d++) {
-        const f = d / Math.max(1, horizon - 2);
-        const seg = d % 2 === 0 ? 1 : 0.65;
-        s.put(x, horizon - 1 - d, 0.1 + 0.82 * f, (0.45 + 0.65 * f) * seg * edgeDim);
-      }
-      s.put(x, horizon - 1 - pk, 0.96, 1.5);
-      // Shimmering vertically-flipped floor reflection.
-      const maxRef = Math.min(h, s.ph - horizon - 1);
-      for (let d = 0; d < maxRef; d++) {
-        const fade = (1 - d / Math.max(1, s.ph - horizon)) ** 1.9;
-        const ripple = 0.62 + 0.38 * Math.sin(d * 1.4 - t * 5 + b * 0.7);
-        s.put(x, horizon + 1 + d, 0.1 + 0.75 * d / Math.max(1, horizon), 0.36 * fade * ripple * edgeDim);
-      }
-    }
-    // Floating equalizer dust sparks rising above hot bars.
-    const sparkAge = fract(t * 0.8 + hash(b, 9));
-    if (h > horizon * 0.45) s.put(left + b * pitch + Math.floor(bw / 2), Math.max(0, horizon - 1 - pk - Math.round(sparkAge * 6)), 0.92, (1 - sparkAge) * 0.9);
-  }
-  return s.finish();
-};
-
-// Circular eclipse corona visualizer: dark central disc ringed by a solar corona of radial spectrum spikes & orbital arcs.
-const soundEclipse: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const r0 = 0.36 * (1 + 0.12 * kick(t));
-  // Soft eclipse corona ring and outer halo arcs.
-  s.shade((u, v, ink) => {
-    const r = Math.hypot(u, v), a = Math.atan2(v, u);
-    if (r < r0 * 0.92) return 0;
-    const rim = Math.exp(-((r - r0) ** 2) * 420) * (1.3 + 0.5 * kick(t));
-    const arc1 = Math.exp(-((r - (r0 + 0.42)) ** 2) * 380) * (Math.sin(a * 2 + t * 1.4) > 0.25 ? 0.65 : 0);
-    const arc2 = Math.exp(-((r - (r0 + 0.56)) ** 2) * 380) * (Math.sin(a * 3 - t * 1.1) > 0.35 ? 0.5 : 0);
-    ink.tint = tri(a / TAU + t * 0.06);
-    return rim + arc1 + arc2;
-  });
-  // 52 radiating spectrum spikes bursting outward from the eclipse rim.
-  const spikes = 52;
-  for (let i = 0; i < spikes; i++) {
-    const a = i / spikes * TAU + t * 0.16;
-    const sym = Math.min(i, spikes - i);
-    const reach = r0 + 0.06 + band(sym * 0.85, t) * 0.58;
-    const c = Math.cos(a), sn = Math.sin(a);
-    s.line(c * r0, sn * r0, c * reach, sn * reach, tri(i / spikes * 2 + t * 0.05), (0.8 + 0.5 * kick(t)) * s.gain);
-  }
-  // Floating ember motes drifting radially away from the corona.
-  for (let m = 0; m < 18; m++) {
-    const age = fract(t * 0.28 + hash(m, 17));
-    const a = hash(m, 18) * TAU + t * 0.2;
-    const r = r0 + 0.08 + age * 0.95;
-    s.dot(Math.cos(a) * r, Math.sin(a) * r, hash(m, 19), (1 - age) * 0.9 * s.gain);
-  }
-  return s.finish();
-};
-
 export const playervizReceiverBuilders = {
   'bars-and-waves': barsAndWaves,
   'energy-bliss': energyBliss,
   'blazing-colors': blazingColors,
-  'trilogy-orbs': trilogyOrbs,
   'geiss-vortex': geissVortex,
   'avs-superscope': avsSuperscope,
   'scope-peaks': scopePeaks,
-  'mirror-bars': mirrorBars,
-  'sound-eclipse': soundEclipse,
 };

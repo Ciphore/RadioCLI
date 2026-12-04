@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {TAU, braille, clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
 import {season} from './festive-receivers.js';
 
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number, x: number, y: number) => string | undefined): void => {
@@ -34,26 +34,6 @@ const moonJellies: Builder = (pulse, width, height, theme) => {
     for (const organ of [-1, 1]) p.px(Math.round(x + organ * rx * 0.3), Math.round(y - ry * 0.4), mix(tone, '#ffffff', 0.7));
   }
   p.flush();
-  return g.finish();
-};
-
-// A murmuration at dusk: thousands of small birds that fold, stretch and pour as if they were one thing.
-const starlings: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const cx = b.dw * (0.5 + 0.28 * Math.sin(t * 0.23)), cy = b.dh * (0.45 + 0.2 * Math.sin(t * 0.31 + 1));
-  const birds = Math.round(clamp(b.dw * b.dh / 9, 80, 900));
-  for (let bird = 0; bird < birds; bird++) {
-    const u = hash(bird, 1) * TAU, v = Math.sqrt(hash(bird, 2));
-    // The cloud is a blob whose outline keeps changing; birds near a fold bunch together and darken it.
-    const reach = b.dh * 0.62 * (0.55 + 0.45 * Math.sin(u * 2 + t * 0.9) * Math.cos(u * 3 - t * 0.5)) * (0.6 + 0.4 * noise(u * 1.3, t * 0.3, 2));
-    const twist = Math.sin(t * 0.4 + v * 3) * 0.8;
-    const x = cx + Math.cos(u + twist) * v * reach * 2.3 + Math.sin(t * 2 + bird) * 0.8, y = cy + Math.sin(u + twist) * v * reach * 0.9 + Math.cos(t * 2.3 + bird) * 0.6;
-    b.dot(x, y, g.paint.ink(0.6 + 0.4 * (1 - v)));
-  }
-  for (let x = 0; x < b.dw; x++) { const tree = b.dh - 1 - Math.round(1.5 + 2.5 * noise(x * 0.08, 5)); for (let y = tree; y < b.dh; y++) b.dot(x, y, g.paint.ink(0.22)); }
-  b.flush();
   return g.finish();
 };
 
@@ -103,41 +83,6 @@ const koiPond: Builder = (pulse, width, height, theme) => {
     const x = (hash(pad, 5) * p.pw + Math.sin(t * 0.1 + pad) * 2), y = hash(pad, 6) * p.ph, r = Math.max(2, p.ph * (0.08 + 0.05 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
     disc(p, x, y, r * 1.4, r, (dx, dy) => Math.abs(Math.atan2(dy, dx) - notch + Math.PI) % TAU < 0.35 ? undefined : c(mix('#2f8a3e', '#1d5e2c', Math.hypot(dx, dy))));
     if (hash(pad, 9) > 0.6) disc(p, x, y, r * 0.5, r * 0.4, (dx, dy) => c(mix('#ffd0e0', '#ff7ab0', Math.hypot(dx, dy))));
-  }
-  p.flush();
-  return g.finish();
-};
-
-// The molecule turning on its axis: two strands trading places, and the rungs between them coming round in four colours.
-const doubleHelix: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const mid = b.dh / 2 - 0.5, swing = b.dh * 0.4, pitch = TAU / Math.max(18, b.dh * 1.4);
-  const beads: [number, number, boolean][] = [];
-  for (let x = 0; x < b.dw; x++) {
-    const a = x * pitch + t * 1.2, y1 = mid + Math.sin(a) * swing, y2 = mid - Math.sin(a) * swing, front = Math.cos(a) > 0;
-    if (x % 5 === 2) { const base = g.paint.fan([-0.9, -0.3, 0.3, 0.9][Math.floor(hash(Math.floor(x / 5) + Math.floor(t * 0.05), 1) * 4)]!); b.line(x, y1, x, mid, mix(panelBackground, base, 0.75)); b.line(x, mid, x, y2, mix(panelBackground, g.paint.fan(-0.6), 0.55)); }
-    for (const [y, near] of [[y1, front], [y2, !front]] as const) { b.dot(x, y, near ? mix(g.paint.accent, '#ffffff', 0.35) : g.paint.ink(0.4)); if (near) b.dot(x, y + (y < mid ? 1 : -1), g.paint.accent); }
-    if (x % 10 === 5) beads.push([x, front ? y1 : y2, true]);
-  }
-  b.flush();
-  for (const [x, y] of beads) g.set(Math.floor(x / 2), Math.floor(y / 4), '●', mix(g.paint.accent, '#ffffff', 0.5 + 0.3 * kick(t)), undefined, true);
-  return g.finish();
-};
-
-// A row of pendulums, each a little quicker than the last: they fall out of step into waves, then knots, then back into line.
-const pendulumWave: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const count = Math.max(6, Math.min(28, Math.floor(p.pw / 5))), pitch = p.pw / count, r = Math.max(1, Math.min(pitch * 0.42, p.ph * 0.09)), mid = p.ph * 0.56, swing = p.ph * 0.36;
-  for (let x = 0; x < p.pw; x++) p.px(x, 1, g.paint.ink(0.55));
-  for (let i = 0; i < count; i++) {
-    // Over one sixty-second cycle, pendulum i makes 30 + i swings, so they all come home together.
-    const y = mid + Math.cos(TAU * (30 + i) * (t / 60)) * swing, x = (i + 0.5) * pitch, tone = g.paint.fan(i / (count - 1) * 2 - 1);
-    for (let s = 2; s < y - r; s++) p.px(Math.round(x), s, g.paint.ink(0.16));
-    disc(p, x, y, r * 1.25, r, (dx, dy) => mix('#000000', Math.hypot(dx + 0.35, dy + 0.4) < 0.3 ? '#ffffff' : tone, clamp(0.75 - dx * 0.25 - dy * 0.35)));
   }
   p.flush();
   return g.finish();
@@ -251,11 +196,8 @@ const balloonFiesta: Builder = (pulse, width, height, theme) => {
 
 export const museReceiverBuilders = {
   'moon-jellies': moonJellies,
-  starlings,
   'paper-lanterns': paperLanterns,
   'koi-pond': koiPond,
-  'double-helix': doubleHelix,
-  'pendulum-wave': pendulumWave,
   mandala,
   'bubble-wrap': bubbleWrap,
   'wind-turbines': windTurbines,

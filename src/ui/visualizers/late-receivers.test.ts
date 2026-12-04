@@ -97,14 +97,10 @@ describe('late receiver details', () => {
   });
 
   it('shows what the newest machines are for', () => {
-    expect(text('space-invaders')).toMatch(/SCORE \d{5}[\s\S]*WAVE \d\d/);
     expect(text('boot-sequence', 60)).toMatch(/Memory Test: \d{5}K OK/);
     expect(text('boot-sequence', 200)).toMatch(/Starting RADIO-DOS[\s\S]*C:\\>radiocli/);
-    expect(text('hex-dump')).toMatch(/^[0-9A-F]{6}  ([0-9A-F]{2} ){8}/m);
     expect(text('telegraph')).toMatch(/━[\s\S]*[A-Z]/);
     expect(text('elevator')).toMatch(/01 +│/);
-    expect(text('weather-radar')).toMatch(/WX RADAR[\s\S]*AZ \d{3}°/);
-    expect(text('sonar')).toMatch(/PING \d{3}[\s\S]*◆/);
   });
 
   it('keeps Christmas in its own colours and greys it on mono', () => {
@@ -115,7 +111,8 @@ describe('late receiver details', () => {
     }
   });
 
-  it.each(['train-window', 'fire-ii'] as const)('keeps %s in scene colors across receiver themes', style => {
+  it('keeps train-window in scene colors across receiver themes', () => {
+    const style = 'train-window';
     const mono = /^#([\da-f]{2})\1\1$/u;
     for (const pulse of [0, 60, 124]) {
       const colors = visibleColors(frame(style, pulse, 'green'));
@@ -126,8 +123,7 @@ describe('late receiver details', () => {
   });
 
   it.each([
-    'ripple-tank', 'ripple-code', 'orbit-rings', 'hex-pulse-ii', 'hive-pulse', 'dot-lattice',
-    'moire-lines', 'moire-ii', 'radial-spectrum', 'marbling', 'mosaic-drift', 'kandinsky', 'knotwork', 'tartan'
+    'ripple-tank', 'ripple-code', 'hive-pulse', 'moire-ii', 'radial-spectrum', 'marbling', 'knotwork', 'tartan'
   ] as const)('keeps %s in the selected accent family', style => {
     for (const theme of ['green', 'hot-magenta'] as const) {
       const colors = [...new Set(visibleColors(frame(style, 60, theme)))];

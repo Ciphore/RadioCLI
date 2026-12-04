@@ -26,7 +26,7 @@ import {cityscapeReceiverBuilders} from './cityscape-receivers.js';
 import {worldtourReceiverBuilders} from './worldtour-receivers.js';
 import {finespunReceiverBuilders} from './finespun-receivers.js';
 import {wonderReceiverBuilders} from './wonder-receivers.js';
-import {aurora, constellation, equalizer, motionContour, gallopAscii, gallopLed, rippleTank, starfield, tesseract} from './revised-receivers.js';
+import {aurora, constellation, gallopAscii, gallopLed, rippleTank, starfield, tesseract} from './revised-receivers.js';
 import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain, manhattanHenge, manhattanSnow, manhattanHarbor} from './scene-receivers.js';
 import {receiverStyleMetadata} from './receiver-style-registry.js';
 import type {ReceiverData} from './cell-canvas.js';
@@ -97,9 +97,7 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   'manhattan-harbor': manhattanHarbor,
   'boat-lake': buildBoatLake,
   ultracode: buildUltracode,
-  'motion-contour': motionContour,
   leds: buildLeds,
-  matrix: buildMatrix,
   hologram: buildHologram,
   cube: buildAsciiCube,
   fire: buildAsciiFire,
@@ -107,7 +105,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   starfield,
   mesh: buildMesh,
   ribbon: buildRibbon,
-  equalizer,
   tunnel: buildTunnel,
   kaleidoscope: buildKaleidoscope,
   constellation,
@@ -227,7 +224,7 @@ const microNativeScaleStyles = new Set<ReceiverStyle>([
   ...Object.keys(worldtourReceiverBuilders) as (keyof typeof worldtourReceiverBuilders)[],
   ...Object.keys(finespunReceiverBuilders) as (keyof typeof finespunReceiverBuilders)[],
   ...Object.keys(wonderReceiverBuilders) as (keyof typeof wonderReceiverBuilders)[],
-  'constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora', 'equalizer', 'motion-contour',
+  'constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora',
   'gallop-ascii', 'gallop-led',
   'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live', 'skyline-dawn', 'skyline-rain', 'manhattan-henge', 'manhattan-snow', 'manhattan-harbor',
   'pulse-grid',
@@ -506,71 +503,6 @@ function buildLeds(
     const color = colors[Math.min(colors.length - 1, colorIndex + peakBoost)] ?? accent;
 
     rows.push({ text, color });
-  }
-
-  return rows;
-}
-
-function buildMatrix(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
-  const rows: VisualLine[] = [];
-  const colors = themeContributionColors(theme);
-  const primaryColor = colors[3] ?? '#00ff00';
-  const headColor = '#ffffff';
-
-  for (let y = 0; y < height; y++) {
-    let rowText = '';
-    for (let x = 0; x < width; x++) {
-      if (x % 2 === 1) {
-        rowText += ' ';
-        continue;
-      }
-
-      const speed = 0.5 + Math.abs(Math.sin(x * 123.45)) * 1.5;
-      const offset = Math.abs(Math.cos(x * 321.65)) * 100;
-      const dropY = (pulse * speed + offset) % (height * 2) - height;
-
-      const dist = y - dropY;
-      const tailLen = 4 + Math.abs(Math.sin(x * 11.11)) * 6;
-
-      if (dist === 0) {
-        const charIdx = Math.floor(Math.abs(Math.sin(x * y * pulse)) * chars.length) % chars.length;
-        rowText += chars[charIdx];
-      } else if (dist > 0 && dist < tailLen) {
-        const charIdx = Math.floor(Math.abs(Math.cos(x * y + pulse)) * chars.length) % chars.length;
-        rowText += chars[charIdx];
-      } else {
-        rowText += ' ';
-      }
-    }
-
-    rows.push({
-      text: rowText.slice(0, width),
-      color: y === Math.floor(pulse) % height ? headColor : primaryColor
-    });
-  }
-
-  for (let y = 0; y < height; y++) {
-    const rowText = rows[y]!.text;
-    let isHead = false;
-    for (let x = 0; x < width; x++) {
-      if (rowText[x] !== ' ') {
-        const speed = 0.5 + Math.abs(Math.sin(x * 123.45)) * 1.5;
-        const offset = Math.abs(Math.cos(x * 321.65)) * 100;
-        const dropY = Math.round((pulse * speed + offset) % (height * 2) - height);
-        if (y === dropY) {
-          isHead = true;
-        }
-      }
-    }
-    if (isHead) {
-      rows[y]!.color = headColor;
-    }
   }
 
   return rows;

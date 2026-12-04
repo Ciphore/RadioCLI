@@ -164,102 +164,6 @@ const ambience: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-type Formation = (i: number, n: number, out: Float32Array) => void;
-const formations: Formation[] = [
-  (i, n, out) => { // sphere
-    const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-    out[0] = Math.cos(a) * r; out[1] = y; out[2] = Math.sin(a) * r;
-  },
-  (i, n, out) => { // torus
-    const a = i / n * TAU * 13, b = i / n * TAU, r = 0.72 + 0.3 * Math.cos(a);
-    out[0] = Math.cos(b) * r; out[1] = 0.3 * Math.sin(a); out[2] = Math.sin(b) * r;
-  },
-  (i, n, out) => { // double helix
-    const a = i / n * TAU * 3 + (i % 2) * Math.PI;
-    out[0] = Math.cos(a) * 0.55; out[1] = i / n * 2 - 1; out[2] = Math.sin(a) * 0.55;
-  },
-  (i, n, out) => { // trefoil knot
-    const a = i / n * TAU;
-    out[0] = (Math.sin(a) + 2 * Math.sin(2 * a)) / 2.6; out[1] = (Math.cos(a) - 2 * Math.cos(2 * a)) / 2.6; out[2] = -Math.sin(3 * a) * 0.6;
-  }
-];
-
-// A swarm of sparks that keeps reorganising itself into new solids.
-const alchemy: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const count = 200;
-  const stage = t / 5;
-  const from = formations[Math.floor(stage) % formations.length]!;
-  const to = formations[(Math.floor(stage) + 1) % formations.length]!;
-  const mix = smooth((fract(stage) - 0.55) / 0.45);
-  const a = new Float32Array(3), b = new Float32Array(3);
-  for (let k = 5; k >= 0; k--) {
-    const tk = t - k * 0.045;
-    const ry = tk * 0.9, rx = 0.5 + Math.sin(tk * 0.4) * 0.5;
-    const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sxr = Math.sin(rx);
-    const size = 1.12 * (1 + 0.1 * kick(tk));
-    for (let i = 0; i < count; i++) {
-      from(i, count, a); to(i, count, b);
-      const x0 = a[0]! + (b[0]! - a[0]!) * mix, y0 = a[1]! + (b[1]! - a[1]!) * mix, z0 = a[2]! + (b[2]! - a[2]!) * mix;
-      const x = x0 * cy + z0 * sy, z1 = z0 * cy - x0 * sy;
-      const y = y0 * cx - z1 * sxr, z = y0 * sxr + z1 * cx;
-      const lens = 2.3 / (2.8 - z) * size;
-      s.dot(x * lens, y * lens, i / count, (0.3 + 0.25 * (z + 1)) * 0.6 ** k * s.gain);
-    }
-  }
-  return s.finish();
-};
-
-// Spectrum bars standing in still water, with the waveform drifting overhead.
-const oceanMist: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const base = Math.max(1, Math.floor(s.ph * 0.7));
-  const pitch = s.w >= 48 ? 3 : 2;
-  const bars = Math.ceil(s.w / pitch);
-  for (let bar = 0; bar < bars; bar++) {
-    const i = bar / bars * 22;
-    const top = Math.round(band(i, t) * (base - 1));
-    let peak = top;
-    for (let k = 1; k < 10; k++) peak = Math.max(peak, band(i, t - k * 0.08) * (base - 1) - k * 0.7);
-    for (let x = bar * pitch; x < bar * pitch + Math.max(1, pitch - 1); x++) {
-      for (let n = 0; n < top; n++) s.put(x, base - 1 - n, 0.12 + 0.75 * n / base, 0.6 + 0.5 * n / base);
-      s.put(x, base - 1 - Math.round(peak), 0.95, 1.5);
-      for (let d = 0; d < Math.min(top, s.ph - base - 1); d++) {
-        const fade = (1 - d / (s.ph - base)) ** 2 * (0.7 + 0.3 * Math.sin(d * 1.3 + t * 4 + x * 0.4));
-        s.put(x, base + 1 + d, 0.12 + 0.7 * d / base, 0.34 * fade);
-      }
-    }
-  }
-  let previous: number | undefined;
-  for (let x = 0; x < s.w; x++) {
-    s.put(x, base, 0.5, 0.22);
-    const y = Math.round(s.ph * 0.24 + wave(x / s.w * 2 - 1, t) * s.ph * 0.19);
-    s.trace(x, y, previous, 0.88, 0.95);
-    s.put(x, y + 1, 0.7, 0.22);
-    previous = y;
-  }
-  return s.finish();
-};
-
-// Three charged arms spiralling into a white-hot terminal.
-const battery: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const charge = 0.5 + 0.8 * kick(t);
-  s.shade((u, v, ink) => {
-    const r = Math.hypot(u, v) + 1e-3;
-    const a = Math.atan2(v, u);
-    const lr = Math.log(r);
-    const arms = 0.5 + 0.5 * Math.sin(a * 3 + lr * 5 - t * 1.6);
-    const arcs = 0.5 + 0.5 * Math.sin(lr * 11 - t * 4 + Math.sin(a * 6 + t * 0.9) * 0.8);
-    ink.tint = tri(lr * 0.35 - t * 0.07 + a / TAU);
-    return arms ** 4 * (0.35 + 0.65 * arcs) * 1.1 + 0.12 / (r * r * 6 + 0.08) * charge;
-  });
-  return s.finish();
-};
-
 // Counter-rotating petals of light, each layer with one more lobe than the last.
 const plenoptic: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -477,9 +381,6 @@ const afterglow: Builder = (pulse, width, height, theme) => {
 
 export const mediaPlayerReceiverBuilders = {
   ambience,
-  alchemy,
-  'ocean-mist': oceanMist,
-  battery,
   plenoptic,
   spikes,
   'musical-colors': musicalColors,

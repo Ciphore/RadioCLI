@@ -1,5 +1,5 @@
-import {TAU, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
-import {GOLD, GREEN, INK, NIGHT, PINE, RED, SNOW, WOOD, disc, flame, season, snowfall, tree, wash, write} from './festive-receivers.js';
+import {TAU, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {GOLD, GREEN, INK, NIGHT, PINE, RED, SNOW, disc, flame, season, snowfall, wash, write} from './festive-receivers.js';
 
 const sprite = (p: Pixels, rows: readonly string[], left: number, top: number, palette: Record<string, string>, scale = 1, flip = false): void => {
   rows.forEach((row, y) => {
@@ -54,36 +54,6 @@ const santaClaus: Builder = (pulse, width, height, theme) => {
     write(p, 'HO', Math.round(p.pw * 0.55 + word * p.pw * 0.14), Math.round(p.ph * (0.2 + 0.2 * word) - (since < 0.25 ? 2 : 0)), size, () => mix(c(GOLD), '#ffffff', since < 0.25 ? 0.6 : 0));
   }
   snowfall(p, t, Math.round(p.pw * p.ph / 90), c(SNOW));
-  p.flush();
-  return g.finish();
-};
-
-// A glass globe on its stand. Every few bars it is shaken, and the snow takes its time coming down.
-const snowGlobe: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#141018'), c('#2a1a14'), y / p.ph));
-  const r = Math.max(3, Math.min(p.ph * 0.44, p.pw * 0.3)), cx = p.pw / 2, cy = p.ph * 0.46;
-  const since = t % 12, shake = since < 0.9 ? Math.sin(since * 40) * (0.9 - since) * 2.5 : 0;
-  const ox = cx + shake;
-  disc(p, ox, cy, r, r, (dx, dy) => mix(c('#0f2038'), c('#2d4f7c'), clamp(0.5 - dy * 0.5 + dx * 0.15)));
-  const floor = cy + r * 0.62;
-  disc(p, ox, cy, r, r, (_, dy) => cy + dy * r > floor ? c(SNOW) : undefined);
-  tree(p, ox - r * 0.3, floor, Math.round(r * 0.9), t, c, g.paint.accent, 3);
-  box(p, ox + r * 0.12, floor - r * 0.36, Math.round(r * 0.42), Math.round(r * 0.36), (dx, dy) => dy === 0 ? c(SNOW) : dx === 2 && dy > 2 ? c('#ffd070') : c('#8a3a2c'));
-  const settle = clamp(since / 9);
-  for (let flake = 0; flake < r * r * 0.5; flake++) {
-    // Thrown up by the shake, then each flake sinks at its own speed and stays where it lands.
-    const a = hash(flake, 1) * TAU, far = Math.sqrt(hash(flake, 2)) * r * 0.92;
-    const fx = ox + Math.cos(a) * far + Math.sin(t * 1.5 + flake) * (1 - settle) * 2;
-    const drop = clamp(settle * (0.6 + 1.6 * hash(flake, 3)));
-    const fy = cy + Math.sin(a) * far * (1 - drop) + (floor - cy - 1) * drop;
-    if (Math.hypot(fx - ox, fy - cy) < r - 1 && drop < 1) p.px(Math.round(fx), Math.round(fy), c(SNOW));
-  }
-  disc(p, ox - r * 0.4, cy - r * 0.45, r * 0.22, r * 0.14, (dx, dy) => mix(p.at(Math.round(ox - r * 0.4 + dx * r * 0.22), Math.round(cy - r * 0.45 + dy * r * 0.14)) ?? '#fff', '#ffffff', 0.45));
-  box(p, ox - r * 0.72, cy + r * 0.86, Math.round(r * 1.44), Math.max(2, Math.round(p.ph - (cy + r * 0.86))), (dx, dy) => dy === 0 ? c(GOLD) : mix(c(WOOD), c('#3a2212'), dx / (r * 1.44)));
   p.flush();
   return g.finish();
 };
@@ -149,78 +119,6 @@ const wreath: Builder = (pulse, width, height, theme) => {
     box(p, cx - 1, cy, 2, Math.round(r * 0.34), () => c('#f3ead6'));
     flame(p, cx, cy - 1, Math.max(2, r * 0.3), t, n, c);
   }
-  p.flush();
-  return g.finish();
-};
-
-// Glass baubles on ribbons, swinging a little and turning the room's light over as they go.
-const ornaments: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#0f2a1e'), c('#07140e'), y / p.ph));
-  for (let x = 0; x < p.pw; x++) for (let y = 0; y < 2; y++) if (hash(x, y + 5) > 0.3) p.px(x, y, c(hash(x, y) > 0.5 ? GREEN : PINE));
-  const r = Math.max(2, p.ph * 0.2), count = Math.max(1, Math.floor(p.pw / (r * 2.7)));
-  const glass = [RED, GOLD, '#2f6fd8', '#c0c8d8', '#8a2a8a', GREEN];
-  for (let n = 0; n < count; n++) {
-    const hx = (n + 0.5) * p.pw / count, long = p.ph * (0.22 + 0.3 * hash(n, 1));
-    const swing = Math.sin(t * (1.1 + 0.4 * hash(n, 2)) + n * 1.9) * 0.16 * (1 + 0.6 * kick(t));
-    const cx = hx + Math.sin(swing) * (long + r), cy = 1 + Math.cos(swing) * (long + r);
-    stroke(p, hx, 1, cx, cy - r, 0.3, c(GOLD));
-    box(p, cx - 1, cy - r - 1, 2, 2, () => c(GOLD));
-    const tone = c(glass[n % glass.length]!), kind = n % 3;
-    disc(p, cx, cy, r, r, (dx, dy) => {
-      const lit = clamp(0.55 - dx * 0.25 - dy * 0.4);
-      // Three patterns: a waist band, zigzags, and plain glass.
-      const mark = kind === 0 ? Math.abs(dy) < 0.2 : kind === 1 ? Math.abs(dy - 0.25 * (tri(dx * 1.5 + t * 0.2) * 2 - 1)) < 0.14 : false;
-      const glint = Math.hypot(dx + 0.38, dy + 0.42) < 0.2;
-      return glint ? '#ffffff' : mix('#000000', mark ? c(SNOW) : tone, 0.35 + 0.65 * lit);
-    });
-  }
-  p.flush();
-  return g.finish();
-};
-
-// The workshop line: bare boxes go in on the left, get wrapped, get a bow, and roll off to the sleigh.
-const workshop: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#2a1c14'), c('#1a110c'), y / p.ph));
-  const belt = Math.round(p.ph * 0.72);
-  for (let x = 0; x < p.pw; x++) {
-    p.px(x, belt, c('#8a8f9a')); p.px(x, belt + 1, c((x + Math.floor(t * 12)) % 4 < 2 ? '#3a3d46' : '#22242b'));
-    if (x % 9 === 4) disc(p, x, belt + 3, 1.6, 1.6, (dx, dy) => Math.abs(dx * Math.cos(t * 4) + dy * Math.sin(t * 4)) < 0.3 ? c('#22242b') : c('#6a6f7a'));
-  }
-  const stations = [0.33, 0.66].map(at => Math.round(p.pw * at));
-  const wraps = [RED, GREEN, '#2f6fd8', '#8a2a8a', GOLD], pitch = Math.max(10, Math.round(p.ph * 0.7));
-  const travel = t * 12, slide = travel % pitch;
-  const gifts: {center: number; top: number; size: number; id: number}[] = [];
-  for (let n = -1; n * pitch < p.pw + pitch; n++) {
-    const x = Math.round(n * pitch + slide), id = n - Math.floor(travel / pitch);
-    const size = Math.max(3, Math.round(p.ph * (0.18 + 0.12 * hash(id, 1)))), top = belt - size;
-    const center = n * pitch + slide + (size - 1) / 2;
-    gifts.push({center, top, size, id});
-    const wrapped = center >= stations[0]!, bowed = center >= stations[1]!;
-    const paper = c(wraps[((id % 5) + 5) % 5]!);
-    box(p, x, top, size, size, (dx, dy) => !wrapped ? (dx === 0 || dy === 0 || dx === size - 1 ? c('#6b4a2d') : c('#a9794a')) : dx === Math.floor(size / 2) || dy === Math.floor(size / 2) ? c(bowed ? GOLD : SNOW) : mix(paper, '#000000', dy / size * 0.25));
-    if (bowed) for (const side of [-1, 1]) disc(p, x + size / 2 + side * 1.6, top - 1, 1.6, 1.2, () => c(GOLD));
-  }
-  stations.forEach((x, n) => {
-    const gift = gifts.reduce((nearest, next) => Math.abs(next.center - x) < Math.abs(nearest.center - x) ? next : nearest);
-    const distance = Math.abs(gift.center - x);
-    const reach = Math.min(pitch / 3, (gift.size + 6) / 2);
-    const contact = Math.max(0, gift.top - 2), rest = Math.min(contact, Math.round(p.ph * 0.2));
-    const head = Math.round(rest + (contact - rest) * smooth(1 - (distance - 1) / reach));
-    box(p, x - 1, 0, 3, head, () => c('#5a5f6a'));
-    box(p, x - 4, head, 9, 2, () => c(n ? GOLD : RED));
-    if (distance <= 1.5) for (const side of [-1, 1]) for (let spark = 0; spark < 3; spark++) {
-      const dx = Math.ceil(gift.size / 2 + hash(spark, gift.id) * 3);
-      p.px(Math.round(gift.center) + side * dx, gift.top - Math.floor(hash(spark + 9, gift.id) * 3), c('#fff3c0'));
-    }
-  });
   p.flush();
   return g.finish();
 };
@@ -336,11 +234,8 @@ const fireworksSkyline: Builder = (pulse, width, height, theme) => {
 
 export const yuletideReceiverBuilders = {
   'santa-claus': santaClaus,
-  'snow-globe': snowGlobe,
   'candy-cane': candyCane,
   wreath,
-  ornaments,
-  workshop,
   'christmas-lights': christmasLights,
   'fireworks-skyline': fireworksSkyline
 };

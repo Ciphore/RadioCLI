@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, replay, seconds, smooth, tri, type Builder, type Run} from './cell-canvas.js';
+import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 
 // A gas pipe with a speaker at one end: the standing wave inside decides how tall each flame burns.
 const rubensTube: Builder = (pulse, width, height, theme) => {
@@ -27,35 +27,6 @@ const rubensTube: Builder = (pulse, width, height, theme) => {
   // The speaker: a box on the left end whose cone jumps with the beat.
   for (let y = Math.max(0, pipe - 2); y < Math.min(p.ph, pipe + 3); y++) for (let x = 0; x < 2 + Math.round(kick(t)); x++) p.px(x, y, g.paint.ink(0.85));
   p.flush();
-  return g.finish();
-};
-
-// What sound is: the air itself, bunching up and thinning out in rings that leave a speaker.
-const soundField: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const middle = (g.h - 1) / 2;
-  const loud = 0.6 + 0.4 * kick(t);
-  for (let row = 0; row < g.h; row++) {
-    for (let column = row % 2 + 3; column < g.w + 2; column += 2) {
-      // Each particle only rocks about its own resting place; the pattern is what travels.
-      const dx = column + 2, dy = (row - middle) * 2;
-      const r = Math.hypot(dx, dy);
-      const wave = r * TAU / 15 - t * TAU * 1.1;
-      const push = 1.7 * loud * Math.sin(wave) * Math.min(1, 26 / (r + 8)) + 0.5 * Math.sin(wave * 2.3 + 1);
-      const packed = -Math.cos(wave);
-      const x = Math.round(column + push * dx / r), y = Math.round(row + push * dy / r / 2);
-      if (x < 3) continue;
-      if (packed > 0.35) g.set(x, y, '●', mix(g.paint.accent, '#ffffff', 0.35 * (packed - 0.35)), undefined, true);
-      else if (packed > -0.3) g.set(x, y, '•', g.paint.ink(0.55));
-      else g.set(x, y, '·', g.paint.ink(0.28));
-    }
-  }
-  const cone = Math.round(kick(t));
-  for (let y = Math.max(0, Math.round(middle - 2)); y <= Math.min(g.h - 1, Math.round(middle + 2)); y++) {
-    g.set(0, y, '█', g.paint.ink(0.7));
-    g.set(1 + cone, y, Math.abs(y - middle) < 1.4 ? ')' : y < middle ? '\\' : '/', g.paint.ink(1), undefined, true);
-  }
   return g.finish();
 };
 
@@ -147,49 +118,6 @@ const snowflake: Builder = (pulse, width, height, theme) => {
   }
   flake(b.dw / 2, b.dh / 2, reach, t, mix(g.paint.accent, '#ffffff', 0.7));
   b.flush();
-  return g.finish();
-};
-
-type Bubble = {x: number; y: number; r: number; live: boolean; tint: number};
-type Packing = {bubbles: Bubble[]; random: () => number};
-const packings = new Map<string, Run<Packing>>();
-
-// Circles appear wherever there is room and swell until they touch something. Then the next ones fit in between.
-const circlePacking: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const life = 300, step = Math.floor(pulse);
-  const tick = (state: Packing, now: number): void => {
-    // Seeds arrive slowly at first, so the early circles have room to become the big ones.
-    for (let attempt = 0; attempt < (now < 90 ? (now % 4 === 0 ? 1 : 0) : 2); attempt++) {
-      const x = state.random() * p.pw, y = state.random() * p.ph;
-      if (state.bubbles.every(other => Math.hypot(other.x - x, other.y - y) > other.r + 2.2)) {
-        state.bubbles.push({x, y, r: 0.6, live: true, tint: state.random() * 2 - 1});
-      }
-    }
-    for (const bubble of state.bubbles) {
-      if (!bubble.live) continue;
-      bubble.r += 0.26;
-      const walled = bubble.x - bubble.r < 0 || bubble.y - bubble.r < 0 || bubble.x + bubble.r > p.pw || bubble.y + bubble.r > p.ph;
-      if (walled || state.bubbles.some(other => other !== bubble && Math.hypot(other.x - bubble.x, other.y - bubble.y) < other.r + bubble.r + 0.9)) bubble.live = false;
-    }
-  };
-  const state = replay(packings, `${p.pw}x${p.ph}`, Math.floor(step / life), step % life, epoch => {
-    const fresh: Packing = {bubbles: [], random: mulberry(epoch * 5081 + p.pw * 7 + p.ph)};
-    for (let warm = 0; warm < 16; warm++) tick(fresh, warm * 4);
-    return fresh;
-  }, tick);
-  const fade = Math.min(1, (life - step % life) / 18);
-  const beat = kick(seconds(pulse));
-  for (const bubble of state.bubbles) {
-    const tone = g.paint.fan(bubble.tint);
-    const rim = mix(panelBackground, tone, fade), fill = mix(panelBackground, tone, (bubble.live ? 0.3 + 0.2 * beat : 0.16) * fade);
-    for (let y = Math.floor(bubble.y - bubble.r); y <= bubble.y + bubble.r; y++) for (let x = Math.floor(bubble.x - bubble.r); x <= bubble.x + bubble.r; x++) {
-      const d = Math.hypot(x + 0.5 - bubble.x, y + 0.5 - bubble.y);
-      if (d <= bubble.r) p.px(x, y, d > bubble.r - 0.95 ? rim : fill);
-    }
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -354,10 +282,8 @@ const infinityMirror: Builder = (pulse, width, height, theme) => {
 
 export const cabinetReceiverBuilders = {
   'rubens-tube': rubensTube,
-  'sound-field': soundField,
   epicycles,
   snowflake,
-  'circle-packing': circlePacking,
   'flower-of-life': flowerOfLife,
   knotwork,
   tartan,

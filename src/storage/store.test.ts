@@ -954,7 +954,7 @@ describe('JsonLibraryStore', () => {
     }
   );
 
-  it('preserves the restored equalizer receiver style', () => {
+  it('falls back to Ultracode for a saved equalizer receiver', () => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');
@@ -982,7 +982,7 @@ describe('JsonLibraryStore', () => {
 
     const state = new JsonLibraryStore(file).snapshot();
     expect(state.settings.theme).toBe('violet');
-    expect(state.settings.receiverStyle).toBe('equalizer');
+    expect(state.settings.receiverStyle).toBe(defaultReceiverStyle);
     expect(state.settings.receiverStyleVersion).toBe(2);
   });
 
@@ -1067,7 +1067,11 @@ describe('JsonLibraryStore', () => {
     }
   }, 60_000);
 
-  it.each(['receiver.json', 'receiver-v2.json'])('opens a library with a retired receiver in %s', suffix => {
+  it.each([
+    ['receiver.json', 'tracker'],
+    ['receiver-v2.json', 'tracker'],
+    ['receiver-v2.json', 'orbit-rings']
+  ])('opens a library with a retired receiver in %s (%s)', (suffix, receiverStyle) => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');
@@ -1075,7 +1079,7 @@ describe('JsonLibraryStore', () => {
     store.toggleFavorite(exampleAlarm().station);
     store.updateSettings({theme: 'amber', volume: 37});
     writeFileSync(`${file}.${suffix}`, JSON.stringify({
-      version: 1, receiverStyle: 'tracker', libraryReceiverStyle: 'ultracode'
+      version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'
     }));
     const reopened = new JsonLibraryStore(file);
     expect(reopened.snapshot().settings).toMatchObject({receiverStyle: defaultReceiverStyle, theme: 'amber', volume: 37});

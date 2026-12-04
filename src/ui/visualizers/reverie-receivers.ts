@@ -66,30 +66,6 @@ const fallingBlocks: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// The snake that can never lose: it follows one loop through every square, eating as it goes, until it is the whole board.
-const serpent: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const columns = Math.max(2, Math.floor(g.w / 2) & ~1), rows = Math.max(2, g.h);
-  const left = Math.floor((g.w - columns * 2) / 2), cells = columns * rows;
-  // A comb: along the top row, then down and up the columns in pairs, back to the start.
-  const at = (n: number): [number, number] => {
-    const k = ((n % cells) + cells) % cells;
-    if (k < columns) return [k, 0];
-    const c = columns - 1 - Math.floor((k - columns) / (rows - 1)), r = (k - columns) % (rows - 1);
-    return [c, (columns - 1 - c) % 2 === 0 ? 1 + r : rows - 1 - r];
-  };
-  const step = Math.floor(pulse * 2), lap = cells * 9, local = step % lap;
-  const long = Math.min(cells - 1, 3 + Math.floor(local / 7));
-  const food = at(local + 4 + ((7 - local % 7) % 7 || 7) + long * 0);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) g.set(left + x * 2, y, '·', g.paint.ink(0.1));
-  g.set(left + food[0] * 2, food[1], '●', g.paint.fan(0.95), undefined, true);
-  for (let n = long; n >= 0; n--) {
-    const [x, y] = at(local - n), tone = n === 0 ? mix(g.paint.accent, '#ffffff', 0.5) : mix(panelBackground, g.paint.fan(tri(n * 0.03) * 1.2 - 0.6), 0.5 + 0.5 * (1 - n / (long + 1)));
-    g.set(left + x * 2, y, ' ', tone, tone); g.set(left + x * 2 + 1, y, ' ', tone, tone);
-  }
-  return g.finish();
-};
-
 // Two paddles and a ball, rallying for ever: neither misses, and the score only goes up when the ball is feeling generous.
 const paddleBall: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -163,36 +139,6 @@ const breathe: Builder = (pulse, width, height, theme) => {
     const count = local < 4 ? 4 : local < 6 ? 2 : 6, done = Math.floor(local < 4 ? local : local < 6 ? local - 4 : local - 6);
     for (let dot = 0; dot < count; dot++) g.set(Math.floor(g.w / 2) - count + dot * 2 + 1, g.h - 1, dot <= done ? '●' : '○', dot <= done ? g.paint.accent : g.paint.ink(0.3));
   }
-  return g.finish();
-};
-
-// Rain on the window, the city out of focus behind it: drops gather, hesitate, and run, each leaving a clear track.
-const rainWindow: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const lights = Array.from({length: Math.round(p.pw / 6)}, (_, i) => ({x: hash(i, 1) * p.pw, y: (0.2 + 0.7 * hash(i, 2)) * p.ph, r: 2 + hash(i, 3) * p.ph * 0.16, tint: hash(i, 4) * 2 - 1, lit: 0.5 + 0.5 * tri(t * 0.1 + hash(i, 5))}));
-  const tones = lights.map(light => [1, 3, 5].map(o => parseInt(g.paint.fan(light.tint).slice(o, o + 2), 16) * light.lit));
-  const blur = (x: number, y: number): string => {
-    let r = 10, gr = 12, b = 20;
-    lights.forEach((light, i) => {
-      const d = Math.hypot(x - light.x, y - light.y) / light.r;
-      if (d < 1.6) { const w = Math.exp(-d * d * 1.6) * 0.75; r += tones[i]![0]! * w; gr += tones[i]![1]! * w; b += tones[i]![2]! * w; }
-    });
-    return '#' + [r, gr, b].map(v => Math.min(255, Math.round(v / 12) * 12).toString(16).padStart(2, '0')).join('');
-  };
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, blur(x, y));
-  for (let drop = 0; drop < p.pw * 0.6; drop++) {
-    const period = 5 + 9 * hash(drop, 6), local = (t + hash(drop, 7) * period) % period;
-    const x = Math.floor(hash(drop, 8) * p.pw + Math.sin(local * 2 + drop) * 0.6);
-    // It sits for a while, then lets go and accelerates; the track behind it shows the lights sharp and upside down.
-    const run = Math.max(0, local - period * 0.45), y = Math.floor(hash(drop, 9) * p.ph * 0.5 + run * run * 3);
-    if (y >= p.ph) continue;
-    for (let tail = 1; tail < Math.min(run * run * 3, 14); tail++) if (y - tail >= 0) p.px(x, y - tail, mix(p.at(x, y - tail)!, '#ffffff', 0.1));
-    p.px(x, y, mix(blur(x, p.ph - y), '#ffffff', 0.55));
-    if (y + 1 < p.ph) p.px(x, y + 1, mix(blur(x, p.ph - y), '#ffffff', 0.25));
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -323,11 +269,9 @@ const progressBars: Builder = (pulse, width, height, theme) => {
 
 export const reverieReceiverBuilders = {
   'falling-blocks': fallingBlocks,
-  serpent,
   'paddle-ball': paddleBall,
   heartbeat,
   breathe,
-  'rain-window': rainWindow,
   'night-drive': nightDrive,
   hourglass,
   metronome,

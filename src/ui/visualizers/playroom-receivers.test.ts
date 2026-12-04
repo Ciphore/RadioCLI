@@ -12,7 +12,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 30): string =>
 
 describe('playroom receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(8);
+    expect(styles).toHaveLength(6);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -24,10 +24,7 @@ describe('playroom receivers', () => {
   });
 
   it('draws what each scene is named for', () => {
-    expect(glyphs('minesweeper')).toMatch(/\d{3} +(:\)|:O|B\)) +\d{3}/);
-    expect(glyphs('minesweeper')).toMatch(/[1-8]/);
     expect(glyphs('steam-train', 60)).toMatch(/RADIO/);
-    expect(glyphs('dot-matrix')).toMatch(/\d+\.\d MHz \|#+/);
     expect(glyphs('abacus')).toMatch(/═/);
     expect(glyphs('dominoes', 60)).toMatch(/_ ([/\\] )+\||\| ([/\\] )+_/);
     for (const style of ['boing-ball', 'lcd-pet', 'newtons-cradle'] as const) expect(glyphs(style), style).toMatch(/[▀▄]/);
@@ -37,15 +34,6 @@ describe('playroom receivers', () => {
     const live = (pulse: number): number => playroomReceiverBuilders.abacus(pulse, 80, 14, 'violet')
       .flatMap(row => row.segments).filter(segment => segment.text.includes('●') && segment.bold !== false).length;
     expect(live(0)).toBeGreaterThan(0);
-  });
-
-  it('plays a full game of minesweeper and wins it', () => {
-    const board = (pulse: number): string => glyphs('minesweeper', pulse);
-    const opened = (pulse: number): number => (board(pulse).match(/[1-8]/g) ?? []).length;
-    expect(opened(40)).toBeLessThan(opened(200));
-    expect(opened(200)).toBeLessThanOrEqual(opened(370));
-    expect(board(390)).toContain('B)');
-    expect(board(390).split('\n')[0]).toMatch(/^ *000/);
   });
 
   it('fits tiny, narrow, tall and wide viewports with consistent segment widths', () => {

@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, stroke, textPixel, tri, type Builder} from './cell-canvas.js';
+import {TAU, braille, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, stroke, textPixel, tri, type Builder} from './cell-canvas.js';
 
 type Panel = {x: number; y: number; w: number; h: number; tint: number};
 /** Split the canvas the way the painter did: unevenly, and stopping early more often than not. */
@@ -53,59 +53,6 @@ const mondrian: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-
-// Circles, triangles and rules set against each other, each on its own slow orbit.
-const kandinsky: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const unit = p.ph / 2, cx = p.pw / 2, cy = p.ph / 2, reach = p.pw / p.ph;
-  const ground = mix(panelBackground, g.paint.accent, 0.07);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, ground);
-  const at = (u: number, v: number): [number, number] => [cx + u * unit, cy + v * unit];
-  const disc = (u: number, v: number, radius: number, color: string, ring = 0): void => {
-    const [x0, y0] = at(u, v), r = radius * unit;
-    for (let y = Math.floor(y0 - r); y <= y0 + r; y++) {
-      for (let x = Math.floor(x0 - r); x <= x0 + r; x++) {
-        const d = Math.hypot(x + 0.5 - x0, y + 0.5 - y0);
-        if (d <= r && d >= r * ring) p.px(x, y, color);
-      }
-    }
-  };
-  const rule = (u0: number, v0: number, u1: number, v1: number, weight: number, color: string): void => {
-    const [x0, y0] = at(u0, v0), [x1, y1] = at(u1, v1);
-    stroke(p, x0, y0, x1, y1, weight, color);
-  };
-  const beat = kick(t);
-  // The great circle and its halo.
-  const sunU = -reach * 0.52 + Math.sin(t * 0.11) * 0.1, sunV = -0.2 + Math.cos(t * 0.13) * 0.08;
-  disc(sunU, sunV, 0.74 + 0.03 * beat, g.paint.ink(0.18));
-  disc(sunU, sunV, 0.56, mix('#07080b', g.paint.accent, 0.04));
-  disc(sunU, sunV, 0.4 + 0.03 * beat, g.paint.ink(0.68));
-  // A chequered band, drifting.
-  const bandU = reach * 0.3 + Math.sin(t * 0.17) * 0.25, bandV = 0.55;
-  for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) {
-    const [x0, y0] = at(bandU + i * 0.13, bandV + j * 0.13 - i * 0.03);
-    for (let y = 0; y < Math.max(1, unit * 0.13); y++) for (let x = 0; x < Math.max(1, unit * 0.13); x++) p.px(Math.floor(x0 + x), Math.floor(y0 + y), g.paint.ink(0.92));
-  }
-  // Long rules crossing the whole sheet, and a comb of short ones.
-  rule(-reach, 0.7 + Math.sin(t * 0.09) * 0.1, reach, -0.55 + Math.sin(t * 0.09) * 0.1, 0.3, g.paint.ink(0.85));
-  rule(-reach * 0.2, -1, reach * 0.55 + Math.sin(t * 0.07) * 0.2, 1, 0.3, g.paint.ink(0.52));
-  rule(reach * 0.1, 1, reach * 0.9, -0.2 + Math.cos(t * 0.1) * 0.15, 0.6, g.paint.ink(0.71));
-  for (let i = 0; i < 5; i++) rule(-reach * 0.1 + i * 0.09, 0.45 + i * 0.03, -reach * 0.1 + i * 0.09 + 0.16, 0.86 + i * 0.03, 0.3, g.paint.ink(0.7));
-  // A triangle turning about its centre.
-  const turn = t * 0.22;
-  const corners = [0, 1, 2].map(i => [reach * 0.42 + Math.cos(turn + i * TAU / 3) * 0.62, -0.18 + Math.sin(turn + i * TAU / 3) * 0.62] as const);
-  corners.forEach((corner, i) => rule(corner[0], corner[1], corners[(i + 1) % 3]![0], corners[(i + 1) % 3]![1], 0.7, g.paint.ink(0.98)));
-  // Satellites.
-  for (let i = 0; i < 6; i++) {
-    const orbit = t * (0.12 + 0.05 * hash(i, 1)) * (i % 2 ? -1 : 1) + hash(i, 2) * TAU;
-    disc(reach * (hash(i, 3) * 1.5 - 0.6) + Math.cos(orbit) * 0.2, (hash(i, 4) - 0.5) * 1.5 + Math.sin(orbit) * 0.18,
-      0.07 + 0.11 * hash(i, 5) + (i === Math.floor(t * 2) % 6 ? 0.04 * beat : 0), g.paint.ink(0.42 + 0.46 * hash(i, 6)), i % 3 === 0 ? 0.55 : 0);
-  }
-  p.flush();
-  return g.finish();
-};
 
 const SHOUTS = ['POW!', 'ZAP!', 'BOOM', 'WHAM', 'BAM!', 'ZOOM'];
 
@@ -235,36 +182,6 @@ const klimt: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Rows of squares that hold their grid at one end and fall into rubble at the other; the calm end wanders.
-const schotter: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const rows = Math.max(1, Math.round(b.dh / 11));
-  const side = b.dh / rows;
-  const columns = Math.max(1, Math.floor(b.dw / side));
-  const left = (b.dw - columns * side) / 2;
-  const calm = 0.5 + 0.5 * Math.sin(t * 0.13);
-  for (let column = 0; column < columns; column++) {
-    const unrest = clamp(Math.abs(column / Math.max(1, columns - 1) - calm) * 1.5) ** 1.6;
-    for (let row = 0; row < rows; row++) {
-      const id = column * 31 + row;
-      const sway = (seed: number): number => Math.sin(t * (0.5 + hash(id, seed)) + hash(id, seed + 1) * TAU) * (0.75 + 0.25 * kick(t));
-      const angle = sway(1) * unrest * 0.9;
-      const cx = left + (column + 0.5) * side + sway(3) * unrest * side * 0.45, cy = (row + 0.5) * side + sway(5) * unrest * side * 0.45;
-      const half = side * 0.43;
-      const color = mix(g.paint.ink(0.5), g.paint.fan(0.8), unrest);
-      const corner = (i: number): [number, number] => {
-        const a = angle + Math.PI / 4 + i * Math.PI / 2;
-        return [cx + Math.cos(a) * half * Math.SQRT2, cy + Math.sin(a) * half * Math.SQRT2];
-      };
-      for (let i = 0; i < 4; i++) { const [x0, y0] = corner(i), [x1, y1] = corner(i + 1); b.line(x0, y0, x1, y1, color); }
-    }
-  }
-  b.flush();
-  return g.finish();
-};
-
 // Star-and-cross tilework. Each star turns against its neighbours like a gear, and a slow wave of light crosses the wall.
 const zellige: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -299,10 +216,8 @@ const zellige: Builder = (pulse, width, height, theme) => {
 
 export const galleryReceiverBuilders = {
   mondrian,
-  kandinsky,
   lichtenstein,
   haring,
   klimt,
-  schotter,
   zellige
 };

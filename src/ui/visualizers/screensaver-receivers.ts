@@ -32,78 +32,6 @@ const pipes: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const FLAPS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-';
-const CITIES = ['TOKYO', 'LAGOS', 'LIMA', 'OSLO', 'PARIS', 'HAVANA', 'NAIROBI', 'REYKJAVIK', 'MUMBAI', 'BERLIN', 'SEOUL', 'BOGOTA', 'CAIRO', 'DUBLIN', 'SYDNEY', 'MONTREAL', 'LISBON', 'ACCRA', 'KINGSTON', 'HANOI'];
-const GENRES = ['JAZZ', 'SOUL', 'HIGHLIFE', 'CUMBIA', 'AMBIENT', 'TECHNO', 'FADO', 'BOSSA', 'DUB', 'RAGA', 'FUNK', 'NEWS', 'K-POP', 'AFROBEAT', 'BAROQUE', 'INDIE'];
-const flapLine = (id: number, epoch: number): string => {
-  const seed = id * 13 + epoch * 7;
-  const city = CITIES[Math.floor(hash(seed, 1) * CITIES.length)]!;
-  const dial = (88.1 + Math.floor(hash(seed, 2) * 100) * 0.2).toFixed(1);
-  return `${city.padEnd(10)}${dial.padStart(5)} ${GENRES[Math.floor(hash(seed, 3) * GENRES.length)]!}`;
-};
-
-// A departures board for the dial: each row clatters through the alphabet to its next station.
-const splitFlap: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const board = Math.min(g.w, 26);
-  const columns = Math.max(1, Math.floor((g.w + 3) / (board + 3)));
-  const left = Math.floor((g.w - (columns * (board + 3) - 3)) / 2);
-  const pitch = g.h >= 9 ? 2 : 1;
-  const rows = Math.ceil(g.h / pitch);
-  const top = Math.floor((g.h - ((rows - 1) * pitch + 1)) / 2);
-  const tile = mix(panelBackground, g.paint.accent, 0.12);
-  for (let column = 0; column < columns; column++) {
-    for (let row = 0; row < rows; row++) {
-      const id = column * 100 + row;
-      const clock = t + id * 0.37 + 40;
-      const epoch = Math.floor(clock / 5);
-      const elapsed = clock - epoch * 5;
-      const from = flapLine(id, epoch - 1), to = flapLine(id, epoch);
-      for (let c = 0; c < board; c++) {
-        const start = Math.max(0, FLAPS.indexOf(from[c] ?? ' ')), end = Math.max(0, FLAPS.indexOf(to[c] ?? ' '));
-        const needed = (end - start + FLAPS.length) % FLAPS.length;
-        const done = clamp(Math.floor((elapsed - c * 0.04) * 16), 0, needed);
-        const moving = done < needed;
-        g.set(left + column * (board + 3) + c, top + row * pitch, FLAPS[(start + done) % FLAPS.length]!,
-          moving ? g.paint.accent : g.paint.ink(0.95), moving ? mix(panelBackground, g.paint.accent, 0.24) : tile, !moving);
-      }
-    }
-  }
-  return g.finish();
-};
-
-const SCROLL = '   RADIOCLI  ***  TUNE IN, TURN UP  ***  GREETINGS TO EVERY LISTENER ACROSS THE DIAL  ***  STAY TUNED ...';
-
-// A cracktro greeting: fat pixel letters riding a sine wave over raster bars.
-const sineScroller: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const scale = Math.max(1, Math.floor(p.ph * 0.45 / 5));
-  const swing = Math.max(0, (p.ph - 5 * scale) / 2 - 1);
-  for (let y = 0; y < p.ph; y++) {
-    const bar = mix(panelBackground, g.paint.accent, 0.03 + 0.13 * (0.5 + 0.5 * Math.sin(y * 0.55 - t * 1.6)) ** 2);
-    for (let x = 0; x < p.pw; x++) p.px(x, y, bar);
-  }
-  const shadow = mix(panelBackground, '#000000', 0.6);
-  for (const pass of [1, 0]) {
-    for (let x = 0; x < p.pw; x++) {
-      const top = Math.round(p.ph / 2 - 2.5 * scale + Math.sin(x * 0.045 / Math.sqrt(scale) + t * 2.4) * swing);
-      const fx = Math.floor((x + t * 14 * scale) / scale) % (SCROLL.length * 6);
-      for (let fy = 0; fy < 5; fy++) {
-        if (!textPixel(SCROLL, fx, fy)) continue;
-        for (let sy = 0; sy < scale; sy++) {
-          const y = top + fy * scale + sy;
-          p.px(x + pass, y + pass, pass ? shadow : g.paint.fan(tri(y / p.ph + t * 0.25) * 2 - 1));
-        }
-      }
-    }
-  }
-  p.flush();
-  return g.finish();
-};
-
 // The idle logo that never quite hits the corner, changing colour off every wall.
 const bounce: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -338,8 +266,6 @@ const aquarium: Builder = (pulse, width, height, theme) => {
 
 export const screensaverReceiverBuilders = {
   pipes,
-  'split-flap': splitFlap,
-  'sine-scroller': sineScroller,
   bounce,
   gem,
   'piano-roll': pianoRoll,

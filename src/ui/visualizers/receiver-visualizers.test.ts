@@ -62,11 +62,8 @@ const cubeGlyph = /[.:;=+*#%@/\\|_\-]/;
 const asciiAnimationStyles = ['fire', 'spinning-donut', 'starfield'] as const;
 const newlyResponsiveStyles = [
   'ultracode',
-  'motion-contour',
   'leds',
-  'matrix',
   'hologram',
-  'equalizer',
   'cube',
   'fire',
   'spinning-donut',
@@ -234,13 +231,13 @@ describe('receiver visualizers', () => {
   it('groups related receivers and defaults to ultracode', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
     expect(receiverStyleNames[0]).toBe(defaultReceiverStyle);
-    expect(receiverStyleNames).toHaveLength(308);
+    expect(receiverStyleNames).toHaveLength(232);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
     const groups = [
-      ['ultracode', 'pulse-grid', 'ripple-code', 'orbit-rings'],
-      ['moire', 'moire-ii', 'moire-lines'],
-      ['lissajous', 'lissajous-ii', 'lissajous-tube'],
-      ['matrix', 'matrix-ii', 'cascade'],
+      ['ultracode', 'pulse-grid', 'ripple-code', 'breathe'],
+      ['moire', 'moire-ii', 'ordered-dither'],
+      ['lissajous', 'avs-superscope'],
+      ['matrix-ii', 'cascade'],
       ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live'],
       ['gallop-fine', 'gallop-ascii', 'gallop-led']
     ] as const;
@@ -272,7 +269,23 @@ describe('receiver visualizers', () => {
       'galaxy-ii', 'chladni-ii', 'flyover-ii', 'fractal-tree-ii', 'vasarely', 'pollock',
       'mystify', 'spin-text', 'moon-phases', 'fireworks', 'winter-village', 'brooklyn-sunset',
       'london-night', 'harbor-cranes', 'amsterdam-canal', 'venice-dusk', 'rio-sunset',
-      'lcd-game', 'flying-toasters', 'cat-nap', 'laundromat'
+      'lcd-game', 'flying-toasters', 'cat-nap', 'laundromat',
+      'orbit-rings', 'sound-field', 'hex-pulse-ii', 'beehive', 'dot-lattice',
+      'moire-lines', 'ordered-dither-ii', 'cyclone-ii', 'hypno-spiral', 'tunnel-ii',
+      'sound-eclipse', 'lissajous-ii', 'lissajous-tube', 'circle-packing', 'astrolabe',
+      'hologram-ii', 'double-helix', 'fern-ii', 'motion-contour', 'pendulum-wave',
+      'swell', 'riley-waves', 'wax-flow', 'alchemy', 'ocean-mist',
+      'rain-window', 'starlings', 'dandelion', 'equalizer', 'mirror-bars',
+      'spectrogram-ii', 'light-wall', 'battery', 'sonar', 'weather-radar',
+      'pixel-crush-ii', 'pixel-sort', 'schotter', 'argyle', 'houndstooth',
+      'mosaic-drift', 'kandinsky', 'sunburst', 'defrag', 'hex-dump',
+      'dot-matrix', 'matrix', 'marquee', 'split-flap', 'sine-scroller',
+      'trilogy-orbs', 'planetarium-ii', 'fire-ii', 'bonfire', 'diwali',
+      'lunar-new-year', 'sleigh-bells', 'ornaments', 'workshop', 'snow-globe',
+      'times-square', 'shanghai-neon', 'vegas-strip', 'miami-synth', 'oel-racer',
+      'boombox', 'tape-deck', 'music-box', 'brick-breaker', 'space-invaders',
+      'serpent', 'maze-chase', 'pinball', 'minesweeper', 'oel-dolphins',
+      'terrarium'
     ];
     for (const style of retired) {
       expect(receiverStyleNames).not.toContain(style);
@@ -363,7 +376,6 @@ describe('receiver visualizers', () => {
   it('excludes retired receiver styles from the UI cycle', () => {
     const styles = new Set<string>(receiverStyleNames);
 
-    expect(styles.has('equalizer')).toBe(true);
     expect(styles.has('ultracode')).toBe(true);
     expect(styles.has('mirror')).toBe(false);
     for (const style of removedReceiverStyles) {
@@ -629,12 +641,6 @@ describe('receiver visualizers', () => {
     expect(rows.flatMap(row => row.segments ?? []).some(segment => segment.color === '#fcfdff')).toBe(true);
     expect(rows.slice(Math.floor(rows.length * 0.4)).every(row => row.text.length === 100)).toBe(true);
     expect(rows.slice(Math.floor(rows.length * 0.4)).every(row => row.segments?.every(segment => segment.backgroundColor))).toBe(true);
-  });
-
-  it('renders the audioMotion-inspired contour with segmented color data', () => {
-    const rows = buildVisualizer('motion-contour', 8, 64, visualizerHeight('motion-contour', 12), station, playback, 'ruby');
-
-    expect(rows.some(row => row.segments && row.segments.length > 1)).toBe(true);
   });
 
   it('renders the ultracode ripple with the supplied violet sequence', () => {

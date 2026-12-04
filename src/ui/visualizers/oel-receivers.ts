@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, stroke, type Builder, type Pixels} from './cell-canvas.js';
 import {lettering} from './festive-receivers.js';
 
 const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
@@ -27,161 +27,6 @@ const discPx = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color
       if (dx * dx + dy * dy <= 1) p.px(x, y, color);
     }
   }
-};
-
-// Pioneer-style OEL jumping dolphins over bass-driven phosphor waves, moon, and splash spray.
-const oelDolphins: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const bg = c('#030812'), lit = mix(g.paint.accent, '#ffffff', 0.32), mid = g.paint.accent, dim = mix(bg, mid, 0.34);
-  oelGlass(p, mid, bg);
-  const waterAt = (x: number): number => p.ph * 0.68
-    + Math.sin(x * 0.14 - t * 3.1) * Math.max(0.8, p.ph * 0.06)
-    + Math.sin(x * 0.27 + t * 2.2) * Math.max(0.4, p.ph * 0.03) * (0.6 + 0.7 * kick(t));
-  // Crescent moon & OEL sky stars.
-  const moonX = p.pw * 0.82, moonY = p.ph * 0.2, moonR = Math.max(1.5, Math.min(p.ph * 0.14, p.pw * 0.06));
-  for (let y = Math.floor(moonY - moonR); y <= Math.ceil(moonY + moonR); y++) {
-    for (let x = Math.floor(moonX - moonR); x <= Math.ceil(moonX + moonR); x++) {
-      const d1 = Math.hypot(x - moonX, y - moonY), d2 = Math.hypot(x - (moonX + moonR * 0.45), y - (moonY - moonR * 0.2));
-      if (d1 <= moonR && d2 > moonR * 0.85) p.px(x, y, lit);
-    }
-  }
-  for (let s = 0; s < Math.max(4, Math.floor(p.pw / 5)); s++) {
-    const sx = Math.floor(hash(s, 11) * p.pw), sy = Math.floor(hash(s, 12) * p.ph * 0.48);
-    if (tri(t * 0.4 + hash(s, 13)) > 0.55) p.px(sx, sy, dim);
-  }
-  // Two articulated leaping dolphins arcing out of the sea.
-  const drawDolphin = (phase: number, span: number, baseX: number, dir: number, scale: number): void => {
-    const u = fract(phase);
-    const arcX = (s: number): number => baseX + (s - 0.5) * span * dir;
-    const arcY = (s: number): number => p.ph * 0.78 - Math.sin(s * Math.PI) * p.ph * 0.62 * scale;
-    const len = 0.24;
-    for (let k = 0; k <= 24; k++) {
-      const f = k / 24;
-      const s = u * 1.35 - 0.17 - f * len;
-      if (s < -0.05 || s > 1.05) continue;
-      const x = arcX(s), y = arcY(s);
-      if (y > waterAt(x) + 1) continue;
-      const nx = arcX(s + 0.02) - arcX(s - 0.02), ny = arcY(s + 0.02) - arcY(s - 0.02);
-      const norm = Math.hypot(nx, ny) || 1, px = -ny / norm, py = nx / norm;
-      const thick = (f < 0.14 ? 0.5 + f * 4.5 : Math.sin(Math.pow(1 - f, 0.75) * Math.PI) * 2.1 + 0.35) * Math.max(0.55, p.ph / 24) * scale;
-      discPx(p, x, y, thick, thick * 0.85, f < 0.55 ? lit : mid);
-      // Dorsal fin near the middle of the back.
-      if (f > 0.34 && f < 0.48) {
-        const fin = (1 - Math.abs(f - 0.41) / 0.07) * thick * 1.55;
-        stroke(p, x, y, x - px * fin * dir, y - py * fin * dir, Math.max(0.45, thick * 0.35), lit);
-      }
-      // Tail flukes at the end of the spine.
-      if (f > 0.9) {
-        const fl = thick * 2.4;
-        stroke(p, x, y, x + px * fl, y + py * fl, Math.max(0.45, thick * 0.45), lit);
-        stroke(p, x, y, x - px * fl, y - py * fl, Math.max(0.45, thick * 0.45), lit);
-      }
-    }
-    // Splash droplets on entry and breach.
-    for (const edge of [0.14, 0.86]) {
-      const age = u - edge;
-      if (age > 0 && age < 0.24) {
-        const sx = arcX(edge), sy = waterAt(sx);
-        for (let d = 0; d < 7; d++) {
-          const ang = -Math.PI * (0.18 + 0.64 * hash(d, edge * 10));
-          const spd = (0.4 + 0.8 * hash(d, 31)) * p.ph * 0.45;
-          p.px(Math.round(sx + Math.cos(ang) * spd * age * 2.8), Math.round(sy + Math.sin(ang) * spd * age * 2.2 + age * age * p.ph * 2.6), lit);
-        }
-      }
-    }
-  };
-  drawDolphin(t * 0.24, p.pw * 0.54, p.pw * 0.42, 1, 1);
-  if (p.pw >= 28) drawDolphin(t * 0.24 + 0.48, p.pw * 0.44, p.pw * 0.64, -1, 0.82);
-  // Rolling illuminated OEL waves.
-  for (let x = 0; x < p.pw; x++) {
-    const wy = Math.round(waterAt(x));
-    for (let y = wy; y < p.ph; y++) {
-      const depth = (y - wy) / Math.max(1, p.ph - wy);
-      const shimmer = Math.sin(x * 0.32 + y * 0.9 - t * 5) > 0.45;
-      p.px(x, y, y === wy ? lit : shimmer ? mix(mid, lit, 0.35 * (1 - depth)) : mix(bg, mid, 0.25 * (1 - depth) + (y % 2 ? 0.05 : 0.14)));
-    }
-  }
-  p.flush();
-  if (g.w >= 26 && g.h >= 5) {
-    g.write(1, 0, 'OEL', lit, bg);
-    g.write(5, 0, 'STEREO', dim, bg);
-    if (g.w >= 44) g.write(g.w - 11, 0, 'LOUD  EQ3', dim, bg);
-  }
-  return g.finish();
-};
-
-// Pioneer/Kenwood OEL highway chase coupe: curving road, rushing pylons, turbo exhaust & live RPM/KMH HUD.
-const oelRacer: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const bg = c('#04070e'), lit = mix(g.paint.accent, '#ffffff', 0.35), mid = g.paint.accent, hot = g.paint.fan(0.95), dim = mix(bg, mid, 0.24);
-  oelGlass(p, mid, bg);
-  const horizon = Math.max(2, Math.floor(p.ph * 0.38));
-  const curve = Math.sin(t * 0.55) * 0.55;
-  // Distant glowing mountain ridge along horizon.
-  for (let x = 0; x < p.pw; x++) {
-    const ridge = Math.round(horizon - 1 - (Math.sin(x * 0.11 + t * 0.3) * 0.5 + Math.cos(x * 0.23 - t * 0.15) * 0.5 + 1) * Math.max(1, p.ph * 0.08));
-    for (let y = ridge; y < horizon; y++) p.px(x, y, y === ridge ? mid : dim);
-  }
-  // Perspective road surface, kerbs, dashed centerline, and roadside reflector posts.
-  for (let y = horizon; y < p.ph; y++) {
-    const near = (y - horizon + 1) / Math.max(1, p.ph - horizon);
-    const z = 1 / (near + 0.06);
-    const center = p.pw / 2 + curve * (1 - near) ** 2 * p.pw * 0.42;
-    const halfW = p.pw * (0.04 + 0.44 * near);
-    const stripe = fract(z * 0.75 - t * 4.5) < 0.48;
-    const lEdge = Math.round(center - halfW), rEdge = Math.round(center + halfW);
-    for (let x = Math.max(0, lEdge); x <= Math.min(p.pw - 1, rEdge); x++) {
-      const roadTone = (x === lEdge || x === rEdge) ? (stripe ? lit : mid) : mix(bg, mid, 0.08 + 0.06 * (y % 2));
-      p.px(x, y, roadTone);
-    }
-    if (stripe) p.px(Math.round(center), y, near > 0.35 ? lit : mid);
-    // Roadside posts rushing past.
-    if (fract(z * 0.45 - t * 4.5) < 0.09) {
-      const postH = Math.max(1, Math.round(near * p.ph * 0.22));
-      for (let h = 0; h < postH; h++) {
-        p.px(lEdge - Math.max(1, Math.round(near * 3)), y - h, h === postH - 1 ? lit : mid);
-        p.px(rEdge + Math.max(1, Math.round(near * 3)), y - h, h === postH - 1 ? lit : mid);
-      }
-    }
-  }
-  // Rear-chase sports coupe in lower center.
-  const carW = clamp(Math.round(p.pw * 0.22), 6, 18), carH = clamp(Math.round(p.ph * 0.28), 3, 8);
-  const cx = Math.round(p.pw / 2 + curve * p.pw * 0.05), cy = p.ph - Math.max(2, Math.floor(carH * 0.6)) - Math.round(kick(t) * 0.6);
-  const halfC = Math.floor(carW / 2);
-  for (let dy = -Math.floor(carH / 2); dy <= Math.floor(carH / 2); dy++) {
-    const roof = dy < -Math.floor(carH / 6);
-    const span = roof ? Math.max(2, Math.floor(halfC * 0.65)) : halfC;
-    for (let dx = -span; dx <= span; dx++) {
-      const edge = Math.abs(dx) === span || dy === -Math.floor(carH / 2);
-      p.px(cx + dx, cy + dy, roof && !edge ? dim : edge ? lit : mix(bg, mid, 0.48));
-    }
-  }
-  // Tail lamps, wing, wheels, and turbo exhaust pulse.
-  for (const s of [-1, 1]) {
-    p.px(cx + s * (halfC - 1), cy, hot);
-    p.px(cx + s * Math.max(1, halfC - 2), cy, hot);
-    p.px(cx + s * halfC, cy + Math.floor(carH / 2), c('#11141c'));
-    p.px(cx + s * (halfC - 1), cy + Math.floor(carH / 2), c('#11141c'));
-    if (kick(t) > 0.35) p.px(cx + s * Math.max(1, Math.floor(halfC * 0.45)), cy + Math.floor(carH / 2) + 1, mix(hot, '#ffffff', 0.4));
-  }
-  p.flush();
-  const speed = Math.round(168 + 62 * (0.5 + 0.5 * Math.sin(t * 0.8)) + 16 * kick(t));
-  const gear = clamp(Math.floor((speed - 110) / 24), 1, 6);
-  if (g.h >= 4 && g.w >= 24) {
-    g.write(1, 0, `${String(speed).padStart(3)} KM/H`, lit, bg);
-    const rpmW = Math.max(4, Math.min(20, g.w - 22));
-    const rpmFill = Math.round(clamp(0.45 + 0.4 * band(3, t) + 0.2 * kick(t)) * rpmW);
-    const rx = Math.floor((g.w - rpmW) / 2);
-    for (let i = 0; i < rpmW; i++) g.set(rx + i, 0, i < rpmFill ? '▮' : '▯', i > rpmW * 0.78 ? hot : i < rpmFill ? lit : dim, bg);
-    g.write(g.w - 7, 0, `GEAR ${gear}`, mid, bg);
-  }
-  return g.finish();
 };
 
 // Pioneer OEL midnight boulevard cruise: parallax dot-matrix skyline, streetlights, and cowl equalizer.
@@ -668,8 +513,6 @@ const minidisc: Builder = (pulse, width, height, theme, data) => {
 };
 
 export const oelReceiverBuilders = {
-  'oel-dolphins': oelDolphins,
-  'oel-racer': oelRacer,
   'oel-city-cruise': oelCityCruise,
   'oel-dancers': oelDancers,
   'car-tachometer': carTachometer,

@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, type Builder, type Pixels} from './cell-canvas.js';
 import {lettering} from './festive-receivers.js';
 
 const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
@@ -107,38 +107,6 @@ const vuNeedles: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A cassette playing: two reels turning, one filling as the other empties, and the counter ticking over.
-const tapeDeck: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const shellW = Math.min(p.pw - 2, Math.round(p.ph * 2.9)), shellH = Math.min(p.ph, Math.round(shellW / 2.9) + 2);
-  const left = Math.floor((p.pw - shellW) / 2), top = Math.floor((p.ph - shellH) / 2);
-  const shell = mix(panelBackground, g.paint.accent, 0.55), label = '#efe9d8', tape = '#3a2418';
-  for (let y = 0; y < shellH; y++) for (let x = 0; x < shellW; x++) {
-    const inLabel = y > shellH * 0.1 && y < shellH * 0.72 && x > shellW * 0.06 && x < shellW * 0.94;
-    p.px(left + x, top + y, inLabel ? (y < shellH * 0.26 ? label : y < shellH * 0.3 ? g.paint.fan(0.8) : mix(label, '#000000', 0.06)) : mix(shell, '#000000', y / shellH * 0.3));
-  }
-  const played = fract(t / 90), winY = top + shellH * 0.5, reelR = shellH * 0.2;
-  // The window between the hubs shows the tape packs: their radii trade places over the length of the side.
-  [0.3, 0.7].forEach((at, side) => {
-    const cx = left + shellW * at, pack = reelR * (0.55 + 0.75 * (side ? played : 1 - played));
-    for (let y = Math.floor(winY - reelR * 1.4); y <= winY + reelR * 1.4; y++) for (let x = Math.floor(cx - reelR * 1.5); x <= cx + reelR * 1.5; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - winY, d = Math.hypot(dx, dy);
-      if (d > reelR * 1.4) continue;
-      const spoke = Math.abs(Math.sin((Math.atan2(dy, dx) + t * (side ? 3.2 : 4.4) * (side ? 1 : 1)) * 3)) < 0.35;
-      p.px(x, y, d < reelR * 0.5 ? (spoke ? '#f4f4f4' : '#1a1a1a') : d < pack ? tape : '#0c0e12');
-    }
-  });
-  for (let x = Math.round(left + shellW * 0.3); x < left + shellW * 0.7; x++) p.px(x, Math.round(winY + reelR * 1.4) + 1, tape);
-  for (let hole = 0; hole < 5; hole++) p.px(Math.round(left + shellW * (0.3 + hole * 0.1)), top + shellH - 2, '#0c0e12');
-  p.flush();
-  const row = Math.floor((top + shellH * 0.18) / 2);
-  if (shellW > 40) g.write(Math.floor(left + shellW * 0.1), row, 'A  RADIOCLI MIX  C-90', '#2a2a2a', label);
-  if (g.h >= 5) g.write(Math.floor(left + shellW / 2 - 2), Math.min(g.h - 1, Math.floor((top + shellH) / 2)), String(Math.floor(t * 2.3) % 1000).padStart(3, '0'), g.paint.accent, '#05080b');
-  return g.finish();
-};
-
 // Nothing but the time: tall segmented digits, a blinking colon, and a thin row of level lamps underneath.
 const segmentClock: Builder = (pulse, width, height, theme, data) => {
   const g = grid(width, height, theme);
@@ -169,22 +137,6 @@ const segmentClock: Builder = (pulse, width, height, theme, data) => {
     for (let w = 0; w < 2; w++) p.px(left + lamp * 3 + w, top + 5 * scale + 3, on ? (lamp / lampCount > 0.8 ? g.paint.fan(0.95) : tube) : ghost);
   }
   p.flush();
-  return g.finish();
-};
-
-// A dot-matrix sign: every lamp of the board is there, and the message walks through them from right to left.
-const marquee: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const message = 'NOW PLAYING  ***  RADIOCLI  ***  ALL NIGHT LONG  ***  ';
-  const rowsPer = Math.max(1, Math.floor((g.h - 2) / 5)), top = Math.floor((g.h - 5 * rowsPer) / 2);
-  const at = Math.floor(t * 14);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x += 2) {
-    const fy = Math.floor((y - top) / rowsPer), fx = Math.floor(x / 2 / Math.max(1, Math.round(rowsPer * 0.75))) + at;
-    const lit = fy >= 0 && fy < 5 && lettering(message, ((fx % (message.length * 6)) + message.length * 6) % (message.length * 6), fy);
-    const letter = Math.floor(fx / 6);
-    g.set(x, y, '●', lit ? mix(g.paint.fan(tri(letter * 0.09) * 2 - 1), '#ffffff', 0.15 + 0.2 * kick(t)) : g.paint.ink(0.1), undefined, lit);
-  }
   return g.finish();
 };
 
@@ -245,44 +197,6 @@ const compactDisc: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A boombox: two cones punching out on the beat, a row of level lamps, and the tape turning in the middle.
-const boombox: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const wide = Math.min(p.pw, Math.round(p.ph * 3.4)), left = Math.floor((p.pw - wide) / 2);
-  const caseTone = mix(panelBackground, '#aeb4c0', 0.5), dark = '#101218';
-  for (let y = 2; y < p.ph; y++) for (let x = 0; x < wide; x++) p.px(left + x, y, mix(caseTone, '#000000', y / p.ph * 0.35));
-  for (let x = Math.round(wide * 0.2); x < wide * 0.8; x++) { p.px(left + x, 0, caseTone); p.px(left + x, 1, x < wide * 0.24 || x > wide * 0.76 ? caseTone : dark); }
-  const thump = kick(t), r = Math.min(p.ph * 0.36, wide * 0.17);
-  for (const side of [0.19, 0.81]) {
-    const cx = left + wide * side, cy = p.ph * 0.58;
-    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
-      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r;
-      if (d > 1) continue;
-      // The cone is a set of rings; on the beat they all step outward and the dust cap flashes.
-      const ring = Math.floor((d - thump * 0.08) * 6);
-      p.px(x, y, d > 0.92 ? '#c8ccd6' : d < 0.22 + thump * 0.05 ? mix(g.paint.accent, '#ffffff', thump * 0.6) : ring % 2 ? '#1a1d26' : '#2a2e3a');
-    }
-  }
-  const midL = Math.round(left + wide * 0.36), midW = Math.round(wide * 0.28);
-  for (let lamp = 0; lamp < Math.floor(midW / 2); lamp++) {
-    const on = lamp / (midW / 2) < band(lamp, t) * 0.5 + thump * 0.6;
-    p.px(midL + lamp * 2, 4, on ? (lamp > midW * 0.38 ? g.paint.fan(0.95) : g.paint.accent) : dark);
-  }
-  for (let y = Math.round(p.ph * 0.42); y < p.ph * 0.8; y++) for (let x = 0; x < midW; x++) p.px(midL + x, y, dark);
-  for (const side of [0.3, 0.7]) {
-    const cx = midL + midW * side, cy = p.ph * 0.61, rr = Math.max(1.2, p.ph * 0.09);
-    for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
-      if (Math.hypot(dx, dy) <= rr) p.px(x, y, Math.abs(Math.sin((Math.atan2(dy, dx) + t * 4) * 1.5)) < 0.4 ? '#e8e8e8' : '#3a2418');
-    }
-  }
-  for (let knob = 0; knob < 4; knob++) p.px(Math.round(midL + midW * (0.15 + knob * 0.23)), Math.round(p.ph * 0.9), knob === Math.floor(t) % 4 ? g.paint.accent : '#e8e8e8');
-  p.flush();
-  return g.finish();
-};
-
 // Studio ladders: left and right in rows of lamps from green through amber to red, each with a peak that waits before letting go.
 const ledLadder: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -310,11 +224,8 @@ export const deckReceiverBuilders = {
   'head-unit': headUnit,
   'vfd-spectrum': vfdSpectrum,
   'vu-needles': vuNeedles,
-  'tape-deck': tapeDeck,
   'segment-clock': segmentClock,
-  marquee,
   'dial-scale': dialScale,
   'compact-disc': compactDisc,
-  boombox,
   'led-ladder': ledLadder
 };

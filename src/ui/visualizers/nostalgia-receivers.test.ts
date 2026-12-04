@@ -14,7 +14,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 150): string =>
 
 describe('nostalgia receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(7);
+    expect(styles).toHaveLength(6);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -26,7 +26,6 @@ describe('nostalgia receivers', () => {
   });
 
   it('draws what each scene is named for', () => {
-    expect(glyphs('defrag')).toMatch(/Defragmenting drive C: +\d+% complete/);
     expect(glyphs('solitaire')).toMatch(/[AKQJ\d][♥♠♦♣]/);
     expect(glyphs('maze-3d')).toMatch(/[▀▄]/);
     expect(glyphs('galton-board')).toMatch(/●[\s\S]*█/);

@@ -24,8 +24,8 @@ const bitmap = (style: (typeof styles)[number], pulse: number, width: number, he
 };
 
 describe('festive receivers', () => {
-  it('registers eleven distinct, animated scenes', () => {
-    expect(styles).toHaveLength(11);
+  it('registers eight distinct, animated scenes', () => {
+    expect(styles).toHaveLength(8);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);

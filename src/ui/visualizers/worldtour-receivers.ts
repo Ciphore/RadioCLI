@@ -1,4 +1,4 @@
-import {TAU, clamp, fract, hash, kick, mix, noise, tri, type Pixels} from './cell-canvas.js';
+import {TAU, clamp, fract, hash, kick, mix, noise, type Pixels} from './cell-canvas.js';
 import {lit, mirror, rain, ramp, scene, towers} from './cityscape-receivers.js';
 import {disc, snowfall, starlight, wash} from './festive-receivers.js';
 
@@ -20,26 +20,12 @@ const hongKong = scene((p, t, c, accent) => { const w = Math.round(p.ph * 0.7), 
   for (let beam = 0; beam < 5; beam++) { const bx = p.pw * (0.15 + beam * 0.18), a = Math.sin(t * 0.6 + beam * 1.3) * 0.5; for (let s = 0; s < w * 0.6; s++) { const x = Math.round(bx + Math.sin(a) * s), y = Math.round(w * 0.55 - Math.cos(a) * s); if (y > 0) p.px(x, y, mix(p.at(x, y) ?? sky(y), c(pick(['#35e8ff', '#b0ff7a', '#ff5ad8'], beam)), 0.5 * (1 - s / (w * 0.6)))); } }
   mirror(p, w, t, c('#05060f'), 0.65); boat(p, Math.round(fract(t * 0.014) * (p.pw + 20)) - 10, w + 3, c('#3a1a10'), c('#d8281e'), 5); });
 
-const timesSquare = scene((p, t, c, accent) => { const g = Math.round(p.ph * 0.8); wash(p, y => c(mix('#0a0a18', '#1a1430', y / p.ph))); const ads = ['#ff2d55', '#35d0ff', '#ffd60a', '#30d158', '#bf5af2', accent];
-  towers(p, g, 911, 0.5, 0.95, (n, dx, y, top, tw) => { const board = Math.floor((y - top) / 5), id = n * 7 + board, phase = Math.floor(t * (1 + hash(id, 1) * 2) + hash(id, 2) * 9), kind = Math.floor(hash(id, 3) * 4);
-    if (dx === 0 || dx === tw - 1 || (y - top) % 5 === 4) return c('#07070f');
-    const u = dx / tw, v = ((y - top) % 5) / 4; return kind === 0 ? c(pick(ads, phase + Math.floor(u * 3))) : kind === 1 ? ((dx + phase) % 3 ? c(pick(ads, id)) : c('#ffffff')) : kind === 2 ? mix(c(pick(ads, id)), c('#000000'), v > fract(t * 0.5 + u) ? 0.6 : 0) : (Math.floor(u * 4 + v * 2 + phase) % 2 ? c(pick(ads, id + 2)) : c('#101018')); });
-  for (let y = g; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, mix(c('#0a0a12'), p.at(x, g - 1 - (y - g) * 2) ?? c('#0a0a12'), 0.4));
-  for (let cab = 0; cab < 5; cab++) { const x = Math.round((hash(cab, 1) * p.pw + t * (9 + cab * 3) * (cab % 2 ? 1 : -1)) % (p.pw + 12) + p.pw + 12) % (p.pw + 12) - 6; for (let dx = 0; dx < 5; dx++) p.px(x + dx, g + 1 + (cab % 2), c('#ffd21a')); } });
-
 const seattle = scene((p, t, c) => { const g = Math.round(p.ph * 0.82), sky = gradient(p, c, ['#39465a', '#5a6a7e', '#8a96a4'], g, '#1c2a2e');
   for (let x = 0; x < p.pw; x++) { const m = g - Math.round(p.ph * 0.5 * Math.max(0, 1 - Math.abs(x - p.pw * 0.78) / (p.pw * 0.22)) ** 1.3); for (let y = m; y < g; y++) p.px(x, y, y < m + p.ph * 0.12 ? c('#eef2f6') : mix(c('#5a6a7e'), sky(y), 0.4)); }
   towers(p, g, 23, 0.14, 0.46, (n, dx, y) => lit(n, dx, y, g, 0.45) ? c('#ffd98a') : c('#1c2634'));
   const cx = Math.round(p.pw * 0.3), top = Math.round(p.ph * 0.1); for (let y = top; y < g; y++) { const v = (y - top) / (g - top), half = v < 0.1 ? 0 : v < 0.16 ? 7 - Math.abs(v - 0.13) * 90 : v < 0.2 ? 3 : 0.8 + (v - 0.2) ** 2 * 5; for (let dx = -Math.round(half); dx <= half; dx++) p.px(cx + dx, y, v < 0.2 && v > 0.1 ? (Math.abs(v - 0.13) < 0.012 ? c('#ffe9a0') : c('#e8ecf0')) : Math.abs(dx) >= Math.round(half) || v < 0.1 ? c('#d8dce2') : sky(y)); }
   if (fract(t * 0.5) < 0.5) p.px(cx, top - 1, c('#ff3030'));
   for (let x = 0; x < p.pw; x++) for (let y = g; y < p.ph; y++) p.px(x, y, c(noise(x * 0.3 + t, y * 2, 3) > 0.6 ? '#3a4a52' : '#1c2a2e')); boat(p, Math.round(fract(t * 0.01 + 0.4) * (p.pw + 20)) - 10, g + 2, c('#f2f2f2'), c('#2a6a4a'), 2); rain(p, t, c('#c8d2dc')); });
-
-const shanghai = scene((p, t, c, accent) => { const w = Math.round(p.ph * 0.72); gradient(p, c, ['#0a0420', '#2a0a4a', '#5a1a6a'], w, '#06040f'); const glow = ['#ff3fa4', '#35e8ff', '#a45cff', accent];
-  towers(p, w, 404, 0.2, 0.62, (n, dx, y, top, tw) => dx === 0 || dx === tw - 1 || y === top ? mix(c(pick(glow, n)), c('#000000'), 0.5 * tri(t * 0.3 + n * 0.2)) : lit(n, dx, y, w, 0.5) ? c('#ffe9c0') : c('#0c0818'));
-  const cx = p.pw * 0.36, top = 2; for (let y = top; y < w; y++) for (const leg of [-1, 0, 1]) p.px(Math.round(cx + leg * (y - top) / (w - top) * 5), y, c('#c8ccd6'));
-  for (const [v, r] of [[0.3, 0.13], [0.62, 0.17], [0.14, 0.05]] as const) disc(p, cx, top + (w - top) * v, p.ph * r * 1.3, p.ph * r, (dx, dy) => mix(c('#ff3fa4'), c('#ffffff'), clamp(0.6 - dx * 0.3 - dy * 0.5) * (0.6 + 0.4 * kick(t))));
-  solid(p, p.pw * 0.66, w, w - 2, v => 1 + v * 4 + Math.sin(v * 9) * 0.6, (dx, v, wd) => Math.abs(dx) > wd - 1 ? c('#35e8ff') : fract(v * 12 - t * 0.5) < 0.2 ? c('#bfe8ff') : c('#141a3a'));
-  mirror(p, w, t, c('#06040f'), 0.7); for (let b = 0; b < 2; b++) boat(p, Math.round(fract(t * 0.012 + b * 0.5) * (p.pw + 20)) - 10, w + 2 + b * 3, c('#14101c'), c(pick(glow, b)), 1); });
 
 const cairo = scene((p, t, c) => { const g = Math.round(p.ph * 0.8); gradient(p, c, ['#3a2a6a', '#c0507a', '#ff9a4a', '#ffe08a'], g, '#b88a4a'); sun(p, p.pw * 0.3, g - p.ph * 0.14, p.ph * 0.2, g, c('#fff6c0'), c('#ff9a3a'));
   for (const [at, size] of [[0.5, 0.62], [0.74, 0.46], [0.9, 0.26]] as const) solid(p, p.pw * at, g, p.ph * size, v => v * p.ph * size * 1.05, (dx, v) => mix(c(dx < 0 ? '#c8904a' : '#6a4426'), c('#000000'), (Math.floor(v * 16) % 2) * 0.08));
@@ -62,13 +48,6 @@ const moscow = scene((p, t, c) => { const g = Math.round(p.ph * 0.84), sky = gra
     solid(p, x, g - tall * 0.62, tall * 0.38, v => v < 0.25 ? v * 1.2 : Math.sin(Math.min(1, (v - 0.2) * 1.25) * Math.PI * 0.82) * r * 1.5 + 0.4, (dx, v, wd) => Math.floor((dx / (wd + 0.1) + v * 2) * 3 + 9) % 2 ? c(pair[0]!) : c(pair[1]!)); p.px(Math.round(x), Math.round(g - tall) - 1, c('#ffd23a')); }
   towers(p, g, 66, 0.08, 0.2, (n, dx, y, top) => y === top ? c('#f2f6fb') : lit(n, dx, y, g, 0.5) ? c('#ffd98a') : c('#3a2a2a'));
   for (let x = 0; x < p.pw; x++) for (let y = g - Math.round(noise(x * 0.08, 3) * 2); y < p.ph; y++) p.px(x, y, c(mix('#f4f7fb', '#b3c0d6', (y - g + 2) / (p.ph - g + 2)))); snowfall(p, t, Math.round(p.pw * p.ph / 24), c('#ffffff')); });
-
-const vegas = scene((p, t, c, accent) => { const g = Math.round(p.ph * 0.78); wash(p, y => c(mix('#0a0618', '#2a1040', y / p.ph))); starlight(p, t, g * 0.3, c('#ffffff'), c('#0a0618')); const neon = ['#ff2d78', '#ffd60a', '#35e8ff', '#7dff5a', '#ff7a1a', accent];
-  towers(p, g, 777, 0.24, 0.66, (n, dx, y, top, tw) => { const chase = (dx + (y - top) + Math.floor(t * 8)) % 4 === 0; return y === top || dx === 0 || dx === tw - 1 ? (chase ? c('#ffffff') : c(pick(neon, n))) : (y - top) % 6 === 3 ? c(pick(neon, n + Math.floor(t * 2 + dx / 3))) : lit(n, dx, y, g, 0.4) ? c('#ffe9a0') : c('#10081c'); });
-  solid(p, p.pw * 0.5, g, p.ph * 0.5, v => v * p.ph * 0.45, (dx, v) => fract(v * 8) < 0.2 ? c('#ffd60a') : mix(c('#1a1430'), c('#35e8ff'), 0.2 + 0.2 * Math.sin(dx * 0.6 + t)));
-  for (let s = 0; s < g * 0.9; s++) { const y = Math.round(g - p.ph * 0.5 - s); if (y >= 0) p.px(Math.round(p.pw * 0.5), y, mix(p.at(Math.round(p.pw * 0.5), y) ?? '#000000', '#ffffff', 0.5)); }
-  for (let jet = 0; jet < p.pw / 4; jet++) { const x = jet * 4 + 2, tall = (0.5 + 0.5 * Math.sin(t * 2 + jet * 0.5)) * p.ph * 0.2 * (0.6 + 0.4 * kick(t)); for (let s = 0; s < tall; s++) p.px(x, g - 1 - s, mix(c('#35e8ff'), '#ffffff', s / (tall + 1))); }
-  for (let y = g; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, mix(c('#0a0618'), p.at(x, g - 1 - (y - g) * 2) ?? c('#0a0618'), 0.5)); });
 
 const istanbul = scene((p, t, c) => { const w = Math.round(p.ph * 0.72); gradient(p, c, DUSK, w, '#2a2a4a'); sun(p, p.pw * 0.78, w - p.ph * 0.06, p.ph * 0.15, w, c('#fff3b0'), c('#ff7a4a')); const ink = c('#1c1228');
   for (let x = 0; x < p.pw; x++) for (let y = w - Math.round(p.ph * (0.1 + 0.06 * noise(x * 0.08, 4))); y < w; y++) p.px(x, y, ink);
@@ -106,11 +85,6 @@ const stormLight = scene((p, t, c) => { const w = Math.round(p.ph * 0.7), strike
   for (let y = w; y < p.ph; y++) for (let x = 0; x < p.pw; x++) { const crest = Math.sin(x * 0.12 + t * 2 + y * 0.9) + Math.sin(x * 0.05 - t * 1.3 + y * 0.4); if (x > p.pw * 0.5 || y > w + 1) p.px(x, y, crest > 1.2 ? c('#e6f0f8') : mix(c('#0a1420'), c('#1c3a52'), clamp(0.5 + crest * 0.3) + flash * 0.3)); }
   rain(p, t, c('#b9c6e6')); });
 
-const houndstooth = scene((p, t, c, accent) => { const s = Math.max(4, Math.round(p.ph / 5)), slide = Math.floor(t * 3), a = c('#f2ead8'), b = mix(accent, '#000000', 0.55);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) { const u = (Math.floor((x + slide) / 1.4) % (s * 2) + s * 2) % (s * 2), v = ((y + Math.floor(slide / 2)) % (s * 2) + s * 2) % (s * 2), qx = u < s, qy = v < s, diag = ((u + v) % s) < s / 2;
-    // Four quarters: one solid dark, one solid light, and two cut on the diagonal, which makes the broken check.
-    p.px(x, y, mix(qx && qy ? b : !qx && !qy ? a : diag ? b : a, '#000000', ((x + y) & 1) * 0.06)); } });
-
 const popCity = scene((p, t, c, accent) => { const base = Math.round(p.ph * 0.82), flats = ['#ffd800', '#e8102a', '#1a4fd8', accent].map(c), ink = c('#0a0a10'), dot = (x: number, y: number, size: number): boolean => { const cx = Math.round(x / 4) * 4, cy = Math.round(y / 3) * 3 + (Math.round(x / 4) % 2); return Math.hypot((x - cx) / 1.3, y - cy) < size; };
   for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, dot(x, y, 0.5 + 1.1 * (1 - y / base)) && y < base ? c('#1a4fd8') : c('#f6f2e4'));
   const sx = p.pw * 0.74, sy = p.ph * 0.26, sr = p.ph * (0.17 + 0.02 * kick(t)); disc(p, sx, sy, sr * 1.3, sr, (dx, dy) => Math.hypot(dx, dy) > 0.85 ? ink : c('#ffd800')); for (let ray = 0; ray < 12; ray++) { const a = ray / 12 * TAU + t * 0.2; for (let s = sr * 1.2; s < sr * 1.7; s++) p.px(Math.round(sx + Math.cos(a) * s * 1.3), Math.round(sy + Math.sin(a) * s), ink); }
@@ -129,8 +103,8 @@ const pierLights = scene((p, t, c, accent) => { const w = Math.round(p.ph * 0.66
   mirror(p, w, t, c('#0a0a1c'), 0.6); });
 
 export const worldtourReceiverBuilders = {
-  'hong-kong-harbor': hongKong, 'times-square': timesSquare, 'seattle-drizzle': seattle,
-  'shanghai-neon': shanghai, 'cairo-dusk': cairo, 'santorini': santorini, 'moscow-snow': moscow, 'vegas-strip': vegas,
-  'istanbul-dusk': istanbul, 'kyoto-lanterns': kyoto, 'aurora-cabin': cabin, 'storm-lighthouse': stormLight, 'houndstooth': houndstooth,
+  'hong-kong-harbor': hongKong, 'seattle-drizzle': seattle,
+  'cairo-dusk': cairo, 'santorini': santorini, 'moscow-snow': moscow,
+  'istanbul-dusk': istanbul, 'kyoto-lanterns': kyoto, 'aurora-cabin': cabin, 'storm-lighthouse': stormLight,
   'pop-city': popCity, 'pier-lights': pierLights
 };

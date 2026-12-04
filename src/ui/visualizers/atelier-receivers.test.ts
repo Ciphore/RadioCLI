@@ -13,7 +13,7 @@ const text = (style: ReceiverStyle, pulse = 80): string => frame(style, pulse).m
 
 describe('atelier receivers', () => {
   it('registers distinct, animated signature scenes', () => {
-    expect(styles).toHaveLength(6);
+    expect(styles).toHaveLength(3);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -67,13 +67,7 @@ describe('atelier receivers', () => {
     }
   });
 
-  it('replays deterministic physics and renders signature scene details', () => {
-    const pinA = JSON.stringify(frame('pinball', 140));
-    frame('pinball', 1800); frame('pinball', 20);
-    expect(JSON.stringify(frame('pinball', 140))).toBe(pinA);
-
-    expect(text('astrolabe')).toMatch(/ASTROLABE[\s\S]*ALT[\s\S]*AZM/);
-    expect(text('pinball')).toMatch(/PINBALL[\s\S]*SCORE[\s\S]*\d{7}/);
+  it('renders signature scene details', () => {
     expect(text('tourbillon')).toMatch(/TOURBILLON[\s\S]*28800 VPH[\s\S]*21 JEWELS/);
     expect(text('chess-match', 220)).toMatch(/OPERA GAME 1858[\s\S]*1\. e4 e5[\s\S]*[♔♕♖♗♘♙]/);
     expect(text('chess-match', 560)).toMatch(/17\. Rd8#[\s\S]*CHECKMATE/);

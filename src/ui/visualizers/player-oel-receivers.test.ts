@@ -7,8 +7,8 @@ import {receiverStyleNames} from './receiver-style-registry.js';
 import {buildVisualizer} from './receiver-visualizers.js';
 
 const sets = {
-  oel: {builders: oelReceiverBuilders, count: 10},
-  playerviz: {builders: playervizReceiverBuilders, count: 9}
+  oel: {builders: oelReceiverBuilders, count: 8},
+  playerviz: {builders: playervizReceiverBuilders, count: 6}
 };
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 const frame = (style: ReceiverStyle, pulse: number, theme: 'violet' | 'mono' | 'ruby' | 'blue' = 'violet') =>
@@ -76,8 +76,6 @@ describe.each(Object.entries(sets))('%s receivers', (_, {builders, count}) => {
 
 describe('OEL and classic media player details', () => {
   it('renders recognizable car head-unit and classic player furniture', () => {
-    expect(text('oel-dolphins')).toMatch(/OEL[\s\S]*STEREO/);
-    expect(text('oel-racer')).toMatch(/KM\/H[\s\S]*GEAR \d/);
     expect(text('oel-city-cruise')).toMatch(/NIGHT CRUISE/);
     expect(text('oel-dancers')).toMatch(/DEMO\s+GROOVE/);
     expect(text('car-tachometer')).toMatch(/RPM[\s\S]*MPH/);

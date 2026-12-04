@@ -1,8 +1,8 @@
 import {TAU, clamp, fract, grid, hash, kick, mix, noise, pixels, sceneColors, seconds, smooth, stroke, textPixel, tri, type Builder, type Pixels} from './cell-canvas.js';
 
 // These scenes keep the colours the season is known by; only their lights follow the theme. Mono gets the same scenes in greys.
-export const RED = '#d8283c', GREEN = '#1f8f4d', PINE = '#12613a', GOLD = '#f6c453', SNOW = '#f2f6fb', NIGHT = '#0b1630', WOOD = '#7a4a2a', INK = '#05070c';
-const EMBER = '#ff8a2a';
+export const RED = '#d8283c', GREEN = '#1f8f4d', PINE = '#12613a', GOLD = '#f6c453', SNOW = '#f2f6fb', NIGHT = '#0b1630', INK = '#05070c';
+const EMBER = '#ff8a2a', WOOD = '#7a4a2a';
 export const season = sceneColors;
 const DIGITS = [[14, 17, 17, 17, 14], [4, 12, 4, 4, 14], [30, 1, 14, 16, 31], [30, 1, 14, 1, 30], [18, 18, 31, 2, 2], [31, 16, 30, 1, 30], [14, 16, 30, 17, 14], [31, 1, 2, 4, 4], [14, 17, 14, 17, 14], [14, 17, 15, 1, 14]];
 
@@ -170,7 +170,7 @@ const santaSleigh: Builder = (pulse, width, height, theme) => {
 };
 
 /** One decorated tree: tiered boughs, a garland, baubles on a three-phase blink, a star, and presents. */
-export const tree = (p: Pixels, cx: number, base: number, tall: number, t: number, c: (hex: string) => string, accent: string, seed: number): void => {
+const tree = (p: Pixels, cx: number, base: number, tall: number, t: number, c: (hex: string) => string, accent: string, seed: number): void => {
   const trunk = Math.max(1, Math.round(tall * 0.1)), crown = tall - trunk;
   const tiers = Math.max(2, Math.round(crown / 6));
   const top = base - tall;
@@ -286,60 +286,6 @@ const fireside: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Brass bells on a bough, swinging in turn and ringing on the beat, over the words everyone is waiting for.
-const sleighBells: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#2a0d14'), c('#12060a'), y / p.ph));
-  const caption = p.ph >= 20;
-  const lines = !caption ? [] : p.pw >= 94 ? ['MERRY CHRISTMAS'] : ['MERRY', 'CHRISTMAS'];
-  const hang = Math.max(1, Math.round(p.ph * 0.1));
-  // The bells hang in whatever height the greeting leaves them.
-  const size = Math.max(1.5, Math.min((p.ph - hang - lines.length * 6 - 2) / 3.2, p.pw / 14));
-  const bells = Math.max(1, Math.min(9, Math.floor(p.pw / (size * 3.2))));
-  for (let x = 0; x < p.pw; x++) {
-    const sag = hang + Math.round(Math.sin(x / p.pw * Math.PI * bells) ** 2 * 1.6) - 1;
-    for (let y = Math.max(0, sag - 1); y <= sag; y++) p.px(x, y, c(hash(x, y) > 0.5 ? GREEN : PINE));
-    if (hash(x, 9) > 0.86) p.px(x, sag, mix(c(RED), g.paint.accent, 0.3 * tri(t + x)));
-  }
-  const ring = kick(t);
-  for (let bell = 0; bell < bells; bell++) {
-    const px = (bell + 0.5) * p.pw / bells;
-    // Neighbours swing against each other, and every beat gives the whole row a push.
-    const angle = Math.sin(TAU * t + bell * Math.PI) * (0.28 + 0.22 * ring);
-    const cx = px + Math.sin(angle) * size * 1.6, cy = hang + 1 + Math.cos(angle) * size * 1.6;
-    stroke(p, px, hang, cx, cy - size, 0.4, c(RED));
-    const ax = Math.sin(angle), ay = Math.cos(angle);
-    for (let y = Math.floor(cy - size * 1.5); y <= cy + size * 1.5; y++) for (let x = Math.floor(cx - size * 1.5); x <= cx + size * 1.5; x++) {
-      // Work in the bell's own frame: v runs from crown to lip, u across.
-      const rx = x + 0.5 - cx, ry = y + 0.5 - cy;
-      const v = (rx * ax + ry * ay) / size, u = (rx * ay - ry * ax) / size;
-      const flare = v < -1 || v > 1 ? -1 : 0.34 + 0.5 * smooth((v + 1) / 2) + (v > 0.7 ? (v - 0.7) * 1.3 : 0);
-      if (Math.abs(u) > flare) continue;
-      const shine = clamp(0.5 - u / flare * 0.45 + (Math.abs(u / flare + 0.35) < 0.14 ? 0.5 : 0));
-      p.px(x, y, mix(c('#7a5312'), mix(c(GOLD), '#ffffff', 0.25 + 0.3 * ring), shine));
-    }
-    const swing = Math.sin(TAU * t * 2 + bell) * size * 0.3;
-    disc(p, cx + ax * size * 1.15 + ay * swing, cy + ay * size * 1.15 - ax * swing, Math.max(0.8, size * 0.24), Math.max(0.8, size * 0.24), () => c('#5c3d0c'));
-    disc(p, px, hang, 1.2, 1.2, () => c(RED));
-  }
-  {
-    lines.forEach((line, row) => {
-      const left = Math.floor((p.pw - (line.length * 6 - 1)) / 2);
-      write(p, line, left, p.ph - (lines.length - row) * 6, 1, letter => {
-        // Each letter is struck in turn, like a peal running along the line.
-        const struck = Math.exp(-(((fract(t * 0.5 - (letter + row * 5) / 15) - 0.5) * 6) ** 2));
-        return mix(mix(c(RED), c(GOLD), 0.45), '#ffffff', struck * 0.8);
-      });
-    });
-  }
-  snowfall(p, t, Math.round(p.pw * p.ph / 90), c(SNOW));
-  p.flush();
-  return g.finish();
-};
-
 // An ongoing fireworks show over the city, with the greeting always visible.
 const newYear: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -396,85 +342,6 @@ const newYear: Builder = (pulse, width, height, theme) => {
   }
   p.flush();
   if (!pixelGreeting) g.write(Math.max(0, Math.floor((g.w - greeting.length) / 2)), Math.floor(g.h * 0.4), greeting, c(GOLD), c('#15142e'));
-  return g.finish();
-};
-
-// A row of clay lamps along the threshold and a rangoli laid out ring by ring above them.
-const diwali: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const lampRow = p.ph - 2;
-  wash(p, y => mix(c('#0d0716'), c('#2b1206'), (y / p.ph) ** 2));
-  starlight(p, t, p.ph * 0.5, c('#ffe9b0'), c('#120a1c'));
-  const cy = Math.max(2, (lampRow - 6) / 2), reach = Math.max(2, Math.min(cy - 0.5, p.pw * 0.2));
-  const cx = p.pw / 2, rings = clamp(Math.round(reach / 2.2), 2, 6);
-  const powders = [c('#ff3f8e'), c('#ffb000'), c('#ffe24a'), c('#2fd27a'), c('#3aa0ff'), c('#b56cff'), g.paint.accent];
-  const laid = 1.5 + (t * 0.4) % (rings + 4);
-  disc(p, cx, cy, reach * 1.5, reach, (dx, dy) => {
-    const r = Math.hypot(dx, dy) * rings, ring = Math.floor(r);
-    if (ring >= laid) return undefined;
-    const a = Math.atan2(dy, dx) + (ring % 2 ? 1 : -1) * t * 0.06;
-    // Each ring is a row of petals; odd rings turn one way, even rings the other.
-    const petals = 6 + ring * 4, lobe = Math.abs(Math.sin(a * petals / 2));
-    const inside = r - ring < 0.25 + 0.75 * lobe;
-    const fresh = clamp(laid - ring);
-    return inside ? mix(c('#0d0716'), mix(powders[(ring * 2 + (lobe > 0.72 ? 1 : 0)) % powders.length]!, '#ffffff', 0.25 * kick(t - ring * 0.05)), fresh) : ring === 0 ? c('#fff2c2') : undefined;
-  });
-  const lamps = Math.max(1, Math.floor(p.pw / 9));
-  for (let lamp = 0; lamp < lamps; lamp++) {
-    const x = Math.round((lamp + 0.5) * p.pw / lamps);
-    disc(p, x, lampRow - 3, 5, 4, (dx, dy) => mix(p.at(x + Math.round(dx * 5), lampRow - 3 + Math.round(dy * 4)) ?? c('#1a0c08'), c('#ff9a2e'), 0.3 * (1 - Math.hypot(dx, dy)) * (0.7 + 0.3 * noise(t * 4, lamp))));
-    for (let dx = -3; dx <= 3; dx++) for (let dy = 0; dy < 2; dy++) if (Math.abs(dx) <= 3 - dy) p.px(x + dx, lampRow + dy, c(dy ? '#8a4a22' : '#c06a32'));
-    flame(p, x, lampRow - 1, Math.max(2, Math.min(4, p.ph * 0.16)), t, lamp, c);
-  }
-  p.flush();
-  return g.finish();
-};
-
-// Lanterns on a line, firecrackers at the gate, and a dragon dancing the length of the street.
-const lunarNewYear: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#1a0508'), c('#3a0b10'), y / p.ph));
-  const lanterns = Math.max(1, Math.floor(p.pw / 16));
-  const body = Math.max(1.6, Math.min(p.ph * 0.13, 4));
-  for (let x = 0; x < p.pw; x++) p.px(x, Math.round(1 + Math.sin(x / p.pw * Math.PI * lanterns) ** 2 * 1.4), c('#5a2a12'));
-  for (let lantern = 0; lantern < lanterns; lantern++) {
-    const hx = (lantern + 0.5) * p.pw / lanterns, sway = Math.sin(t * 1.1 + lantern * 1.7) * 1.2;
-    const lx = hx + sway, ly = 3 + body * 1.2;
-    disc(p, lx, ly, body * 2.4, body * 2, (dx, dy) => mix(p.at(Math.round(lx + dx * body * 2.4), Math.round(ly + dy * body * 2)) ?? c('#2a080c'), c('#ff6a2a'), 0.32 * (1 - Math.hypot(dx, dy))));
-    stroke(p, hx, 1, lx, ly - body, 0.3, c(GOLD));
-    disc(p, lx, ly, body * 1.25, body, (dx, dy) => Math.abs(dy) > 0.78 ? c(GOLD) : mix(c('#b3121f'), c('#ff5a3c'), clamp(0.9 - Math.abs(dx) * 0.9) * (0.75 + 0.25 * noise(t * 2, lantern))));
-    for (let tassel = 1; tassel <= Math.round(body * 1.3); tassel++) p.px(Math.round(lx + Math.sin(t * 1.1 + lantern * 1.7 - tassel * 0.3) * 0.8), Math.round(ly + body + tassel), c(tassel === 1 ? GOLD : RED));
-  }
-  // The dragon: a chain of discs that follow the head through the same wave, half a beat behind each other.
-  const links = Math.max(6, Math.round(p.pw / 5)), thick = Math.max(1.4, p.ph * 0.085);
-  const lane = p.ph * 0.68, wave = p.ph * 0.12;
-  const lead = fract(t / 18) * (p.pw + links * thick * 1.3 + 20) - 10;
-  for (let link = links - 1; link >= 0; link--) {
-    const x = lead - link * thick * 1.25, y = lane + Math.sin(t * 2.6 - link * 0.5) * wave * (0.5 + 0.5 * Math.min(1, link / 4));
-    const girth = thick * (link === 0 ? 1.5 : 1 - link / links * 0.45);
-    disc(p, x, y, girth, girth, (dx, dy) => dy < -0.45 ? c(GOLD) : (link + Math.floor((dx + 1) * 1.5)) % 2 ? c('#e0202e') : c('#ff7a1a'));
-    if (link % 3 === 1) for (const leg of [-1, 1]) stroke(p, x + leg, y + girth, x + leg * 2, y + girth + thick * 0.9, 0.3, c(GOLD));
-    if (link === 0) {
-      p.px(Math.round(x + girth * 0.35), Math.round(y - girth * 0.2), c(SNOW));
-      p.px(Math.round(x + girth * 0.35) + 1, Math.round(y - girth * 0.2), c(INK));
-      for (const horn of [-1, 1]) stroke(p, x - girth * 0.2, y - girth * 0.7, x - girth * 0.9, y - girth * 1.6 + horn * 0.8, 0.3, c(GOLD));
-      stroke(p, x + girth, y + girth * 0.3, x + girth * 1.9, y + girth * 0.8 + Math.sin(t * 5) * 1.2, 0.3, c(GOLD));
-      disc(p, x + girth * 2.6, y - girth * 0.4 + Math.sin(t * 2.6 + 1) * 2, 1.4, 1.4, () => mix(c(GOLD), g.paint.accent, 0.5 + 0.5 * kick(t)));
-    }
-  }
-  for (const side of [0, 1]) for (let cracker = 0; cracker < Math.min(8, p.ph / 3); cracker++) {
-    const x = side ? p.pw - 3 : 2, y = 3 + cracker * 2;
-    const pop = hash(cracker + side * 20, Math.floor(t * 8)) > 0.86;
-    for (let dx = 0; dx < 2; dx++) p.px(x + (cracker % 2) + dx - 1, y, pop ? c('#fff1a8') : c(RED));
-    if (pop) for (let spark = 0; spark < 5; spark++) p.px(x + Math.round((hash(spark, cracker + pulse) - 0.5) * 7), y + Math.round((hash(spark + 9, cracker + pulse) - 0.5) * 5), c(GOLD));
-  }
-  p.flush();
   return g.finish();
 };
 
@@ -625,10 +492,7 @@ export const festiveReceiverBuilders = {
   'santa-sleigh': santaSleigh,
   'christmas-tree': christmasTree,
   fireside,
-  'sleigh-bells': sleighBells,
   'new-year': newYear,
-  diwali,
-  'lunar-new-year': lunarNewYear,
   'eid-night': eidNight,
   menorah,
   holi

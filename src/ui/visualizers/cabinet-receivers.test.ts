@@ -12,7 +12,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 30): string =>
 
 describe('cabinet receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(10);
+    expect(styles).toHaveLength(8);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -25,8 +25,7 @@ describe('cabinet receivers', () => {
 
   it('draws each scene with its own kind of mark', () => {
     for (const style of ['epicycles', 'snowflake', 'flower-of-life'] as const) expect(glyphs(style, 150), style).toMatch(/[⠁-⣿]/);
-    for (const style of ['rubens-tube', 'circle-packing'] as const) expect(glyphs(style, 150), style).toMatch(/[▀▄]/);
-    expect(glyphs('sound-field')).toMatch(/●[\s\S]*·/);
+    expect(glyphs('rubens-tube', 150)).toMatch(/[▀▄]/);
     expect(glyphs('fair-isle', 150)).toMatch(/V{20}/);
     expect(glyphs('infinity-mirror')).toMatch(/●[\s\S]*•[\s\S]*·/);
   });
@@ -38,15 +37,6 @@ describe('cabinet receivers', () => {
         .reduce((total, segment) => total + segment.text.length, 0);
       expect(covered / (80 * 14), style).toBeGreaterThan(style === 'tartan' ? 0.99 : 0.4);
     }
-  });
-
-  it('replays circle packing to the same frame however the pulse was reached', () => {
-    const frame = (pulse: number, width = 80): string => JSON.stringify(cabinetReceiverBuilders['circle-packing'](pulse, width, 14, 'violet'));
-    const stepped = [70, 71, 72].map(pulse => frame(pulse));
-    frame(2000);
-    expect(frame(72)).toBe(stepped[2]);
-    frame(72, 40);
-    expect(frame(70)).toBe(stepped[0]);
   });
 
   it('fits tiny, narrow, tall and wide viewports with consistent segment widths', () => {

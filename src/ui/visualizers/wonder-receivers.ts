@@ -1,15 +1,6 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, smooth, stroke, type Builder, type Pixels} from './cell-canvas.js';
+import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, smooth, type Builder} from './cell-canvas.js';
 import {season} from './festive-receivers.js';
-
-const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number) => string | undefined): void => {
-  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
-    if (dx * dx + dy * dy > 1) continue;
-    const tone = color(dx, dy);
-    if (tone) p.px(x, y, tone);
-  }
-};
 
 // A Tibetan-style sand timer of colour: a prism splitting one white beam into a fan that slowly turns.
 const prism: Builder = (pulse, width, height, theme) => {
@@ -30,58 +21,6 @@ const prism: Builder = (pulse, width, height, theme) => {
   });
   for (let i = 0; i < 3; i++) b.line(corners[i]![0], corners[i]![1], corners[(i + 1) % 3]![0], corners[(i + 1) % 3]![1], mix(g.paint.accent, '#ffffff', 0.6));
   b.flush();
-  return g.finish();
-};
-
-// A music box: the pinned cylinder turns, and each tooth of the comb rings as a pin goes under it.
-const musicBox: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const teeth = g.h, brass = mix(panelBackground, '#d6a856', 0.9), comb = Math.min(12, Math.floor(g.w * 0.22)), drum = g.w - comb - 2;
-  const pin = (tooth: number, step: number): boolean => hash(tooth * 31 + ((step % 64) + 64) % 64, 7) > 0.86 || (step % 8 === 0 && tooth === (Math.floor(step / 8) * 3) % teeth);
-  const head = Math.floor(t * 8);
-  for (let row = 0; row < teeth; row++) {
-    const struck = pin(row, head), since = fract(t * 8) / 8, long = comb - Math.round(row / teeth * comb * 0.5);
-    // The comb: long teeth for low notes, short for high; a struck tooth shivers and lights.
-    for (let x = 0; x < long; x++) g.set(x, row, struck ? (x % 2 === Math.floor(since * 60) % 2 ? '═' : '≈') : '═', struck ? '#ffffff' : mix(panelBackground, '#c8ccd6', 0.5 + 0.4 * row / teeth), undefined, struck);
-    if (struck) g.set(long, row, '♪', g.paint.fan(row / teeth * 2 - 1), undefined, true);
-    for (let x = 0; x < drum; x++) {
-      const step = head + x, shade = 0.35 + 0.65 * Math.sin((row + 0.5) / teeth * Math.PI);
-      g.set(comb + 2 + x, row, pin(row, step) ? '●' : step % 8 === 0 ? '┊' : ' ', pin(row, step) ? mix('#3a2a10', '#fff0c0', shade) : mix(brass, '#000000', 0.45), mix('#000000', brass, shade * 0.75));
-    }
-  }
-  return g.finish();
-};
-
-// A campfire seen from across it: flames, sparks climbing into the dark, and the faces of the trees coming and going.
-const campfire: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const ground = p.ph - Math.max(2, Math.round(p.ph * 0.12)), cx = p.pw / 2, blaze = 0.7 + 0.3 * noise(t * 3, 1);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const near = Math.exp(-(((x - cx) / (p.pw * 0.3)) ** 2)) * blaze;
-    p.px(x, y, y >= ground ? c(mix('#0a0806', '#5a3418', near)) : hash(x, y * 5.3) > 0.992 ? c('#c8c8e0') : c(mix('#03040a', '#1a0f0a', near * (y / ground) * 0.8)));
-  }
-  for (let tree = 0; tree < p.pw / 9; tree++) {
-    const x = Math.round((tree + hash(tree, 1)) * 9), far = Math.abs(x - cx) / (p.pw / 2), tall = Math.round(p.ph * (0.5 + 0.3 * hash(tree, 2)));
-    if (far < 0.25) continue;
-    for (let row = 0; row < tall; row++) for (let dx = -Math.floor(row / 3) - 1; dx <= Math.floor(row / 3) + 1; dx++) p.px(x + dx, ground - tall + row, c(mix('#05070a', '#3a2412', (dx * Math.sign(cx - x) > 0 ? 0.5 : 0.1) * (1 - far) * blaze)));
-  }
-  const tall = Math.max(4, p.ph * 0.5), wide = Math.max(4, p.ph * 0.42);
-  for (let y = ground - Math.round(tall); y < ground; y++) for (let x = Math.round(cx - wide); x <= cx + wide; x++) {
-    const rise = (ground - y) / tall, across = (x - cx) / wide;
-    const heat = 1.35 - rise * 1.3 - across * across * 2.2 + (noise(x * 0.3, y * 0.28 + t * 3.6, 2) - 0.5) * 1.3;
-    if (heat > 0.2) p.px(x, y, c(heat < 0.45 ? '#b3261a' : heat < 0.75 ? '#ff8a2a' : heat < 1.05 ? '#ffd24a' : '#fff6cf'));
-  }
-  for (const log of [-1, 1]) stroke(p, cx - wide * 0.9, ground - (log > 0 ? 2 : 0), cx + wide * 0.9, ground - (log > 0 ? 0 : 2), 0.7, c('#2a1a10'));
-  for (let spark = 0; spark < 26; spark++) {
-    const age = fract(t * (0.25 + 0.3 * hash(spark, 3)) + hash(spark, 4)), x = cx + (hash(spark, 5) - 0.5) * wide + Math.sin(age * 9 + spark) * (2 + age * 6), y = ground - tall * 0.6 - age * (ground - tall * 0.6);
-    if (y > 0) p.px(Math.round(x), Math.round(y), mix(c('#03040a'), c('#ffb040'), (1 - age) ** 1.5));
-  }
-  for (const side of [-1, 1]) { const sx = Math.round(cx + side * wide * 2.2); disc(p, sx, ground - 4, 2.2, 2, () => c(mix('#0a0806', '#6a3a22', blaze * 0.6))); for (let y = ground - 2; y < ground + 1; y++) for (let dx = -2; dx <= 2; dx++) p.px(sx + dx, y, c(mix('#0a0806', '#4a2a1a', blaze * 0.6))); }
-  p.flush();
   return g.finish();
 };
 
@@ -136,34 +75,8 @@ const marchingBand: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Honeycomb, being filled: bees land, cells take colour one at a time, and a capped cell is done.
-const honeycomb: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const size = Math.max(3, Math.round(p.ph / 5)), hexW = size * 2.2, hexH = size * 1.7, epoch = Math.floor(t / 40), local = t % 40;
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    // Nearest hexagon centre on a staggered grid.
-    const row = Math.round(y / hexH), col = Math.round((x - (row & 1) * hexW / 2) / hexW), cx = col * hexW + (row & 1) * hexW / 2, cy = row * hexH;
-    const dx = Math.abs(x - cx) / (hexW / 2), dy = Math.abs(y - cy) / (hexH / 1.5), edge = Math.max(dx, dx * 0.5 + dy);
-    const fill = clamp((local - hash(col * 13 + row, epoch + 1) * 30) / 5), capped = fill >= 1;
-    p.px(x, y, edge > 0.86 ? c('#6a4a12') : capped ? c(mix('#f2c94a', '#fff0b0', (1 - edge) * 0.5)) : mix(c('#2a1c08'), c('#f2a01a'), fill * (0.4 + 0.6 * (1 - edge))));
-  }
-  for (let bee = 0; bee < Math.max(2, p.pw / 18); bee++) {
-    const x = Math.round(p.pw * (0.5 + 0.45 * Math.sin(t * (0.3 + 0.1 * bee) + bee * 2))), y = Math.round(p.ph * (0.5 + 0.4 * Math.sin(t * (0.41 + 0.07 * bee) + bee)));
-    for (let dx = 0; dx < 4; dx++) p.px(x + dx, y, c(dx % 2 ? '#14100a' : '#ffd23a'));
-    if (Math.floor(t * 20) % 2) { p.px(x + 1, y - 1, '#ffffff'); p.px(x + 2, y - 1, '#ffffff'); }
-  }
-  p.flush();
-  return g.finish();
-};
-
 export const wonderReceiverBuilders = {
   'light-prism': prism,
-  'music-box': musicBox,
-  bonfire: campfire,
   'soda-fizz': sodaFizz,
   'marching-band': marchingBand,
-  beehive: honeycomb,
 };

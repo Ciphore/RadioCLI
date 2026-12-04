@@ -90,14 +90,16 @@ All notable changes to RadioCLI are documented in this file.
 
 ### Changed
 
-- New Year shows its greeting and fireworks throughout. Workshop presses
-  follow the gifts, and Wind Turbines rotate continuously.
+- New Year shows its greeting and fireworks throughout. Wind Turbines rotate
+  continuously.
 - Odometer displays total listening minutes, Segment Clock times active
   playback within the style, Nixie Deck shows local time, and MiniDisc shows
   stream time with the track or station name.
 
 - Retired 117 receiver styles during visual review and grouped the remaining
   styles by visual similarity in the terminal player and web gallery.
+- Retired another 76 receiver styles, bringing the total to 232. Saved
+  selections for retired styles fall back to Ultra Code.
 - Updated only changed terminal rows during animation and removed the shared
   ten-second restart from gallery previews other than Ultra Code.
 
