@@ -126,7 +126,7 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     pathToFileURL(join(packageRoot, 'dist', 'ui', 'visualizers', 'receiver-visualizers.js')).href], {cwd: project, env}).stdout);
     const registry = rendered.names;
     assert.equal(rendered.defaultStyle, 'ultracode');
-    assert.deepEqual(registry.slice(0, 4), ['ultracode', 'pulse-grid', 'breathe', 'hex-pulse']);
+    assert.deepEqual(registry.slice(0, 4), ['ultracode', 'pulse-grid', 'hex-pulse', 'moire']);
     assert.equal(registry.length, 181);
     assert.equal(new Set(registry).size, registry.length);
     for (const style of ['gallop-fine', 'alpine', 'boat-lake', 'crossfade']) {

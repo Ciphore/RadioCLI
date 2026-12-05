@@ -228,22 +228,34 @@ describe('receiver visualizers', () => {
     expect(receiverStyleNames).toEqual(expect.arrayContaining([...immersiveReceiverStyles]));
   });
 
-  it('groups related receivers and defaults to ultracode', () => {
+  it('starts with the featured receivers and groups the rest by appearance', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
-    expect(receiverStyleNames[0]).toBe(defaultReceiverStyle);
     expect(receiverStyleNames).toHaveLength(181);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
+    const featured = [
+      'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither',
+      'spiral-arms', 'cyclone', 'eye-wall', 'geiss-vortex', 'radial-spectrum',
+      'spirograph', 'harmonograph-ii', 'lorenz-ii', 'goniometer', 'flyover',
+      'cube', 'spinning-donut', 'gem', 'twister', 'neural-net',
+      'silk-ii', 'caustics-ii', 'spectrum-fall', 'vfd-spectrum', 'leds-ii',
+      'pixel-crush', 'lichtenstein', 'circuit-traces', 'matrix-ii', 'bounce',
+      'nebula', 'star-nursery', 'starfield', 'liftoff', 'gta-vi-sunset', 'gallop-fine'
+    ];
+    expect(receiverStyleNames.slice(0, featured.length)).toEqual(featured);
     const groups = [
-      ['ultracode', 'pulse-grid', 'breathe', 'hex-pulse'],
-      ['moire', 'moire-ii', 'ordered-dither'],
-      ['lissajous', 'avs-superscope'],
-      ['matrix-ii', 'cascade'],
-      ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live']
+      ['lissajous', 'phase-scope', 'avs-superscope'],
+      ['silk', 'silk-fold', 'ribbon'],
+      ['falling-blocks', 'paddle-ball', 'maze-3d'],
+      ['moon-jellies', 'koi-pond', 'boat-lake', 'sumi-ocean'],
+      ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live'],
+      ['skyline-rain', 'tokyo-rain', 'seattle-drizzle', 'chicago-snow']
     ] as const;
     for (const group of groups) {
       const start = receiverStyleNames.indexOf(group[0]);
+      expect(start).toBeGreaterThanOrEqual(featured.length);
       expect(receiverStyleNames.slice(start, start + group.length)).toEqual(group);
     }
+    expect(receiverStyleNames.at(-1)).toBe('santa-sleigh');
   });
 
   it('retires the rejected receivers and migrates their saved IDs', () => {
