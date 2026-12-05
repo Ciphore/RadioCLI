@@ -8,6 +8,12 @@ All notable changes to RadioCLI are documented in this file.
 
 - Golden Gate Live uses San Francisco time to blend morning fog, daylight,
   sunset and night over the same bridge scene.
+- Sydney Harbor, Pier Lights, Manhattan Harbor, Hong Kong Harbor, Santorini,
+  Istanbul Dusk, Seattle Drizzle, Chicago Snow, Cairo and Lighthouse are now
+  live scenes: each follows the real sun at its own location, so the sky,
+  water, reflections and lamps change through the day while the landmarks stay
+  put. Lighthouse keeps your local hours, with a calm sea by day and a storm
+  building through the evening into the night.
 
 - Added twenty-four finespun receivers: medium-weight braille drawings in the
   spirit of the first styles, from Ripple Code and Dot Lattice to Weave Lines
@@ -89,6 +95,16 @@ All notable changes to RadioCLI are documented in this file.
   launch can go straight to sound.
 
 ### Changed
+
+- Redrew 30 receivers at twice the horizontal detail. Scenes such as Koi Pond,
+  Night Drive, Aurora, Balloon Fiesta, Santa Claus, Pop Panels, Pop City, Disco,
+  Musical Colors and Xplod Ring use four pixels per cell; Geiss Vortex, AVS
+  Superscope, Plenoptic, Ridgeline, Afterglow, Laser Show, Breathe and Infinity
+  Mirror are drawn as sharp braille strokes with a soft glow behind them.
+- Mesh II now flies over a fixed landscape instead of pulsing in place, and
+  Tesseract no longer draws beads on its corners.
+- Storm Lighthouse is now Lighthouse and Cairo Dusk is now Cairo. Saved
+  selections follow the new names.
 
 - New Year shows its greeting and fireworks throughout. Wind Turbines rotate
   continuously.

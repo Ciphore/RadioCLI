@@ -5,6 +5,7 @@ import type {ListeningSession, PlaybackState, ReceiverStyle, Station} from '../t
 import {useDisplay} from './display-context.js';
 import {useReceiverPulse} from './receiver-animation.js';
 import {seconds, type ReceiverData} from './visualizers/cell-canvas.js';
+import {wallClockReceiverStyles} from './visualizers/receiver-style-registry.js';
 
 export function useReceiverFrame(
   style: ReceiverStyle,
@@ -15,7 +16,7 @@ export function useReceiverFrame(
   const pulse = useReceiverPulse();
   const {reduceMotion} = useDisplay();
   const [, refreshClock] = useState(0);
-  const wallClock = style === 'golden-gate-live';
+  const wallClock = wallClockReceiverStyles.has(style);
   useEffect(() => {
     const needsTick = (wallClock && (reduceMotion || playback.state === 'paused')) ||
       (reduceMotion && playback.state === 'playing' && style === 'odometer');
@@ -46,11 +47,9 @@ export function useReceiverFrame(
         : 0;
       return {pulse, data: {listeningSeconds: recordedSeconds + Math.max(confirmed, Number.isFinite(live) ? live : 0)}};
     }
-    case 'golden-gate-live':
-      return {pulse, data: {nowMs: Date.now()}};
     case 'segment-clock':
       return {pulse: reduceMotion ? 0 : pulse, data: {stopwatchSeconds: seconds(pulse)}};
     default:
-      return {pulse};
+      return wallClock ? {pulse, data: {nowMs: Date.now()}} : {pulse};
   }
 }

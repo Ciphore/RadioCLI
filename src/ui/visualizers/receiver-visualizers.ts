@@ -25,8 +25,11 @@ import {encoreReceiverBuilders} from './encore-receivers.js';
 import {cityscapeReceiverBuilders} from './cityscape-receivers.js';
 import {worldtourReceiverBuilders} from './worldtour-receivers.js';
 import {finespunReceiverBuilders} from './finespun-receivers.js';
-import {aurora, constellation, rippleTank, starfield, tesseract} from './revised-receivers.js';
-import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain, manhattanHarbor} from './scene-receivers.js';
+import {liveSceneBuilders} from './live-scenes.js';
+import {lumenReceiverBuilders} from './lumen-receivers.js';
+import {constellation, rippleTank, starfield, tesseract} from './revised-receivers.js';
+import {fineReceiverBuilders} from './fine-receivers.js';
+import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain} from './scene-receivers.js';
 import {receiverStyleMetadata} from './receiver-style-registry.js';
 import type {ReceiverData} from './cell-canvas.js';
 
@@ -60,6 +63,9 @@ type VisualizerBuilder = (
 
 const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   ...finespunReceiverBuilders,
+  ...liveSceneBuilders,
+  ...lumenReceiverBuilders,
+  ...fineReceiverBuilders,
   ...worldtourReceiverBuilders,
   ...cityscapeReceiverBuilders,
   ...encoreReceiverBuilders,
@@ -88,7 +94,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   'golden-gate-live': goldenGateLive,
   'skyline-dawn': skylineDawn,
   'skyline-rain': skylineRain,
-  'manhattan-harbor': manhattanHarbor,
   'boat-lake': buildBoatLake,
   ultracode: buildUltracode,
   leds: buildLeds,
@@ -124,7 +129,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   cyclone: buildCyclone,
   'lava-lamp': buildLavaLamp,
   newton: buildNewton,
-  aurora,
   'xor-texture': buildXorTexture,
   'hex-pulse': buildHexPulse,
   spirograph: buildSpirograph,
@@ -214,8 +218,11 @@ const microNativeScaleStyles = new Set<ReceiverStyle>([
   ...Object.keys(cityscapeReceiverBuilders) as (keyof typeof cityscapeReceiverBuilders)[],
   ...Object.keys(worldtourReceiverBuilders) as (keyof typeof worldtourReceiverBuilders)[],
   ...Object.keys(finespunReceiverBuilders) as (keyof typeof finespunReceiverBuilders)[],
-  'constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora',
-  'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live', 'skyline-dawn', 'skyline-rain', 'manhattan-harbor',
+  'constellation', 'tesseract', 'starfield', 'ripple-tank',
+  'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live', 'skyline-dawn', 'skyline-rain',
+  ...Object.keys(liveSceneBuilders) as (keyof typeof liveSceneBuilders)[],
+  ...Object.keys(lumenReceiverBuilders) as (keyof typeof lumenReceiverBuilders)[],
+  ...Object.keys(fineReceiverBuilders) as (keyof typeof fineReceiverBuilders)[],
   'pulse-grid',
   'hex-pulse',
   'galaxy',

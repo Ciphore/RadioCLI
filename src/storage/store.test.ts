@@ -1216,7 +1216,7 @@ describe('JsonLibraryStore', () => {
     expect(observer.snapshot().settings.receiverStyle).toBe('mesh');
   });
 
-  it.each(['synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'lighthouse', 'fireworks', 'moon-phases'])('migrates retired %s selections without resetting library data', receiverStyle => {
+  it.each(['synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'fireworks', 'moon-phases'])('migrates retired %s selections without resetting library data', receiverStyle => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');

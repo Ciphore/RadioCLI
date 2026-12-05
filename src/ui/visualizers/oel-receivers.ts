@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, stroke, type Builder, type Pixels} from './cell-canvas.js';
+import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, stroke, type Builder, type Pixels} from './cell-canvas.js';
 const safe = (theme: ThemeName) => (hex: string): string => {
   if (theme !== 'mono') return hex;
   const [r, g, b] = [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16));
@@ -188,62 +188,6 @@ const carTachometer: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Early-2000s Sony Xplod / Alpine concentric rotary dial head unit with radial spectrum wedges and wing meters.
-const xplodRing: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const bg = c('#060812'), bezel = c('#181c28'), lit = mix(g.paint.accent, '#ffffff', 0.36), mid = g.paint.accent, hot = g.paint.fan(0.95), dim = mix(bg, mid, 0.22);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, y < 2 || y >= p.ph - 2 ? bezel : bg);
-  const cx = p.pw / 2, cy = p.ph / 2;
-  const maxR = Math.max(3, Math.min(p.ph * 0.44, p.pw * 0.26));
-  const innerR = maxR * 0.42, midR = maxR * 0.62;
-  const sectors = 24;
-  for (let y = Math.floor(cy - maxR - 1); y <= Math.ceil(cy + maxR + 1); y++) {
-    for (let x = Math.floor(cx - maxR - 1); x <= Math.ceil(cx + maxR + 1); x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
-      if (d > maxR + 0.5) continue;
-      const ang = (Math.atan2(dy, dx) + TAU) % TAU;
-      const rotAng = (ang - t * 0.45 + TAU * 4) % TAU;
-      const sec = Math.floor(rotAng / TAU * sectors);
-      const secFrac = fract(rotAng / TAU * sectors);
-      if (d >= midR) {
-        if (secFrac < 0.14 || secFrac > 0.86) continue;
-        const lv = band((sec % 12) * 1.9, t);
-        const reach = midR + (maxR - midR) * clamp(0.18 + lv * 0.92);
-        p.px(x, y, d <= reach ? (d > midR + (maxR - midR) * 0.72 ? hot : mix(mid, lit, (d - midR) / Math.max(1, maxR - midR))) : dim);
-      } else if (d >= innerR) {
-        const sweep = fract((ang - t * 1.4) / TAU);
-        p.px(x, y, sweep < 0.28 + 0.4 * kick(t) ? lit : dim);
-      } else if (d < innerR * 0.85) {
-        p.px(x, y, mix(bg, mid, 0.08 + 0.12 * kick(t)));
-      }
-    }
-  }
-  // Left & right slanted wing level meters on wider viewports.
-  if (p.pw >= 46) {
-    const wingW = Math.floor((p.pw / 2 - maxR - 4) / 2);
-    for (const side of [-1, 1]) {
-      for (let seg = 0; seg < wingW; seg++) {
-        const lv = band(seg * 1.8 + (side > 0 ? 5 : 0), t);
-        const tall = Math.max(1, Math.round(lv * p.ph * 0.32));
-        const x = Math.round(cx + side * (maxR + 3 + seg * 2));
-        for (let dy = -tall; dy <= tall; dy++) p.px(x, Math.round(cy + dy), Math.abs(dy) > p.ph * 0.22 ? hot : mid);
-      }
-    }
-  }
-  p.flush();
-  if (g.w >= 26 && g.h >= 5) {
-    g.write(2, 0, 'XPLOD  EQ3', lit, bezel);
-    g.write(g.w - 11, 0, 'BBE  LOUD', dim, bezel);
-    g.write(Math.floor(g.w / 2) - 2, Math.floor(g.h / 2), '101.9', lit, bg);
-    g.write(2, g.h - 1, 'FM1  STEREO', mid, bezel);
-    g.write(g.w - 10, g.h - 1, '4x52W DSP', dim, bezel);
-  }
-  return g.finish();
-};
-
 // Open-reel studio tape deck: twin machined 3-spoke aluminum reels, routed magnetic tape, head block & twin VU strips.
 const reelToReel: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -300,6 +244,5 @@ export const oelReceiverBuilders = {
   'oel-city-cruise': oelCityCruise,
   'oel-dancers': oelDancers,
   'car-tachometer': carTachometer,
-  'xplod-ring': xplodRing,
   'reel-to-reel': reelToReel,
 };

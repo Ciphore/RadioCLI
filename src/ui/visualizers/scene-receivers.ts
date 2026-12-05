@@ -1,4 +1,5 @@
 import type {ThemeName} from '../../types.js';
+import {sunAt} from './daylight.js';
 import {clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, tri, type Builder, type Pixels} from './cell-canvas.js';
 
 // Places keep their own colours, like the scenes they sit beside; mono renders them in greys.
@@ -137,34 +138,8 @@ export const goldenGateFog = bridge(fog);
 export const goldenGateSunset = bridge(sunset);
 export const goldenGateNight = bridge(night);
 
-const radians = Math.PI / 180;
-const bridgeLatitude = 37.82 * radians;
-const bridgeLongitude = -122.48;
-const dayMs = 86_400_000;
-
-// NOAA's solar position approximation uses UTC and geographic coordinates.
-// https://gml.noaa.gov/grad/solcalc/solareqns.PDF
-function bridgeSun(nowMs: number): {altitude: number; progress: number; morning: boolean} {
-  const year = new Date(nowMs).getUTCFullYear();
-  const yearStart = Date.UTC(year, 0, 1);
-  const fraction = (nowMs - yearStart - dayMs / 2) / (Date.UTC(year + 1, 0, 1) - yearStart);
-  const angle = 2 * Math.PI * fraction;
-  const timeCorrection = 229.18 * (0.000075 + 0.001868 * Math.cos(angle) - 0.032077 * Math.sin(angle) -
-    0.014615 * Math.cos(2 * angle) - 0.040849 * Math.sin(2 * angle));
-  const declination = 0.006918 - 0.399912 * Math.cos(angle) + 0.070257 * Math.sin(angle) -
-    0.006758 * Math.cos(2 * angle) + 0.000907 * Math.sin(2 * angle) -
-    0.002697 * Math.cos(3 * angle) + 0.00148 * Math.sin(3 * angle);
-  const solarDay = fract((nowMs / dayMs) + (timeCorrection + 4 * bridgeLongitude) / 1440);
-  const hourAngle = (360 * solarDay - 180) * radians;
-  const latitudeTerm = Math.sin(bridgeLatitude) * Math.sin(declination);
-  const dailyArc = Math.cos(bridgeLatitude) * Math.cos(declination);
-  const altitude = Math.asin(latitudeTerm + dailyArc * Math.cos(hourAngle)) / radians;
-  const horizonAngle = Math.acos(-latitudeTerm / dailyArc);
-  return {altitude, progress: clamp(hourAngle / horizonAngle, -1, 1), morning: hourAngle < 0};
-}
-
 export const goldenGateLive = bridge(nowMs => {
-  const {altitude, progress, morning} = bridgeSun(nowMs ?? Date.UTC(2026, 0, 1, 20));
+  const {altitude, progress, morning} = sunAt(nowMs ?? Date.UTC(2026, 0, 1, 20), 37.82, -122.48);
   const light = smooth((altitude + 12) / 12);
   if (light === 0) return night;
   const highSun = smooth((altitude - (morning ? 5 : 4)) / (morning ? 22 : 23));
@@ -289,67 +264,6 @@ export const skylineRain: Builder = (pulse, width, height, theme) => {
     const x = Math.floor(hash(drop, 8) * (p.pw + 10) - fall * 6), y = Math.floor(fall * p.ph);
     const under = p.at(x, y);
     if (under) { p.px(x, y, mix(under, c('#b9c6e6'), 0.4)); p.px(x + 1, y - 1, mix(p.at(x + 1, y - 1) ?? under, c('#b9c6e6'), 0.25)); }
-  }
-  p.flush();
-  return g.finish();
-};
-
-/** The island from across the water: a low wall of blocks, with the three towers everyone can name. */
-const island = (p: Pixels, base: number, t: number, c: (hex: string) => string, face: string, lamp: string, lit: number, sky: (y: number) => string): void => {
-  const far = block(40, 0, p.pw, base, p.ph * 0.1, p.ph * 0.3, [3, 6]), near = block(60, 0, p.pw, base, p.ph * 0.08, p.ph * 0.42, [4, 8]);
-  raise(p, far, base, 0, (_, __, y) => mix(c(face), sky(y), 0.5));
-  raise(p, near, base, 0, (tower, dx, y) => windowAt(tower, dx, y, base) && hash(tower.seed * 13 + dx, y) < lit ? mix(c(lamp), c(face), 0.35 * noise(t * 0.4, tower.seed + dx + y)) : c(face));
-  const landmark = (at: number, tall: number, shape: (rise: number) => number, tip: number, glow?: string): void => {
-    const cx = Math.round(p.pw * at), top = base - Math.round(p.ph * tall);
-    for (let y = top; y < base; y++) {
-      const half = Math.max(0, shape((base - y) / (base - top)));
-      for (let dx = -Math.round(half); dx <= Math.round(half); dx++) {
-        const pane = (dx + 40) % 2 === 1 && (base - y) % 2 === 0 && hash(cx + dx, y) < lit;
-        p.px(cx + dx, y, glow && y < top + 3 ? c(glow) : pane ? c(lamp) : mix(c(face), '#ffffff', dx < 0 ? 0.06 : 0));
-      }
-    }
-    for (let y = top - tip; y < top; y++) p.px(cx, y, y === top - tip && fract(t * 0.5) < 0.5 ? c('#ff4040') : c(face));
-  };
-  const s = Math.max(1, p.pw / 80);
-  // Stepped setbacks, a scalloped crown, and a taper: the Empire State, the Chrysler, and the tower downtown.
-  landmark(0.46, 0.66, rise => (rise > 0.86 ? 0.8 : rise > 0.72 ? 1.6 : rise > 0.5 ? 2.6 : 3.6) * s, Math.round(p.ph * 0.12), '#ffffff');
-  landmark(0.64, 0.56, rise => (rise > 0.8 ? (1 - rise) * 9 + 0.3 : 2.2) * s, Math.round(p.ph * 0.07), '#ffe9a0');
-  landmark(0.2, 0.62, rise => (3.4 - rise * 2.2) * s, Math.round(p.ph * 0.1));
-};
-
-// From the harbour at dusk: the skyline lit, its lights running down the water, and a ferry working across.
-export const manhattanHarbor: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = tint(theme);
-  const base = Math.round(p.ph * 0.6);
-  const sky = (y: number): string => c(ramp(['#0e1436', '#3a2a62', '#b0507a', '#ff9a62'], y / base));
-  wash(p, y => y < base ? sky(y) : c('#0b1026'));
-  stars(p, t, base * 0.45, sky);
-  island(p, base, t, c, '#121628', '#ffd98a', 0.7, sky);
-  for (let y = base; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    // Reflections: every lit column above is drawn out into a wavering streak below.
-    const reach = y - base, source = p.at(x + Math.round(Math.sin(y * 1.9 + t * 2.4 + x * 0.3) * (0.6 + reach * 0.12)), base - 1 - reach * 2);
-    const ripple = noise(x * 0.4 + t, y * 1.7, 6) > 0.62;
-    p.px(x, y, mix(c(mix('#0b1026', '#1c1840', reach / (p.ph - base))), source ?? c('#0b1026'), ripple ? 0.6 : 0.28));
-  }
-  const way = fract(t * 0.014 + 0.2), fx = Math.round(way * (p.pw + 30)) - 15, fy = base + Math.round((p.ph - base) * 0.45);
-  for (let dx = -7; dx <= 7; dx++) {
-    p.px(fx + dx, fy, c('#d9702a'));
-    if (Math.abs(dx) < 6) p.px(fx + dx, fy - 1, dx % 2 ? c('#ffe9a0') : c('#f2f2f2'));
-    if (Math.abs(dx) < 4) p.px(fx + dx, fy - 2, c('#f2f2f2'));
-  }
-  p.px(fx - 1, fy - 3, c('#1b2030')); p.px(fx - 1, fy - 4, c('#1b2030'));
-  for (let wake = 1; wake < 12; wake++) p.px(fx - 7 - wake, fy + (wake % 2), mix(c('#0b1026'), '#ffffff', 0.5 * (1 - wake / 12)));
-  // The statue, small and far off to the left, torch lit.
-  const sx = Math.round(p.pw * 0.07), sy = base + 1;
-  for (let y = 0; y < 5; y++) p.px(sx, sy - y, c('#3c8f7c'));
-  for (let dx = -1; dx <= 1; dx++) p.px(sx + dx, sy + 1, c('#6b6f88'));
-  p.px(sx + 1, sy - 5, c('#3c8f7c')); p.px(sx + 1, sy - 6, mix(c('#ffd98a'), '#ffffff', 0.5 * tri(t)));
-  for (let gull = 0; gull < 3; gull++) {
-    const gx = Math.round(fract(t * 0.03 + gull * 0.31) * (p.pw + 10)) - 5, gy = Math.round(p.ph * 0.2 + gull * 2 + Math.sin(t * 1.3 + gull) * 1.5), up = Math.sin(t * 7 + gull) > 0 ? -1 : 0;
-    p.px(gx - 1, gy + up, c('#e8e8f0')); p.px(gx, gy, c('#e8e8f0')); p.px(gx + 1, gy + up, c('#e8e8f0'));
   }
   p.flush();
   return g.finish();

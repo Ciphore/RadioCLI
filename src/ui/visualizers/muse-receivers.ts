@@ -62,32 +62,6 @@ const paperLanterns: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A pond from above: koi turning lazily under the lily pads, each one a chain of brushstrokes following its own head.
-const koiPond: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, c(mix('#0a2a2e', '#124a48', noise(x * 0.07 + t * 0.05, y * 0.12, 1) * 0.8 + (noise(x * 0.3 - t * 0.3, y * 0.5, 4) > 0.78 ? 0.25 : 0))));
-  const coats = [['#f4f0e6', '#ff6a1a'], ['#ff7a1a', '#f4f0e6'], ['#f4f0e6', '#14110f'], ['#ffc02a', '#ff6a1a'], ['#f4f0e6', '#e0281e']];
-  for (let fish = 0; fish < Math.max(3, Math.round(p.pw * p.ph / 420)); fish++) {
-    const pace = 0.16 + 0.1 * hash(fish, 1), size = Math.max(1.2, p.ph * (0.045 + 0.03 * hash(fish, 2))), coat = coats[fish % coats.length]!;
-    const at = (when: number): [number, number] => [p.pw * (0.5 + 0.44 * Math.sin(when * pace + fish * 2.1) * Math.cos(when * pace * 0.37 + fish)), p.ph * (0.5 + 0.38 * Math.sin(when * pace * 1.31 + fish * 1.3))];
-    for (let seg = 9; seg >= 0; seg--) {
-      const [x, y] = at(t - seg * 0.22 / pace * 0.16), girth = size * (seg === 0 ? 0.85 : seg < 5 ? 1 : (10 - seg) / 6) * (seg === 9 ? 1.5 : 1);
-      disc(p, x, y, girth * 1.3, girth, () => c(seg === 9 ? mix(coat[0]!, '#124a48', 0.35) : hash(fish * 7 + seg, 3) > 0.55 ? coat[1]! : coat[0]!));
-    }
-    const [hx, hy] = at(t); p.px(Math.round(hx), Math.round(hy), c('#14110f'));
-  }
-  for (let pad = 0; pad < Math.max(3, Math.round(p.pw / 14)); pad++) {
-    const x = (hash(pad, 5) * p.pw + Math.sin(t * 0.1 + pad) * 2), y = hash(pad, 6) * p.ph, r = Math.max(2, p.ph * (0.08 + 0.05 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
-    disc(p, x, y, r * 1.4, r, (dx, dy) => Math.abs(Math.atan2(dy, dx) - notch + Math.PI) % TAU < 0.35 ? undefined : c(mix('#2f8a3e', '#1d5e2c', Math.hypot(dx, dy))));
-    if (hash(pad, 9) > 0.6) disc(p, x, y, r * 0.5, r * 0.4, (dx, dy) => c(mix('#ffd0e0', '#ff7ab0', Math.hypot(dx, dy))));
-  }
-  p.flush();
-  return g.finish();
-};
-
 // A sheet of bubble wrap, and somebody who cannot leave it alone: pop, pop, pop, until there is nothing left and a fresh sheet arrives.
 const bubbleWrap: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -143,38 +117,9 @@ const windTurbines: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A balloon festival at first light: striped envelopes hanging in the still air, a burner flaring here and there.
-const balloonFiesta: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const sky = (y: number): string => c(y < p.ph * 0.5 ? mix('#3a4f9a', '#f09a7a', y / (p.ph * 0.5)) : mix('#f09a7a', '#ffe0a0', (y - p.ph * 0.5) / (p.ph * 0.5)));
-  wash(p, sky);
-  for (let x = 0; x < p.pw; x++) for (let y = Math.round(p.ph * 0.9 - noise(x * 0.04, 2) * p.ph * 0.12); y < p.ph; y++) p.px(x, y, c('#3a2a4a'));
-  const stripes = [['#e8382e', '#ffd23a'], ['#2f6fd8', '#f2f2f2'], ['#8a2a8a', '#ffb0d0'], ['#2fa85a', '#ffe9a0'], ['#ff7a1a', '#2a2a6a'], ['#e8382e', '#2f6fd8']];
-  const fleet = Array.from({length: Math.max(3, Math.round(p.pw / 13))}, (_, i) => ({i, near: hash(i, 1)})).sort((a, b2) => a.near - b2.near);
-  for (const {i, near} of fleet) {
-    const r = Math.max(1.5, p.ph * (0.07 + 0.13 * near)), x = ((hash(i, 2) * p.pw + t * (0.3 + near * 0.8)) % (p.pw + r * 4)) - r * 2, y = p.ph * (0.2 + 0.5 * hash(i, 3)) + Math.sin(t * 0.3 + i) * (1 + near * 2), pair = stripes[i % stripes.length]!;
-    const burn = hash(i, Math.floor(t / 1.7 + hash(i, 4) * 9)) > 0.72 ? 1 : 0;
-    // The envelope is a ball drawn out to a point underneath; gores alternate two colours round it.
-    for (let dy = -r; dy <= r * 1.5; dy++) {
-      const half = dy < 0 ? Math.sqrt(1 - (dy / r) ** 2) * r * 1.15 : r * 1.15 * (1 - dy / (r * 1.5)) ** 0.7;
-      for (let dx = -half; dx <= half; dx++) { const gore = Math.floor((Math.asin(clamp(dx / (half + 0.01), -1, 1)) / Math.PI + 0.5) * 6); p.px(Math.round(x + dx), Math.round(y + dy), mix(c(mix(pair[gore % 2]!, sky(y), (1 - near) * 0.4)), '#ffe0a0', burn * 0.35 * (dy > 0 ? 1 : 0.4))); }
-    }
-    for (const rope of [-1, 1]) p.px(Math.round(x + rope * r * 0.2), Math.round(y + r * 1.5) + 1, c('#3a2a1a'));
-    for (let dx = -Math.max(0, Math.round(r * 0.25)); dx <= r * 0.25; dx++) p.px(Math.round(x) + dx, Math.round(y + r * 1.5) + 2, c('#6b4a2d'));
-    if (burn) p.px(Math.round(x), Math.round(y + r * 1.5), c('#fff3a0'));
-  }
-  p.flush();
-  return g.finish();
-};
-
 export const museReceiverBuilders = {
   'moon-jellies': moonJellies,
   'paper-lanterns': paperLanterns,
-  'koi-pond': koiPond,
   'bubble-wrap': bubbleWrap,
   'wind-turbines': windTurbines,
-  'balloon-fiesta': balloonFiesta,
 };

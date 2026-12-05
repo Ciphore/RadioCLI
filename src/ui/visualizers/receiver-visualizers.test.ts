@@ -74,7 +74,7 @@ const immersiveReceiverStyles = [
 ] as const satisfies readonly ReceiverStyle[];
 const retiredExternalStylePrefix = `${'term'}${'flix'}-`;
 const removedReceiverStyles = [
-  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'lighthouse',
+  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon',
   'spectrum',
   'oscilloscope',
   'motion-bars',

@@ -175,28 +175,28 @@ export const receiverStyleRegistry = [
   {id: 'boat-lake', maxRows: 18, minRows: 7},
   {id: 'sumi-ocean', maxRows: 14, minRows: 7},
   {id: 'stormfront', maxRows: 14, minRows: 7},
-  {id: 'storm-lighthouse', maxRows: 14, minRows: 7},
-  {id: 'santorini', maxRows: 14, minRows: 7},
+  {id: 'lighthouse', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'santorini', maxRows: 14, minRows: 7, wallClock: true},
 
   // Bridges, harbors, and city streets
   {id: 'golden-gate-fog', maxRows: 14, minRows: 7},
   {id: 'golden-gate-sunset', maxRows: 14, minRows: 7},
   {id: 'golden-gate-night', maxRows: 14, minRows: 7},
-  {id: 'golden-gate-live', maxRows: 14, minRows: 7},
-  {id: 'sydney-harbor', maxRows: 14, minRows: 7},
-  {id: 'pier-lights', maxRows: 14, minRows: 7},
-  {id: 'manhattan-harbor', maxRows: 14, minRows: 7},
-  {id: 'hong-kong-harbor', maxRows: 14, minRows: 7},
+  {id: 'golden-gate-live', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'sydney-harbor', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'pier-lights', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'manhattan-harbor', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'hong-kong-harbor', maxRows: 14, minRows: 7, wallClock: true},
   {id: 'manhattan', maxRows: 14, minRows: 7},
   {id: 'skyline', maxRows: 14, minRows: 7},
   {id: 'skyline-dawn', maxRows: 14, minRows: 7},
   {id: 'city-windows', maxRows: 14, minRows: 7},
   {id: 'skyline-rain', maxRows: 14, minRows: 7},
   {id: 'tokyo-rain', maxRows: 14, minRows: 7},
-  {id: 'seattle-drizzle', maxRows: 14, minRows: 7},
-  {id: 'chicago-snow', maxRows: 14, minRows: 7},
-  {id: 'cairo-dusk', maxRows: 14, minRows: 7},
-  {id: 'istanbul-dusk', maxRows: 14, minRows: 7},
+  {id: 'seattle-drizzle', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'chicago-snow', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'cairo', maxRows: 14, minRows: 7, wallClock: true},
+  {id: 'istanbul-dusk', maxRows: 14, minRows: 7, wallClock: true},
   {id: 'kyoto-lanterns', maxRows: 14, minRows: 7},
 
   // Fire, festivals, and holidays
@@ -223,9 +223,13 @@ export const defaultReceiverStyle = 'ultracode' as const satisfies ReceiverStyle
 export const receiverStyleMetadata = Object.fromEntries(
   receiverStyleRegistry.map(style => [style.id, style])
 ) as Readonly<Record<ReceiverStyleId, (typeof receiverStyleRegistry)[number]>>;
+/** Scenes lit by the real time of day at the place they show. */
+export const wallClockReceiverStyles: ReadonlySet<string> = new Set(
+  receiverStyleRegistry.filter(style => 'wallClock' in style && style.wallClock).map(style => style.id)
+);
 
 const retiredReceiverStyleNames = [
-  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'lighthouse',
+  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon',
   'duplex-wave', 'color-drift', 'undertow', 'cube-tide', 'parallax-slabs', 'voxel-swell',
   'dot-current', 'flip-matrix', 'raster-harp',
   'spin-lattice', 'packet-storm', 'spark-chamber',
@@ -313,6 +317,8 @@ export function migrateReceiverStyle(value: unknown): unknown {
   if (value === 'sumi-mountains' || value === 'moonlit-tide') {
     return 'sumi-ocean';
   }
+  if (value === 'storm-lighthouse') return 'lighthouse';
+  if (value === 'cairo-dusk') return 'cairo';
 
   return typeof value === 'string' && retiredReceiverStyles.has(value) ? defaultReceiverStyle : value;
 }

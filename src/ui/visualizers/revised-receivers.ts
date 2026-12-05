@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, tri, type Builder} from './cell-canvas.js';
+import {TAU, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, tri, type Builder} from './cell-canvas.js';
 
 // Star figures in a unit box: [x, y] points, then the pairs to join.
 const FIGURES: {name: string; stars: [number, number][]; links: [number, number][]}[] = [
@@ -76,7 +76,6 @@ export const tesseract: Builder = (pulse, width, height, theme) => {
     b.line(corners[from]!.x, corners[from]!.y, corners[to]!.x, corners[to]!.y, mix(panelBackground, g.paint.fan(w * 0.9), 0.5 + 0.5 * (w * 0.5 + 0.5)));
   }
   b.flush();
-  for (const corner of corners) if (corner.w > 0) g.set(Math.floor(corner.x / 2), Math.floor(corner.y / 4), '●', mix(g.paint.fan(corner.w * 0.9), '#ffffff', 0.4 + 0.3 * kick(t)), undefined, true);
   return g.finish();
 };
 
@@ -129,63 +128,6 @@ export const rippleTank: Builder = (pulse, width, height, theme) => {
     p.px(x, y, shades[Math.round(clamp(0.34 + slope * 1.15) * 39)]!);
   }
   for (const drop of drops) if (drop.age < 0.16) p.px(Math.floor(drop.x), Math.floor(drop.y), g.paint.accent);
-  p.flush();
-  return g.finish();
-};
-
-// Curtains of light over a dark ridge and a still lake: sharp along their lower hem, fading upward, and folded by the wind.
-export const aurora: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const mono = theme === 'mono';
-  const green = mono ? '#d0d0d0' : '#3dff9a', crown = mono ? '#909090' : mix(g.paint.accent, '#c04bff', 0.5), hem = mono ? '#ffffff' : '#d8ffe9';
-  const shore = Math.round(p.ph * 0.74);
-  const ridgeAt = (x: number): number => shore - Math.round(p.ph * (0.06 + 0.09 * noise(x * 0.045, 3) + 0.05 * noise(x * 0.16, 7)));
-  const sky = (y: number): string => mix('#03050d', '#0a1626', y / shore);
-  const light = new Float32Array(p.pw * 3);
-  const column = (x: number, y: number): [number, number, number] => {
-    // Three curtains at different heights; each column of each is a ray with its own brightness.
-    let r = 0, gg = 0, b = 0;
-    for (let sheet = 0; sheet < 3; sheet++) {
-      const fold = noise(x * 0.035 + sheet * 9, t * 0.11 + sheet) + 0.35 * Math.sin(x * 0.09 + t * 0.5 + sheet * 2);
-      const hemY = p.ph * (0.3 + sheet * 0.12) + (fold - 0.6) * p.ph * 0.34;
-      const above = hemY - y;
-      if (above < -1.5) continue;
-      const ray = 0.35 + 0.65 * noise(x * 0.55 + sheet * 31, t * 0.9 + sheet * 5) ** 1.5;
-      const strength = (above < 0 ? 1 + above / 1.5 : Math.exp(-above / (p.ph * (0.2 + 0.14 * ray)))) * ray * (0.5 + 0.5 * noise(x * 0.02 + sheet, t * 0.2 + 40)) * (0.9 - sheet * 0.2);
-      const high = clamp(above / (p.ph * 0.3)), low = clamp(1 - above / 1.6);
-      const tone = [green, crown, hem].map(hex => [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16)));
-      for (let ch = 0; ch < 3; ch++) {
-        const value = (tone[0]![ch]! * (1 - high) + tone[1]![ch]! * high) * (1 - low * 0.6) + tone[2]![ch]! * low * 0.6;
-        if (ch === 0) r += value * strength; else if (ch === 1) gg += value * strength; else b += value * strength;
-      }
-    }
-    return [r, gg, b];
-  };
-  const tones = new Map<number, string>();
-  const paint = (x: number, y: number, base: string, r: number, gr: number, b: number): void => {
-    const key = (Math.min(31, Math.round(r / 8)) << 10) | (Math.min(31, Math.round(gr / 8)) << 5) | Math.min(31, Math.round(b / 8));
-    if (key === 0) { p.px(x, y, base); return; }
-    let tone = tones.get(key);
-    if (!tone) tones.set(key, tone = '#' + [key >> 10, (key >> 5) & 31, key & 31].map(v => Math.min(255, v * 8).toString(16).padStart(2, '0')).join(''));
-    p.px(x, y, mix(base, tone, clamp(Math.max(r, gr, b) / 150)));
-  };
-  for (let x = 0; x < p.pw; x++) {
-    const ridge = ridgeAt(x);
-    light.fill(0, x * 3, x * 3 + 3);
-    for (let y = 0; y < p.ph; y++) {
-      if (y >= ridge && y < shore) { p.px(x, y, '#04070c'); continue; }
-      // The lake repeats the sky upside down, squeezed, and broken by ripples.
-      const mirrored = y >= shore;
-      const sy = mirrored ? shore - (y - shore) * 2.2 - 2 : y, sx = mirrored ? x + Math.sin(y * 1.7 + t * 2) * 1.5 : x;
-      if (mirrored && sy >= ridgeAt(Math.round(sx))) { p.px(x, y, '#050911'); continue; }
-      const [r, gr, b] = column(sx, sy);
-      const dim = mirrored ? 0.5 : 1;
-      const star = !mirrored && hash(x, y * 3.3) > 0.985 ? mix(sky(y), '#ffffff', 0.5 * tri(t * 0.3 + hash(y, x))) : undefined;
-      paint(x, y, star ?? (mirrored ? '#060c18' : sky(y)), r * dim, gr * dim, b * dim);
-    }
-  }
   p.flush();
   return g.finish();
 };

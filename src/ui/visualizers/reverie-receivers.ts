@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, noise, pixels, replay, seconds, smooth, tri, type Builder, type Run} from './cell-canvas.js';
+import {braille, clamp, fract, grid, hash, mix, mulberry, pixels, replay, seconds, smooth, tri, type Builder, type Run} from './cell-canvas.js';
 
 const fold = (distance: number, range: number): number => range > 0 ? range - Math.abs(((distance % (2 * range)) + 2 * range) % (2 * range) - range) : 0;
 
@@ -118,71 +118,6 @@ const heartbeat: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Breathe with it: a ring that opens for four counts, holds, and closes for six, with the count written underneath.
-const breathe: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const local = t % 12;
-  const [word, open] = local < 4 ? ['breathe in', smooth(local / 4)] as const : local < 6 ? ['hold', 1] as const : ['breathe out', 1 - smooth((local - 6) / 6)] as const;
-  const cx = p.pw / 2, cy = (p.ph - (g.h >= 6 ? 4 : 0)) / 2, most = Math.max(2, Math.min(cy - 1, p.pw * 0.3));
-  for (let ring = 0; ring < 5; ring++) {
-    const r = most * (0.28 + 0.72 * open) * (1 - ring * 0.17), tone = mix(panelBackground, g.paint.fan(ring * 0.3 - 0.6), 0.9 - ring * 0.15);
-    for (let i = 0; i < r * 9; i++) {
-      const a = i / (r * 9) * TAU;
-      p.px(Math.round(cx + Math.cos(a) * r * 1.35), Math.round(cy + Math.sin(a) * r), tone);
-    }
-  }
-  p.flush();
-  if (g.h >= 6) {
-    g.write(Math.floor((g.w - word.length) / 2), g.h - 2, word, g.paint.ink(0.75));
-    const count = local < 4 ? 4 : local < 6 ? 2 : 6, done = Math.floor(local < 4 ? local : local < 6 ? local - 4 : local - 6);
-    for (let dot = 0; dot < count; dot++) g.set(Math.floor(g.w / 2) - count + dot * 2 + 1, g.h - 1, dot <= done ? '●' : '○', dot <= done ? g.paint.accent : g.paint.ink(0.3));
-  }
-  return g.finish();
-};
-
-// Driving at night: the road coming out of the dark, lane dashes ticking under the car, lamps going by, and the dials glowing.
-const nightDrive: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const horizon = Math.round(p.ph * 0.36), dash = p.ph >= 20 ? Math.round(p.ph * 0.78) : p.ph;
-  const bend = Math.sin(t * 0.21) * p.pw * 0.22, vx = p.pw / 2 + bend;
-  for (let y = 0; y < horizon; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, hash(x, y * 7.7) > 0.992 ? '#8f98b8' : mix('#04050d', '#141a34', y / horizon));
-  for (let x = 0; x < p.pw; x++) { const hill = horizon - Math.round(2 + 2.5 * noise(x * 0.05 + t * 0.05, 3)); for (let y = hill; y < horizon; y++) p.px(x, y, '#070a14'); }
-  for (let y = horizon; y < dash; y++) {
-    const depth = (y - horizon + 1) / (dash - horizon), half = depth * p.pw * 0.46, centre = vx - bend * depth * 1.1;
-    const z = 1 / depth + t * 5;
-    for (let x = 0; x < p.pw; x++) {
-      const across = (x - centre) / half;
-      // Headlights reach a short way; beyond them the road is only its paint.
-      const beam = clamp(1.25 - 1 / (depth * 5 + 0.2) * 0.35) * (1 - Math.abs(across) * 0.3);
-      const paint = Math.abs(across) < 0.035 && fract(z * 0.5) < 0.5 || Math.abs(Math.abs(across) - 0.94) < 0.035;
-      p.px(x, y, Math.abs(across) > 1 ? mix('#05070c', '#0e1a12', beam * 0.5) : paint ? mix('#3a3a30', '#ffe9a0', beam) : mix('#08090d', '#2a2c34', beam * 0.7));
-    }
-  }
-  for (let lamp = 0; lamp < 6; lamp++) {
-    const depth = fract(lamp / 6 + t * 0.35) ** 2.2, y = horizon + depth * (dash - horizon);
-    for (const side of [-1, 1]) {
-      const x = Math.round(vx - bend * depth * 1.1 + side * depth * p.pw * 0.52), tall = Math.round(depth * p.ph * 0.5);
-      for (let up = 0; up < tall; up++) p.px(x, Math.round(y) - up, '#20242e');
-      p.px(x - side, Math.round(y) - tall, mix('#ffd98a', '#ffffff', depth)); if (depth > 0.4) p.px(x - side * 2, Math.round(y) - tall, '#ffd98a');
-    }
-  }
-  if (dash < p.ph) {
-    for (let y = dash; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, y === dash ? '#1a1d26' : '#0a0b10');
-    for (const [at, level] of [[0.3, 0.55 + 0.1 * Math.sin(t * 0.7)], [0.7, 0.35 + 0.25 * kick(t)]] as const) {
-      const cx = p.pw * at, cy = p.ph + 1, r = (p.ph - dash) * 1.05;
-      for (let i = 0; i <= 40; i++) { const a = Math.PI * (1.15 + 0.7 * i / 40); p.px(Math.round(cx + Math.cos(a) * r * 1.6), Math.round(cy + Math.sin(a) * r), i > 32 ? '#ff4a3a' : g.paint.accent); }
-      const a = Math.PI * (1.15 + 0.7 * level);
-      for (let s = 0.2; s < 0.9; s += 0.08) p.px(Math.round(cx + Math.cos(a) * r * 1.6 * s), Math.round(cy + Math.sin(a) * r * s), '#ff6a4a');
-    }
-  }
-  p.flush();
-  return g.finish();
-};
-
 // An hourglass: the top empties grain by grain through the neck, the heap below grows, and then it is turned over.
 const hourglass: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -243,8 +178,6 @@ export const reverieReceiverBuilders = {
   'falling-blocks': fallingBlocks,
   'paddle-ball': paddleBall,
   heartbeat,
-  breathe,
-  'night-drive': nightDrive,
   hourglass,
   'progress-bars': progressBars,
 };

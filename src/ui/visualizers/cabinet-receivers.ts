@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {TAU, braille, clamp, fract, grid, hash, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 
 const WAVES: [number, number][][] = [
   [1, 3, 5, 7, 9].map(n => [n, 4 / (Math.PI * n)]),
@@ -224,32 +224,6 @@ const fairIsle: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Two mirrors and a ring of lights between them: the same frame again and again, smaller and dimmer, all the way in.
-const infinityMirror: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const depth = 11;
-  for (let layer = depth - 1; layer >= 0; layer--) {
-    const shrink = 0.79 ** layer;
-    const hx = Math.max(0.5, (g.w / 2 - 1) * shrink), hy = Math.max(0.25, (g.h / 2 - 0.5) * shrink);
-    // Lean the far frames a little, as if the viewer were swaying in front of the glass.
-    const cx = (g.w - 1) / 2 + Math.sin(t * 0.42) * layer * 0.9, cy = (g.h - 1) / 2 + Math.cos(t * 0.31) * layer * 0.22;
-    const around = 4 * hx + 8 * hy;
-    const lamps = Math.max(8, Math.round(around / (2.2 + layer * 0.25)));
-    const flash = 0.5 + 0.5 * kick(t - layer * 0.055);
-    for (let lamp = 0; lamp < lamps; lamp++) {
-      let along = lamp / lamps * around, x: number, y: number;
-      if (along < 2 * hx) { x = cx - hx + along; y = cy - hy; }
-      else if ((along -= 2 * hx) < 4 * hy) { x = cx + hx; y = cy - hy + along / 2; }
-      else if ((along -= 4 * hy) < 2 * hx) { x = cx + hx - along; y = cy + hy; }
-      else { x = cx - hx; y = cy + hy - (along - 2 * hx) / 2; }
-      const chase = (lamp + Math.floor(t * 9) + layer) % 5 === 0 ? 0.35 : 1;
-      const tone = g.paint.fan(tri(lamp / lamps + t * 0.07 + layer * 0.06) * 2 - 1);
-      g.set(Math.round(x), Math.round(y), layer < 2 ? '●' : layer < 5 ? '•' : '·', mix(panelBackground, tone, clamp((1 - layer / depth * 0.82) * flash * chase)), undefined, layer < 3);
-    }
-  }
-  return g.finish();
-};
 
 export const cabinetReceiverBuilders = {
   epicycles,
@@ -258,5 +232,4 @@ export const cabinetReceiverBuilders = {
   knotwork,
   tartan,
   'fair-isle': fairIsle,
-  'infinity-mirror': infinityMirror,
 };

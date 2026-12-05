@@ -1,6 +1,6 @@
 import type {ThemeName} from '../../types.js';
 import {themeAccent} from '../theme.js';
-import {TAU, band, clamp, fract, kick, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {band, clamp, kick, seconds, tri, type Builder} from './cell-canvas.js';
 
 type Cell = {text: string; color: string; backgroundColor?: string};
 type Line = {text: string; color: string; segments: Cell[]};
@@ -158,82 +158,7 @@ const blazingColors: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// Classic 1999 Winamp "Geiss" feedback swirl: warped audio waveform echoes spiraling outward from a pulsing core.
-const geissVortex: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  // Radial motion-blur vortex haze underneath.
-  s.shade((u, v, ink) => {
-    const r = Math.hypot(u, v) + 1e-3, a = Math.atan2(v, u);
-    const streaks = (0.5 + 0.5 * Math.sin(a * 12 + Math.log(r) * 4.5 - t * 3.2)) ** 3;
-    const core = 0.1 / (r * r * 12 + 0.06) * (0.7 + 0.6 * kick(t));
-    ink.tint = tri(Math.log(r) * 0.25 - t * 0.12 + a / TAU);
-    return streaks * 0.36 * clamp(1.2 - r * 0.65) + core;
-  });
-  // Nine zooming, twisting feedback echoes of a closed polar audio ring.
-  const segs = 48;
-  for (let k = 8; k >= 0; k--) {
-    const tk = t - k * 0.055;
-    const scale = 0.26 * 1.22 ** k;
-    const twist = k * 0.18 * Math.sin(t * 0.35) + tk * 0.3;
-    const tint = tri(k / 9 + t * 0.06);
-    const lum = (k === 0 ? 1.35 : 0.62 * 0.8 ** k) * s.gain;
-    let pu = 0, pv = 0;
-    for (let i = 0; i <= segs; i++) {
-      const a = i / segs * TAU;
-      const rad = scale * (0.72 + 0.42 * band((i % 16) * 1.3, tk) + 0.22 * Math.sin(a * 4 + tk * 4));
-      const u = Math.cos(a + twist) * rad, v = Math.sin(a + twist) * rad;
-      if (i > 0) s.line(pu, pv, u, v, tint, lum);
-      pu = u; pv = v;
-    }
-  }
-  return s.finish();
-};
-
-// Classic Winamp AVS parametric superscope morphing between 4 mathematical presets with glowing phosphor trails.
-const avsSuperscope: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const presetAt = (idx: number, f: number, tk: number): [number, number] => {
-    const a = f * TAU, mod = 0.25 * wave(f * 2 - 1, tk);
-    switch (idx % 4) {
-      case 0: { // 5-petal harmonic rose
-        const r = (0.55 + 0.35 * Math.cos(a * 5 + tk * 1.5) + mod * 0.6) * (0.85 + 0.2 * kick(tk));
-        return [Math.cos(a + tk * 0.4) * r, Math.sin(a + tk * 0.4) * r];
-      }
-      case 1: { // Spiraling star
-        const r = (0.3 + 0.62 * f) * (0.78 + 0.26 * Math.sin(a * 7 - tk * 4) + mod * 0.4);
-        return [Math.cos(a * 3 + tk * 0.9) * r, Math.sin(a * 3 + tk * 0.9) * r];
-      }
-      case 2: { // Butterfly wave
-        const r = (Math.exp(Math.cos(a)) - 2 * Math.cos(4 * a)) * 0.24 + mod * 0.35;
-        return [Math.sin(a + tk * 0.5) * r, Math.cos(a + tk * 0.5) * r];
-      }
-      default: { // Twisted Lissajous knot
-        return [Math.sin(a * 3 + tk * 1.2) * (0.78 + mod * 0.4), Math.sin(a * 4 - tk * 0.9) * (0.78 - mod * 0.4)];
-      }
-    }
-  };
-  const stage = t / 5, from = Math.floor(stage), blend = smooth((fract(stage) - 0.6) / 0.4);
-  const pts = 110;
-  for (let k = 4; k >= 0; k--) {
-    const tk = t - k * 0.045;
-    const lum = (k === 0 ? 1.25 : 0.48 * 0.68 ** k) * s.gain;
-    let pu = 0, pv = 0;
-    for (let i = 0; i <= pts; i++) {
-      const f = i / pts;
-      const [u0, v0] = presetAt(from, f, tk), [u1, v1] = presetAt(from + 1, f, tk);
-      const u = u0 + (u1 - u0) * blend, v = v0 + (v1 - v0) * blend;
-      if (i > 0) s.line(pu, pv, u, v, tri(f * 2 + tk * 0.08 + k * 0.07), lum);
-      pu = u; pv = v;
-    }
-  }
-  return s.finish();
-};
-
 export const playervizReceiverBuilders = {
   'bars-and-waves': barsAndWaves,
   'blazing-colors': blazingColors,
-  'geiss-vortex': geissVortex,
-  'avs-superscope': avsSuperscope,
 };

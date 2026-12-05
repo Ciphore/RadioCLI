@@ -1,61 +1,8 @@
-import {TAU, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
-import {GOLD, GREEN, INK, NIGHT, PINE, RED, SNOW, disc, flame, season, snowfall, wash, write} from './festive-receivers.js';
+import {TAU, clamp, fract, grid, hash, mix, noise, pixels, seconds, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {GOLD, GREEN, NIGHT, PINE, RED, SNOW, disc, flame, season, snowfall, wash} from './festive-receivers.js';
 
-const sprite = (p: Pixels, rows: readonly string[], left: number, top: number, palette: Record<string, string>, scale = 1, flip = false): void => {
-  rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const key = row[flip ? row.length - 1 - x : x]!;
-      if (key === ' ') continue;
-      for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) p.px(Math.round(left) + x * scale + dx, Math.round(top) + y * scale + dy, palette[key]!);
-    }
-  });
-};
 const box = (p: Pixels, x: number, y: number, w: number, h: number, color: (dx: number, dy: number) => string | undefined): void => {
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) { const tone = color(dx, dy); if (tone) p.px(Math.round(x) + dx, Math.round(y) + dy, tone); }
-};
-
-const SANTA = [
-  '     rrrrrr    w',
-  '    rrrrrrrrr ww',
-  '   rrrrrrrrrrrw ',
-  '   wwwwwwwwwww  ',
-  '  wwwwwwwwwwwww ',
-  '   ffffffffff   ',
-  '   fefffffeff   ',
-  '  pfffffnffffp  ',
-  '   wwfwwwwfww   ',
-  '   wwwwmmwwww   ',
-  '   wwwwwwwwww   ',
-  '    wwwwwwww    ',
-  '     wwwwww     ',
-  '       ww       '
-] as const;
-
-// The man himself: a twinkle, a wink now and then, and the laugh written out beside him.
-const santaClaus: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  wash(p, y => mix(c('#3a0d14'), c('#160609'), y / p.ph));
-  snowfall(p, t * 0.6, Math.round(p.pw * p.ph / 60), c('#bb8888'));
-  const scale = Math.max(1, Math.floor(p.ph / 15));
-  const face = {r: c(RED), w: c(SNOW), f: c('#f2c6a0'), e: c(INK), n: c('#e8897a'), p: c('#f09a8c'), m: c('#a8323e')};
-  const bob = Math.round(Math.sin(t * Math.PI * 2) * 0.6 * scale);
-  const left = Math.round(p.pw * (p.pw > 70 ? 0.28 : 0.5) - 8 * scale), top = Math.round((p.ph - 14 * scale) / 2) + bob;
-  sprite(p, SANTA, left, top, face, scale);
-  if (fract(t / 4.5) < 0.07) box(p, left + 9 * scale, top + 6 * scale, scale, scale, () => c('#f2c6a0'));
-  if (kick(t) > 0.5) box(p, left + 7 * scale, top + 9 * scale + scale, 2 * scale, Math.max(1, scale / 2), () => c('#5c1820'));
-  // HO HO HO: one word per beat, each landing a little bigger than it stays.
-  if (p.pw > 70) for (let word = 0; word < 3; word++) {
-    const since = (t * 2 - word + 300) % 4;
-    if (since > 3.2) continue;
-    const size = Math.max(1, Math.floor(p.ph / 18)) + (since < 0.25 ? 1 : 0);
-    write(p, 'HO', Math.round(p.pw * 0.55 + word * p.pw * 0.14), Math.round(p.ph * (0.2 + 0.2 * word) - (since < 0.25 ? 2 : 0)), size, () => mix(c(GOLD), '#ffffff', since < 0.25 ? 0.6 : 0));
-  }
-  snowfall(p, t, Math.round(p.pw * p.ph / 90), c(SNOW));
-  p.flush();
-  return g.finish();
 };
 
 // Peppermint: red and white wound round each other, turning like a barber's pole.
@@ -233,7 +180,6 @@ const fireworksSkyline: Builder = (pulse, width, height, theme) => {
 };
 
 export const yuletideReceiverBuilders = {
-  'santa-claus': santaClaus,
   'candy-cane': candyCane,
   wreath,
   'christmas-lights': christmasLights,

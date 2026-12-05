@@ -1,7 +1,7 @@
 import {TAU, clamp, fract, grid, hash, kick, mix, noise, pixels, sceneColors, seconds, smooth, stroke, textPixel, tri, type Builder, type Pixels} from './cell-canvas.js';
 
 // These scenes keep the colours the season is known by; only their lights follow the theme. Mono gets the same scenes in greys.
-export const RED = '#d8283c', GREEN = '#1f8f4d', PINE = '#12613a', GOLD = '#f6c453', SNOW = '#f2f6fb', NIGHT = '#0b1630', INK = '#05070c';
+export const RED = '#d8283c', GREEN = '#1f8f4d', PINE = '#12613a', GOLD = '#f6c453', SNOW = '#f2f6fb', NIGHT = '#0b1630';
 const EMBER = '#ff8a2a', WOOD = '#7a4a2a';
 export const season = sceneColors;
 const DIGITS = [[14, 17, 17, 17, 14], [4, 12, 4, 4, 14], [30, 1, 14, 16, 31], [30, 1, 14, 1, 30], [18, 18, 31, 2, 2], [31, 16, 30, 1, 30], [14, 16, 30, 17, 14], [31, 1, 2, 4, 4], [14, 17, 14, 17, 14], [14, 17, 15, 1, 14]];
@@ -13,7 +13,7 @@ export const lettering = (text: string, x: number, y: number): boolean => {
   return glyph >= '0' && glyph <= '9' ? ((DIGITS[Number(glyph)]![y]! >> (4 - x % 6)) & 1) === 1 : textPixel(text, x, y);
 };
 /** Set lettering in pixels; the painter chooses a colour per pixel, or nothing to leave it clear. */
-export const write = (p: Pixels, text: string, left: number, top: number, scale: number, paint: (letter: number, x: number, y: number) => string | undefined): void => {
+const write = (p: Pixels, text: string, left: number, top: number, scale: number, paint: (letter: number, x: number, y: number) => string | undefined): void => {
   for (let y = 0; y < 5 * scale; y++) for (let x = 0; x < (text.length * 6 - 1) * scale; x++) {
     if (!lettering(text, Math.floor(x / scale), Math.floor(y / scale))) continue;
     const color = paint(Math.floor(x / scale / 6), x, y);
@@ -26,7 +26,7 @@ export const snowfall = (p: Pixels, t: number, flakes: number, color: string): v
     p.px(Math.floor(((drift % p.pw) + p.pw) % p.pw), Math.floor(fract(hash(flake, 2) + t * (0.035 + 0.05 * hash(flake, 3))) * p.ph), color);
   }
 };
-export const starlight = (p: Pixels, t: number, horizon: number, color: string, ground: string): void => {
+const starlight = (p: Pixels, t: number, horizon: number, color: string, ground: string): void => {
   for (let star = 0; star < p.pw * horizon / 70; star++) {
     p.px(Math.floor(hash(star, 41) * p.pw), Math.floor(hash(star, 42) * horizon), mix(ground, color, 0.25 + 0.75 * tri(t * (0.15 + 0.2 * hash(star, 43)) + hash(star, 44))));
   }
