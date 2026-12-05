@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {clamp, fract, grid, mix, pixels, seconds, smooth, type Builder} from './cell-canvas.js';
 import {lettering} from './festive-receivers.js';
 
 const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
@@ -79,40 +79,8 @@ const odometer: Builder = (pulse, width, height, theme, data) => {
   return g.finish();
 };
 
-// The mast itself: a lattice with a red lamp on top, and the signal leaving it in rings that thin out as they go.
-const radioTower: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (hash(x * 1.3, y + 31) > 0.96) g.set(x, y, '·', g.paint.ink(0.14 + 0.3 * tri(t * 0.2 + hash(x, y))));
-  const cx = b.dw / 2 - 0.5, base = b.dh - 2, top = b.dh * 0.14, steel = g.paint.ink(0.7);
-  const halfAt = (y: number): number => 1 + (y - top) / (base - top) * b.dh * 0.2;
-  for (const side of [-1, 1]) b.line(cx + side * halfAt(top), top, cx + side * halfAt(base), base, steel);
-  const bays = Math.max(3, Math.round((base - top) / 7));
-  for (let bay = 0; bay < bays; bay++) {
-    const y0 = top + (base - top) * bay / bays, y1 = top + (base - top) * (bay + 1) / bays;
-    b.line(cx - halfAt(y1), y1, cx + halfAt(y1), y1, steel);
-    b.line(cx - halfAt(y0), y0, cx + halfAt(y1), y1, g.paint.ink(0.45)); b.line(cx + halfAt(y0), y0, cx - halfAt(y1), y1, g.paint.ink(0.45));
-  }
-  b.line(cx, top, cx, top - b.dh * 0.1, steel);
-  for (let x = 0; x < b.dw; x++) b.dot(x, b.dh - 1, g.paint.ink(0.3));
-  // Rings leave the antenna twice a second; only the sideways arcs are drawn, the way a broadcast is always drawn.
-  for (let ring = 0; ring < 7; ring++) {
-    const age = fract(t * 0.5 + ring / 7) , r = age * b.dw * 0.5, tone = mix(panelBackground, g.paint.fan(ring % 2 ? 0.7 : -0.5), (1 - age) ** 1.3 * (0.6 + 0.4 * kick(t)));
-    for (const side of [-1, 1]) for (let i = -10; i <= 10; i++) { const a = i / 10 * 0.62; b.dot(cx + side * Math.cos(a) * r, top - b.dh * 0.06 + Math.sin(a) * r * 0.9, tone); }
-  }
-  b.flush();
-  g.set(Math.floor(cx / 2), Math.max(0, Math.floor((top - b.dh * 0.1) / 4)), '●', fract(t * 0.7) < 0.5 ? '#ff3a3a' : mix(panelBackground, '#ff3a3a', 0.25), undefined, true);
-  if (g.h >= 6) for (let hut = 0; hut < g.w / 14; hut++) {
-    const x = Math.round((hut + hash(hut, 3)) * 14);
-    if (Math.abs(x - g.w / 2) > 8) g.write(x, g.h - 1, '▟█▙', g.paint.ink(0.3)), g.set(x + 1, g.h - 1, '▪', mix(panelBackground, '#ffd98a', 0.5 + 0.5 * hash(hut, Math.floor(t / 3))), g.paint.ink(0.3));
-  }
-  return g.finish();
-};
-
 export const arcadeReceiverBuilders = {
   turntable,
   'boot-sequence': bootSequence,
   odometer,
-  'radio-tower': radioTower
 };

@@ -66,47 +66,6 @@ const gtaViSunset: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Ocean Drive after dark: neon stacked up the hotel fronts, palms against it, a car rolling by, and the stars filling in when the lights go red and blue.
-const gtaViNeon: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const street = Math.round(p.ph * 0.72), heat = Math.floor(t / 12) % 2 === 1, flash = heat ? (Math.floor(t * 5) % 2 ? '#ff2a4a' : '#2a6aff') : '';
-  const sky = (y: number): string => c(mix(mix('#0a0424', '#3a1466', y / street), flash || '#000000', heat ? 0.1 : 0));
-  for (let y = 0; y < street; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, hash(x, y * 3.1) > 0.99 ? c('#c8b8ff') : sky(y));
-  const tubes = ['#ff3fa4', '#35e8ff', '#ffd23a', '#a45cff', '#3dff9a'];
-  for (let x = 0, n = 0; x < p.pw; n++) {
-    const wide = 9 + Math.floor(hash(n, 1) * 8), top = street - Math.round(p.ph * (0.3 + 0.3 * hash(n, 2))), tone = c(tubes[n % tubes.length]!);
-    // Each front is outlined in one colour of tube, with a vertical sign that stutters now and then.
-    const buzz = hash(n, Math.floor(t * 7)) > 0.93 ? 0.3 : 1;
-    for (let dx = 0; dx < wide && x + dx < p.pw; dx++) for (let y = top; y < street; y++) {
-      const edge = y === top || dx === 0 || dx === wide - 1, band2 = (street - y) % 4 === 0 && dx > 1 && dx < wide - 2, sign = dx === Math.floor(wide / 2) && y > top + 1 && y < top + 8;
-      p.px(x + dx, y, edge ? mix(c('#12082a'), tone, buzz) : sign ? mix(c('#12082a'), c(tubes[(n + 2) % tubes.length]!), (y + Math.floor(t * 6)) % 3 ? 1 : 0.35) : band2 ? mix(c('#12082a'), tone, 0.45) : (dx % 3 === 1 && (street - y) % 4 === 2 && hash(n * 9 + dx, y) > 0.5) ? c('#ffe9a0') : c('#12082a'));
-    }
-    x += wide + 1;
-  }
-  // Street palms stay below the rooflines and take a little of the neon, so they read as trees rather than a dark band.
-  for (let n = 0; n < p.pw / 26; n++) palm(p, Math.round((n + 0.5) * 26), street, Math.round(p.ph * 0.24), n % 2 ? 2 : -2, t, c('#2a1250'));
-  for (let y = street; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    // Wet asphalt: the fronts repeat below, smeared sideways.
-    const source = p.at(x + Math.round(Math.sin(y * 2.2 + t * 2 + x * 0.3) * 1.3), street - 1 - (y - street) * 2);
-    p.px(x, y, mix(c(mix('#0a0618', flash || '#0a0618', heat ? 0.25 : 0)), source ?? c('#0a0618'), 0.5 * (1 - (y - street) / (p.ph - street) * 0.5)));
-  }
-  const lap = p.pw + 30, carX = Math.round((t * (heat ? 34 : 16)) % lap) - 15, cy = street + 1;
-  const body = c('#ff3fa4');
-  for (let dx = 0; dx < 12; dx++) { p.px(carX + dx, cy, body); if (dx > 2 && dx < 9) p.px(carX + dx, cy - 1, dx > 3 && dx < 8 ? c('#1a1030') : body); }
-  for (const wheel of [2, 9]) p.px(carX + wheel, cy + 1, c('#000000'));
-  p.px(carX + 12, cy, c('#fff3c0')); p.px(carX + 13, cy, c('#fff3c0')); p.px(carX - 1, cy, c('#ff2020'));
-  if (heat) { const cop = carX - 26; for (let dx = 0; dx < 11; dx++) { p.px(cop + dx, cy, c(dx > 3 && dx < 7 ? '#f2f2f2' : '#14141c')); } p.px(cop + 4, cy - 1, c('#ff2a4a')); p.px(cop + 6, cy - 1, c('#2a6aff')); if (Math.floor(t * 5) % 2) { p.px(cop + 3, cy - 2, c('#ff2a4a')); p.px(cop + 7, cy - 2, c('#2a6aff')); } }
-  p.flush();
-  const stars = heat ? Math.min(5, 1 + Math.floor((t % 12) / 2)) : 0;
-  if (g.w > 16) g.write(g.w - 11, 0, '★ '.repeat(stars) + '☆ '.repeat(5 - stars), heat ? '#ffffff' : c('#5a4a7a'));
-  if (g.w > 40) g.write(1, 0, 'VICE CITY', c('#ff3fa4'));
-  return g.finish();
-};
-
 export const gtaReceiverBuilders = {
   'gta-vi-sunset': gtaViSunset,
-  'gta-vi-neon': gtaViNeon,
 };

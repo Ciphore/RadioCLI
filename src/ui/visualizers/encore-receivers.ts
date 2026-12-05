@@ -1,6 +1,6 @@
 import type {ThemeName} from '../../types.js';
 import {panelBackground} from '../theme.js';
-import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, tri, type Builder, type Grid} from './cell-canvas.js';
+import {TAU, band, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, type Builder, type Grid} from './cell-canvas.js';
 
 // Second takes on the original receivers: the same ideas, redrawn at full strength. The originals are untouched.
 type Ink = (hue: number, level: number) => string;
@@ -51,7 +51,6 @@ const RAIN = '0123456789ABCDEFZXKTHN+*=<>:';
 const matrix = make((g, t) => { const ink = palette(g); for (let x = 0; x < g.w; x++) { const speed = 5 + 9 * hash(x, 1), lap = g.h + 16, head = (t * speed + hash(x, 2) * lap) % lap; for (let y = 0; y < g.h; y++) { const behind = head - y; if (behind < 0 || behind > 14) continue; g.set(x, y, RAIN[Math.floor(hash(x * 31 + y, Math.floor(t * 6 + hash(x, y) * 6)) * RAIN.length)]!, behind < 1 ? '#ffffff' : ink(-0.2, 0.95 - behind / 15), undefined, behind < 2); } } return g.finish(); });
 const copperBars = shade((_, v, t) => { let best: Shade = [-0.7, 0.05], depth = -9; for (let i = 0; i < 8; i++) { const mid = 0.4 * Math.sin(t * 1.1 + i * 0.55), z = Math.cos(t * 1.1 + i * 0.55), off = (v - mid) / 0.055; if (Math.abs(off) < 1 && z > depth) { depth = z; best = [i / 3.5 - 1, 0.35 + 0.65 * Math.cos(off * Math.PI / 2) ** 0.8]; } } return best; });
 const mesh = draw((b, ink, t) => { const rows = 14, cols = 30, at = (i: number, j: number): [number, number, number] => { const z = 1 + j / rows * 3.2, hgt = Math.sin(i * 0.5 + t * 1.2) * Math.cos(j * 0.6 - t * 0.9) * (0.5 + 0.5 * kick(t)), x = (i / (cols - 1) - 0.5) * 5 / z; return [b.dw / 2 + x * b.dw * 0.42, b.dh * 0.26 + (0.9 - hgt * 0.32) / z * b.dh * 0.72, z]; }; for (let j = rows - 1; j >= 0; j--) for (let i = 0; i < cols; i++) { const [x, y, z] = at(i, j), tone = ink(i / cols * 2 - 1, 1.15 - z * 0.26); if (i + 1 < cols) { const [x1, y1] = at(i + 1, j); b.line(x, y, x1, y1, tone); } if (j + 1 < rows) { const [x1, y1] = at(i, j + 1); b.line(x, y, x1, y1, tone); } } });
-const kaleidoscope = shade((u, v, t) => { const [d, a0] = polar(u * 0.8, v), wedge = TAU / 10, a = Math.abs(((a0 + t * 0.1) % wedge + wedge) % wedge - wedge / 2), x = Math.cos(a) * d, y = Math.sin(a) * d, n = fbm(x * 5 + t * 0.3, y * 9 - t * 0.2, 2), cell = Math.floor(n * 7); return [tri(cell * 0.31) * 2 - 1, 0.25 + 0.7 * fract(n * 7) * clamp(1.4 - d)]; });
 const torusKnot = draw((b, ink, t, cx, cy, r) => { const n = Math.round(r * 70); for (let i = 0; i < n; i++) { const s = i / n * TAU, rad = 0.62 + 0.3 * Math.cos(3 * s); let x = rad * Math.cos(2 * s), y = rad * Math.sin(2 * s), z = 0.3 * Math.sin(3 * s); [x, z] = spin(x, z, t * 0.6); [y, z] = spin(y, z, t * 0.37); const lens = 2.6 / (2.6 - z); b.dot(cx + x * lens * r * 1.7, cy + y * lens * r * 0.95, ink(s / Math.PI - 1, 0.55 + 0.45 * z)); if (z > 0) b.dot(cx + x * lens * r * 1.7 + 1, cy + y * lens * r * 0.95, ink(s / Math.PI - 1, 0.9)); } });
 const lorenzPath = (() => { const pts: number[] = []; let x = 0.1, y = 0, z = 0; for (let i = 0; i < 5200; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z; x += dx * 0.006; y += dy * 0.006; z += dz * 0.006; pts.push(x / 22, y / 26, (z - 25) / 26); } return pts; })();
 const lorenz = draw((b, ink, t, cx, cy, r) => { const n = lorenzPath.length / 3, head = Math.floor(t * 55) % n; for (let i = 0; i < n; i++) { const [x] = spin(lorenzPath[i * 3]!, lorenzPath[i * 3 + 1]!, t * 0.25), behind = (head - i + n) % n; b.dot(cx + x * r * 2.4, cy - lorenzPath[i * 3 + 2]! * r, ink(i / n * 2 - 1, behind < 260 ? 1 : 0.6)); } });
@@ -61,7 +60,7 @@ export const encoreReceiverBuilders = {
   'braille-wave-ii': brailleWave, 'silk-ii': silk,
   'harmonograph-ii': harmonograph, 'caustics-ii': caustics,
   'leds-ii': leds, 'matrix-ii': matrix,
-  'copper-bars-ii': copperBars, 'mesh-ii': mesh, 'kaleidoscope-ii': kaleidoscope,
+  'copper-bars-ii': copperBars, 'mesh-ii': mesh,
   'torus-knot-ii': torusKnot,
   'lorenz-ii': lorenz, 'fireworks-ii': fireworks,
 };

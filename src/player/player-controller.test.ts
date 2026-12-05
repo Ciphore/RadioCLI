@@ -7,6 +7,7 @@ import {commandExists} from '../platform/executables.js';
 import {discoverAirPlayDevices} from './airplay-discovery.js';
 import {extractMpvTitle, isPlaybackOutputError, PlayerController} from './player-controller.js';
 import * as desktopMedia from '../platform/desktop-media.js';
+import {diagnoseCommand} from './command-diagnostics.js';
 import {ffmpegInputArguments} from './ffmpeg-input.js';
 import type {AirPlayDevice, AppSettings, Station} from '../types.js';
 
@@ -21,6 +22,10 @@ vi.mock('../platform/executables.js', () => ({
 
 vi.mock('./airplay-discovery.js', () => ({
   discoverAirPlayDevices: vi.fn()
+}));
+
+vi.mock('./command-diagnostics.js', () => ({
+  diagnoseCommand: vi.fn(() => ({version: null}))
 }));
 
 const spawnMock = vi.mocked(spawn);
@@ -952,6 +957,32 @@ describe('PlayerController lifecycle', () => {
       message: expect.stringContaining('Could not open/initialize audio device')
     });
     expect(spawnMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.41.0', output: 'avfoundation,coreaudio', probe: true},
+    {platform: 'darwin', arch: 'x64', version: 'mpv v0.41.0-7-g123', output: 'avfoundation,coreaudio', probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.42.0', output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv 0.40.0', output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: null, output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.41.0', override: 'null', output: 'null', probe: false},
+    {platform: 'linux', arch: 'arm64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'win32', arch: 'x64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'android', arch: 'arm64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'freebsd', arch: 'x64', version: 'mpv v0.41.0', output: undefined, probe: false}
+  ] as const)('selects an mpv output for $platform/$arch $version (override $override)', async (testCase) => {
+    const {platform, arch, version, output, probe} = testCase;
+    const override = 'override' in testCase ? testCase.override : undefined;
+    if (probe) vi.mocked(diagnoseCommand).mockReturnValueOnce({path: 'mpv', discovery: 'path', launchable: true, version, error: null});
+    commandExistsMock.mockImplementation(command => command === 'mpv');
+    let mpv!: FakeMpvIpc;
+    spawnMock.mockImplementation((_command, args) => { mpv = fakeMpvIpc(mpvIpcPath(args)); return fakeChildProcess() as never; });
+    const controller = new PlayerController(() => settings({preferredBackend: 'mpv'}), {platform, arch, env: {RADIOCLI_MPV_AUDIO_OUTPUT: override}});
+    try {
+      await controller.play(station(), 'https://streams.example.com/live.mp3');
+      expect(spawnMock.mock.calls[0]?.[1]?.find(arg => arg.startsWith('--ao='))).toBe(output && `--ao=${output}`);
+      expect(diagnoseCommand).toHaveBeenCalledTimes(Number(probe));
+    } finally { await controller.stop(); await mpv.close(); }
   });
 
   it('does not let a superseded readiness deadline stop the replacement mpv session', async () => {

@@ -14,10 +14,9 @@ import {encoreReceiverBuilders} from './encore-receivers.js';
 import {cityscapeReceiverBuilders} from './cityscape-receivers.js';
 import {worldtourReceiverBuilders} from './worldtour-receivers.js';
 import {finespunReceiverBuilders} from './finespun-receivers.js';
-import {wonderReceiverBuilders} from './wonder-receivers.js';
 import {receiverStyleNames} from './receiver-style-registry.js';
 
-const sets = {yuletide: yuletideReceiverBuilders, deck: deckReceiverBuilders, reverie: reverieReceiverBuilders, arcade: arcadeReceiverBuilders, everyday: everydayReceiverBuilders, gta: gtaReceiverBuilders, muse: museReceiverBuilders, bold: boldReceiverBuilders, encore: encoreReceiverBuilders, cityscape: cityscapeReceiverBuilders, worldtour: worldtourReceiverBuilders, finespun: finespunReceiverBuilders, wonder: wonderReceiverBuilders};
+const sets = {yuletide: yuletideReceiverBuilders, deck: deckReceiverBuilders, reverie: reverieReceiverBuilders, arcade: arcadeReceiverBuilders, everyday: everydayReceiverBuilders, gta: gtaReceiverBuilders, muse: museReceiverBuilders, bold: boldReceiverBuilders, encore: encoreReceiverBuilders, cityscape: cityscapeReceiverBuilders, worldtour: worldtourReceiverBuilders, finespun: finespunReceiverBuilders};
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 const frame = (style: ReceiverStyle, pulse: number, theme: ThemeName = 'violet') => buildVisualizer(style, pulse, 80, 14, null, playback, theme);
 const text = (style: ReceiverStyle, pulse = 60): string => frame(style, pulse).map(row => row.text).join('\n');
@@ -95,7 +94,6 @@ describe('late receiver details', () => {
   it('shows what the newest machines are for', () => {
     expect(text('boot-sequence', 60)).toMatch(/Memory Test: \d{5}K OK/);
     expect(text('boot-sequence', 200)).toMatch(/Starting RADIO-DOS[\s\S]*C:\\>radiocli/);
-    expect(text('elevator')).toMatch(/01 +│/);
   });
 
   it('keeps Christmas in its own colours and greys it on mono', () => {
@@ -118,7 +116,7 @@ describe('late receiver details', () => {
   });
 
   it.each([
-    'ripple-tank', 'ripple-code', 'hive-pulse', 'moire-ii', 'radial-spectrum', 'knotwork', 'tartan'
+    'ripple-tank', 'hive-pulse', 'moire-ii', 'radial-spectrum', 'knotwork', 'tartan'
   ] as const)('keeps %s in the selected accent family', style => {
     for (const theme of ['green', 'hot-magenta'] as const) {
       const colors = [...new Set(visibleColors(frame(style, 60, theme)))];

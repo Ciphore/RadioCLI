@@ -186,27 +186,6 @@ const plenoptic: Builder = (pulse, width, height, theme) => {
   return s.finish();
 };
 
-// A spectrum bent into a sunburst, throwing ghosts of itself outward.
-const spikes: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const count = 56;
-  for (let k = 4; k >= 0; k--) {
-    const tk = t - k * 0.07;
-    const scale = 1 + 0.38 * k;
-    const fade = 0.42 ** k * s.gain;
-    const r0 = 0.3 * (1 + 0.25 * kick(tk)) * scale;
-    for (let i = 0; i < count; i++) {
-      const a = i / count * TAU + tk * 0.25;
-      const r1 = r0 + (0.08 + 0.75 * band(Math.min(i, count - i) * 0.7, tk)) * scale;
-      const c = Math.cos(a), sn = Math.sin(a);
-      s.line(c * r0, sn * r0, c * r1, sn * r1, tri(i / count * 2 + tk * 0.05), 0.42 * fade);
-    }
-    for (let i = 0; i < 120; i++) s.dot(Math.cos(i / 120 * TAU) * r0, Math.sin(i / 120 * TAU) * r0, 0.5, 0.5 * fade);
-  }
-  return s.finish();
-};
-
 // Flat slabs of colour marching out of the centre, one polygon per bar of music.
 const musicalColors: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -357,7 +336,6 @@ const afterglow: Builder = (pulse, width, height, theme) => {
 export const mediaPlayerReceiverBuilders = {
   ambience,
   plenoptic,
-  spikes,
   'musical-colors': musicalColors,
   'laser-show': laserShow,
   disco,

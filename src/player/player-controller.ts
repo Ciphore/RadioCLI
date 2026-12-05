@@ -13,6 +13,7 @@ import {safeMediaTarget, sanitizeTerminalText} from '../safety.js';
 import {MpvIpcClient} from './mpv-ipc-client.js';
 import {mpvIpcPath} from '../platform/ipc.js';
 import {desktopMediaPolicy} from '../platform/desktop-media.js';
+import {diagnoseCommand} from './command-diagnostics.js';
 import {canRetryPlainHttp, ffmpegCertificateFailure, ffmpegInputArguments, ffmpegInputFailure} from './ffmpeg-input.js';
 
 export type PlayerEvent = (state: PlaybackState) => void;
@@ -75,6 +76,7 @@ export class PlayerController {
   private selectedAirPlayDeviceId: string | null = null;
   private pendingAirPlayPasscode: string | null = null;
   private currentMpvMediaTitle: string | null = null;
+  private mpvVersion: {executable: string; version: string} | undefined;
   private metadataPollInFlight = false;
   private playbackStatePollInFlight = false;
   private mpvLiveRetuneInFlight = false;
@@ -683,8 +685,10 @@ export class PlayerController {
     // Release the application service before an incompatible mpv process can
     // autoload its own service, including config changes made between tunes.
     this.setState({...this.state});
+    const executable = resolveCommand('mpv') ?? 'mpv';
+    const audioOutput = recoveredAudioOutput || this.mpvAudioOutput(executable);
     this.process = spawn(
-      resolveCommand('mpv') ?? 'mpv',
+      executable,
       [
         '--no-video',
         '--msg-level=all=warn',
@@ -695,9 +699,7 @@ export class PlayerController {
         '--mute=no',
         ...(startPaused ? ['--pause=yes'] : []),
         ...desktopMedia.mpvArgs,
-        ...(recoveredAudioOutput || this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT
-          ? [`--ao=${recoveredAudioOutput ?? this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT}`]
-          : []),
+        ...(audioOutput ? [`--ao=${audioOutput}`] : []),
         `--force-media-title=${this.currentMpvMediaTitle}`,
         `--volume=${this.getSettings().volume}`,
         `--input-ipc-server=${this.ipcPath}`,
@@ -708,6 +710,23 @@ export class PlayerController {
       }
     );
     this.wireProcess();
+  }
+
+  private mpvAudioOutput(executable: string): string | undefined {
+    const explicit = this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT;
+    if (explicit || this.runtime.platform !== 'darwin') return explicit;
+
+    if (this.mpvVersion?.executable !== executable) {
+      const {version} = diagnoseCommand(executable);
+      if (version) this.mpvVersion = {executable, version};
+    }
+    // mpv 0.41 can leave a dangling CoreAudio device-change listener after
+    // output initialization fails. The cleanup fix shipped in mpv 0.42.
+    // Prefer AVFoundation on 0.41, with CoreAudio available on custom builds.
+    // https://github.com/mpv-player/mpv/issues/18274
+    return this.mpvVersion?.executable === executable && /^mpv\s+v?0\.41\.[0-9]+\b/i.test(this.mpvVersion.version)
+      ? 'avfoundation,coreaudio'
+      : undefined;
   }
 
   private playWithFfplay(url: string, plainHttp = false): Promise<void> {

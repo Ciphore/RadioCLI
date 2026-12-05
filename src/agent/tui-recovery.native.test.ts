@@ -4,7 +4,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {detectPlaybackBackends} from '../player/backend-install.js';
+import {LibraryRepository} from '../storage/repository.js';
 import {JsonLibraryStore} from '../storage/store.js';
+import {receiverStyleNames} from '../ui/visualizers/receiver-style-registry.js';
+import {buildVisualizer} from '../ui/visualizers/receiver-visualizers.js';
 import {connectRadioSession} from './session.js';
 import {TuiPlayer, TuiRadioEngine, TuiSession} from './tui-session.js';
 import {connectActiveAlarms, startActiveAlarmSession} from '../alarms/active-session.js';
@@ -34,7 +37,7 @@ afterEach(async () => {
 });
 
 describe.skipIf(!hasMpv)('native TUI crash recovery (mpv, null audio)', () => {
-  it.each(['playing', 'paused'] as const)('survives a killed %s view and reconnects without restarting the player', async state => {
+  it.each(['playing', 'paused'] as const)('preserves %s playback through receiver changes and a killed view', async state => {
     root = mkdtempSync(join(tmpdir(), 'radiocli tui recovery 音楽-'));
     vi.stubEnv('RADIOCLI_HOME', root);
     vi.stubEnv('RADIOCLI_MPV_AUDIO_OUTPUT', 'null');
@@ -72,6 +75,22 @@ describe.skipIf(!hasMpv)('native TUI crash recovery (mpv, null audio)', () => {
     const {elapsedSeconds: beforeElapsed, ...beforePlayback} = before.playback;
     const owner = readFileSync(path, 'utf8');
     expect(before).toMatchObject({owner: 'tui', playback: {state, ready: true}, station: first, queue: [first, second]});
+
+    const appearance = new LibraryRepository(new JsonLibraryStore(store.filePath));
+    try {
+      for (const receiverStyle of receiverStyleNames.slice(1)) {
+        const {settings} = await appearance.updateSettings({receiverStyle});
+        expect(settings.receiverStyle).toBe(receiverStyle);
+        const {playback} = await client.status();
+        expect(playback, receiverStyle).toMatchObject(beforePlayback);
+        expect(buildVisualizer(receiverStyle, 37, 100, 14, first, playback, settings.theme)).toHaveLength(14);
+      }
+      expect(readFileSync(path, 'utf8')).toBe(owner);
+      if (state === 'playing') await vi.waitFor(async () => {
+        expect((await client.status()).playback.elapsedSeconds ?? 0).toBeGreaterThan(beforeElapsed ?? 0);
+      }, {timeout: 5_000});
+    } finally { await appearance.close(); }
+
     const killed = new Promise<void>(resolve => view!.once('close', resolve));
     view.kill('SIGKILL'); await killed;
     const detached = await client.status();

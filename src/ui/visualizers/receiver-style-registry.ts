@@ -3,7 +3,6 @@ export const receiverStyleRegistry = [
   // Concentric pulses and dot grids
   {id: 'ultracode', maxRows: 14, minRows: 7, resetPulse: true},
   {id: 'pulse-grid', maxRows: 12, minRows: 7},
-  {id: 'ripple-code', maxRows: 14, minRows: 7},
   {id: 'breathe', maxRows: 14, minRows: 7},
   {id: 'hex-pulse', maxRows: 12, minRows: 7},
   {id: 'hive-pulse', maxRows: 14, minRows: 7},
@@ -77,20 +76,15 @@ export const receiverStyleRegistry = [
   {id: 'caustics-ii', maxRows: 14, minRows: 7},
   {id: 'pool-light', maxRows: 14, minRows: 7},
   {id: 'lava-lamp', maxRows: 14, minRows: 7},
-  {id: 'ink-bloom', maxRows: 14, minRows: 7},
   {id: 'demo-plasma', maxRows: 14, minRows: 7},
   {id: 'crossfade', maxRows: 14, minRows: 7},
   {id: 'ambience', maxRows: 14, minRows: 7},
-  {id: 'aura', maxRows: 14, minRows: 7},
   {id: 'blazing-colors', maxRows: 14, minRows: 7},
   {id: 'wind-map', maxRows: 14, minRows: 7},
   {id: 'flow-field', maxRows: 14, minRows: 7},
-  {id: 'soda-fizz', maxRows: 14, minRows: 7},
 
   // Meters, light bars, and sound displays
   {id: 'bars-and-waves', maxRows: 14, minRows: 7},
-  {id: 'rubens-tube', maxRows: 14, minRows: 7},
-  {id: 'spikes', maxRows: 14, minRows: 7},
   {id: 'spectrogram', maxRows: 12, minRows: 7},
   {id: 'spectrum-fall', maxRows: 14, minRows: 7},
   {id: 'vfd-spectrum', maxRows: 14, minRows: 7},
@@ -99,23 +93,17 @@ export const receiverStyleRegistry = [
   {id: 'copper-bars', maxRows: 14, minRows: 7},
   {id: 'copper-bars-ii', maxRows: 14, minRows: 7},
   {id: 'progress-bars', maxRows: 14, minRows: 7},
-  {id: 'piano-roll', maxRows: 14, minRows: 7},
 
   // Pixel patterns, textiles, and optical art
   {id: 'pixel-crush', maxRows: 14, minRows: 7},
   {id: 'rotozoomer', maxRows: 14, minRows: 7},
   {id: 'xor-texture', maxRows: 14, minRows: 7},
-  {id: 'arc-tiles', maxRows: 14, minRows: 7},
   {id: 'quilt', maxRows: 14, minRows: 7},
-  {id: 'weave-lines', maxRows: 14, minRows: 7},
   {id: 'tartan', maxRows: 14, minRows: 7},
   {id: 'fair-isle', maxRows: 14, minRows: 7},
   {id: 'knotwork', maxRows: 14, minRows: 7},
-  {id: 'zellige', maxRows: 14, minRows: 7},
   {id: 'kaleidoscope', maxRows: 14, minRows: 7},
-  {id: 'kaleidoscope-ii', maxRows: 14, minRows: 7},
   {id: 'mondrian', maxRows: 14, minRows: 7},
-  {id: 'klimt', maxRows: 14, minRows: 7},
   {id: 'musical-colors', maxRows: 14, minRows: 7},
 
   // Pop art, screens, text, and data
@@ -125,7 +113,6 @@ export const receiverStyleRegistry = [
   {id: 'pop-city', maxRows: 14, minRows: 7},
   {id: 'test-card', maxRows: 14, minRows: 7},
   {id: 'boot-sequence', maxRows: 14, minRows: 7},
-  {id: 'glyph-tide', maxRows: 14, minRows: 7},
   {id: 'circuit-traces', maxRows: 14, minRows: 7},
   {id: 'laser-show', maxRows: 14, minRows: 7},
   {id: 'disco', maxRows: 14, minRows: 7},
@@ -168,7 +155,6 @@ export const receiverStyleRegistry = [
   {id: 'santorini', maxRows: 14, minRows: 7},
   {id: 'alpine', maxRows: 14, minRows: 7},
   {id: 'aurora', maxRows: 14, minRows: 7},
-  {id: 'aurora-cabin', maxRows: 14, minRows: 7},
   {id: 'wind-turbines', maxRows: 14, minRows: 7},
   {id: 'train-window', maxRows: 14, minRows: 7},
 
@@ -184,7 +170,6 @@ export const receiverStyleRegistry = [
   {id: 'istanbul-dusk', maxRows: 14, minRows: 7},
   {id: 'cairo-dusk', maxRows: 14, minRows: 7},
   {id: 'kyoto-lanterns', maxRows: 14, minRows: 7},
-  {id: 'manhattan-henge', maxRows: 14, minRows: 7},
   {id: 'manhattan', maxRows: 14, minRows: 7},
   {id: 'skyline', maxRows: 14, minRows: 7},
   {id: 'skyline-dawn', maxRows: 14, minRows: 7},
@@ -192,20 +177,15 @@ export const receiverStyleRegistry = [
   {id: 'tokyo-rain', maxRows: 14, minRows: 7},
   {id: 'seattle-drizzle', maxRows: 14, minRows: 7},
   {id: 'chicago-snow', maxRows: 14, minRows: 7},
-  {id: 'manhattan-snow', maxRows: 14, minRows: 7},
-  {id: 'moscow-snow', maxRows: 14, minRows: 7},
   {id: 'city-windows', maxRows: 14, minRows: 7},
 
   // Neon streets and travel
-  {id: 'gta-vi-neon', maxRows: 14, minRows: 7},
   {id: 'gta-vi-sunset', maxRows: 14, minRows: 7},
   {id: 'oel-city-cruise', maxRows: 14, minRows: 7},
   {id: 'night-drive', maxRows: 14, minRows: 7},
   {id: 'car-tachometer', maxRows: 14, minRows: 7},
   {id: 'steam-train', maxRows: 14, minRows: 7},
   {id: 'subway-map', maxRows: 14, minRows: 7},
-  {id: 'elevator', maxRows: 14, minRows: 7},
-  {id: 'radio-tower', maxRows: 14, minRows: 7},
   {id: 'shortwave', maxRows: 14, minRows: 7},
 
   // Radio hardware, media, and clocks
@@ -220,9 +200,7 @@ export const receiverStyleRegistry = [
   {id: 'falling-blocks', maxRows: 14, minRows: 7},
   {id: 'paddle-ball', maxRows: 14, minRows: 7},
   {id: 'maze-3d', maxRows: 14, minRows: 7},
-  {id: 'bounce-party', maxRows: 14, minRows: 7},
   {id: 'lcd-pet', maxRows: 14, minRows: 7},
-  {id: 'solitaire', maxRows: 14, minRows: 7},
   {id: 'chess-match', maxRows: 14, minRows: 7},
   {id: 'dominoes', maxRows: 14, minRows: 7},
   {id: 'abacus', maxRows: 14, minRows: 7},
@@ -233,8 +211,6 @@ export const receiverStyleRegistry = [
 
   // Animals and everyday scenes
   {id: 'gallop-fine', maxRows: 18, minRows: 7},
-  {id: 'gallop-ascii', maxRows: 18, minRows: 7},
-  {id: 'gallop-led', maxRows: 18, minRows: 7},
   {id: 'oel-dancers', maxRows: 14, minRows: 7},
   {id: 'moon-jellies', maxRows: 14, minRows: 7},
   {id: 'koi-pond', maxRows: 14, minRows: 7},
@@ -323,7 +299,12 @@ const retiredReceiverStyleNames = [
   'crossfade-ii', 'holi', 'led-ladder', 'rose-window', 'marbling',
   'pipes', 'light-prism', 'head-unit', 'dial-scale', 'vu-needles',
   'tube-amp', 'telegraph', 'minidisc', 'nixie-deck', 'metronome',
-  'marching-band', 'aquarium'
+  'marching-band', 'aquarium',
+  'ripple-code', 'ink-bloom', 'aura', 'soda-fizz', 'rubens-tube',
+  'spikes', 'piano-roll', 'arc-tiles', 'weave-lines', 'zellige',
+  'kaleidoscope-ii', 'klimt', 'glyph-tide', 'aurora-cabin', 'manhattan-henge',
+  'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
+  'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led'
 ] as const;
 
 const retiredReceiverStyles = new Set<string>(retiredReceiverStyleNames);

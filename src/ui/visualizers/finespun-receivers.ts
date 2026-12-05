@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, band, clamp, fract, grid, hash, kick, mix, noise, seconds, tri, type Builder} from './cell-canvas.js';
+import {TAU, band, clamp, fract, grid, hash, kick, mix, noise, seconds, type Builder} from './cell-canvas.js';
 
 // In the spirit of the first receivers, at a middle weight: drawn in braille dots, but with strokes two or three dots wide and
 // shading done by dot density, so nothing is hair-thin and nothing is blocky.
@@ -47,9 +47,6 @@ const field = (f: (u: number, v: number, t: number, x: number, y: number, dw: nu
 /** Curves drawn with a round nib. */
 const polar = (u: number, v: number): [number, number] => [Math.hypot(u, v) + 1e-4, Math.atan2(v, u)];
 const fbm = (x: number, y: number, seed: number): number => noise(x, y, seed) * 0.55 + noise(x * 2.1, y * 2.1, seed + 1) * 0.3 + noise(x * 4.3, y * 4.3, seed + 2) * 0.15;
-
-// After Ultracode: rings of dashes leaving the centre, each ring cut into a different number of pieces and turning its own way.
-const rippleCode = field((u, v, t) => { const [d, a] = polar(u * 0.8, v), ring = d * 10 - t * 1.1, i = Math.floor(ring), dash = fract(a / TAU * (5 + ((i % 4) + 4) % 4 * 3) + i * 0.37 + t * 0.05 * (i % 2 ? 1 : -1)); return fract(ring) < 0.42 && dash < 0.64 ? [tri(i * 0.13) * 2 - 1, 1] : null; }, 'accent');
 // After Hex Pulse: a honeycomb whose cells fill from the middle outward as the pulse reaches them.
 const hivePulse = field((u, v, t) => { const s = 5.5, q = u * s, row = Math.round(v * s / 0.866), col = Math.round(q - (row & 1) * 0.5), cx = col + (row & 1) * 0.5, cy = row * 0.866, dx = Math.abs(q - cx), dy = Math.abs(v * s - cy), edge = Math.max(dx, dx * 0.5 + dy * 0.866), far = Math.hypot(cx, cy), w = 0.5 + 0.5 * Math.sin(far * 1.2 - t * 3); return edge > 0.39 ? [w * 2 - 1, 1] : edge < 0.3 * w ? [far * 0.3 - 0.7, 0.3 + 0.7 * w] : null; }, 'accent');
 // After Galaxy: two arms of stars wound round a bright core, seen at a tilt.
@@ -71,12 +68,10 @@ const radialSpectrum = field((u, v, t) => { const [d, a] = polar(u, v), slot = (
 const spectrumFall = field((_, v, t, x, __, dw) => { const e = band((0.5 - v) * 22, t - (1 - x / dw) * 6) ** 0.85; return [e * 2.1 - 1.1, e * 1.15]; });
 // After Caustics: the net of light on the floor of a pool, bright cords over a faint shimmer.
 const poolLight = field((u, v, t) => { const wx = u * 4.6 + fbm(u * 2 + t * 0.2, v * 2, 1) * 3, wy = v * 4.6 + fbm(u * 2, v * 2 - t * 0.2, 4) * 3, net = (1 - Math.abs(Math.sin(wx))) * (1 - Math.abs(Math.sin(wy))) + (1 - Math.abs(Math.sin(wx + wy + t * 0.6))) * 0.5; return net > 0.5 ? [-0.3 + net * 0.5, net > 0.75 ? 1.15 : 0.8] : [-0.6, net * 0.3]; });
-// Warp and weft: bands of three threads passing over and under each other, the cloth creeping diagonally.
-const weaveLines = field((u, v, t) => { const P = 0.17, su = u / P + t * 0.12, sv = v / P + t * 0.07, hu = fract(su), hv = fract(sv), across = hv > 0.18 && hv < 0.82, down = hu > 0.18 && hu < 0.82, over = (Math.floor(su) + Math.floor(sv)) & 1; if (!across && !down) return null; const useAcross = across && (!down || over === 1), f = useAcross ? hv : hu, thread = fract((f - 0.18) / 0.64 * 3), edge = f < 0.23 || f > 0.77; return thread < 0.62 || edge ? [useAcross ? -0.65 : 0.65, edge ? 0.55 : across && down ? 1.15 : 0.85] : null; });
 
 export const finespunReceiverBuilders = {
-  'ripple-code': rippleCode, 'hive-pulse': hivePulse, 'spiral-arms': spiralArms, 'eye-wall': eyeWall,
+  'hive-pulse': hivePulse, 'spiral-arms': spiralArms, 'eye-wall': eyeWall,
   'star-nursery': starNursery, 'contour-stack': contourStack, 'silk-fold': silkFold,
   'phase-scope': phaseScope, 'radial-spectrum': radialSpectrum, 'spectrum-fall': spectrumFall,
-  'pool-light': poolLight, 'weave-lines': weaveLines
+  'pool-light': poolLight
 };

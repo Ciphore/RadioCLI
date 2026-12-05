@@ -12,7 +12,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 30): string =>
 
 describe('cabinet receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(8);
+    expect(styles).toHaveLength(7);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -25,7 +25,6 @@ describe('cabinet receivers', () => {
 
   it('draws each scene with its own kind of mark', () => {
     for (const style of ['epicycles', 'snowflake', 'flower-of-life'] as const) expect(glyphs(style, 150), style).toMatch(/[⠁-⣿]/);
-    expect(glyphs('rubens-tube', 150)).toMatch(/[▀▄]/);
     expect(glyphs('fair-isle', 150)).toMatch(/V{20}/);
     expect(glyphs('infinity-mirror')).toMatch(/●[\s\S]*•[\s\S]*·/);
   });

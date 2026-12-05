@@ -2,15 +2,14 @@ import {describe, expect, it} from 'vitest';
 import {themeNames, type PlaybackState, type ReceiverStyle} from '../../types.js';
 import {displayWidth} from '../format.js';
 import {buildVisualizer} from './receiver-visualizers.js';
-import {migrateReceiverStyle, receiverStyleNames} from './receiver-style-registry.js';
+import {receiverStyleNames} from './receiver-style-registry.js';
 
-const variations = ['gallop-ascii', 'gallop-led', 'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live',
-  'skyline-dawn', 'skyline-rain', 'manhattan-henge', 'manhattan-snow', 'manhattan-harbor'] as const satisfies readonly ReceiverStyle[];
+const variations = ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live',
+  'skyline-dawn', 'skyline-rain', 'manhattan-harbor'] as const satisfies readonly ReceiverStyle[];
 const revised = ['constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora'] as const satisfies readonly ReceiverStyle[];
 const styles = [...variations, ...revised];
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 const frame = (style: ReceiverStyle, pulse: number, theme: (typeof themeNames)[number] = 'violet') => buildVisualizer(style, pulse, 80, 14, null, playback, theme);
-const text = (style: ReceiverStyle, pulse = 60): string => frame(style, pulse).map(row => row.text).join('\n');
 const colours = (style: ReceiverStyle, pulse = 60, theme: (typeof themeNames)[number] = 'violet'): Set<string> =>
   new Set(frame(style, pulse, theme).flatMap(row => (row.segments ?? []).flatMap(segment => [segment.color, segment.backgroundColor ?? ''])));
 
@@ -24,19 +23,6 @@ describe('scene variations and revised receivers', () => {
       signatures.add(frames[1]!);
     }
     expect(signatures.size).toBe(styles.length);
-  });
-
-  it('draws the same centred horse in two different textures', () => {
-    expect(text('gallop-ascii')).toMatch(/[.:;+=*#@]{4}/);
-    expect(text('gallop-led')).toMatch(/·+●+/);
-    for (const style of ['gallop-ascii', 'gallop-led'] as const) {
-      // Centred: the drawing's left and right margins match to within a few cells.
-      const rows = frame(style, 60).map(row => (row.segments ?? []).map(segment => segment.backgroundColor || !/^[\s·▁]*$/.test(segment.text) ? '#'.repeat(segment.text.length) : ' '.repeat(segment.text.length)).join(''));
-      const left = Math.min(...rows.filter(row => row.trim()).map(row => row.search(/\S/))), right = Math.min(...rows.filter(row => row.trim()).map(row => 80 - row.trimEnd().length));
-      expect(Math.abs(left - right), style).toBeLessThanOrEqual(4);
-      expect(migrateReceiverStyle(style)).toBe(style);
-    }
-    for (const retired of ['gallop-herd', 'gallop-plates', 'gallop-dust', 'gallop-echo']) expect(migrateReceiverStyle(retired)).toBe('ultracode');
   });
 
   it('keeps each bridge in its own light', () => {

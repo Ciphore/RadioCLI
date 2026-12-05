@@ -25,9 +25,8 @@ import {encoreReceiverBuilders} from './encore-receivers.js';
 import {cityscapeReceiverBuilders} from './cityscape-receivers.js';
 import {worldtourReceiverBuilders} from './worldtour-receivers.js';
 import {finespunReceiverBuilders} from './finespun-receivers.js';
-import {wonderReceiverBuilders} from './wonder-receivers.js';
-import {aurora, constellation, gallopAscii, gallopLed, rippleTank, starfield, tesseract} from './revised-receivers.js';
-import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain, manhattanHenge, manhattanSnow, manhattanHarbor} from './scene-receivers.js';
+import {aurora, constellation, rippleTank, starfield, tesseract} from './revised-receivers.js';
+import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain, manhattanHarbor} from './scene-receivers.js';
 import {receiverStyleMetadata} from './receiver-style-registry.js';
 import type {ReceiverData} from './cell-canvas.js';
 
@@ -65,7 +64,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   ...cityscapeReceiverBuilders,
   ...encoreReceiverBuilders,
   ...boldReceiverBuilders,
-  ...wonderReceiverBuilders,
   ...museReceiverBuilders,
   ...gtaReceiverBuilders,
   ...atelierReceiverBuilders,
@@ -84,16 +82,12 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   ...playroomReceiverBuilders,
   ...cabinetReceiverBuilders,
   ...festiveReceiverBuilders,
-  'gallop-ascii': gallopAscii,
-  'gallop-led': gallopLed,
   'golden-gate-fog': goldenGateFog,
   'golden-gate-sunset': goldenGateSunset,
   'golden-gate-night': goldenGateNight,
   'golden-gate-live': goldenGateLive,
   'skyline-dawn': skylineDawn,
   'skyline-rain': skylineRain,
-  'manhattan-henge': manhattanHenge,
-  'manhattan-snow': manhattanSnow,
   'manhattan-harbor': manhattanHarbor,
   'boat-lake': buildBoatLake,
   ultracode: buildUltracode,
@@ -220,10 +214,8 @@ const microNativeScaleStyles = new Set<ReceiverStyle>([
   ...Object.keys(cityscapeReceiverBuilders) as (keyof typeof cityscapeReceiverBuilders)[],
   ...Object.keys(worldtourReceiverBuilders) as (keyof typeof worldtourReceiverBuilders)[],
   ...Object.keys(finespunReceiverBuilders) as (keyof typeof finespunReceiverBuilders)[],
-  ...Object.keys(wonderReceiverBuilders) as (keyof typeof wonderReceiverBuilders)[],
   'constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora',
-  'gallop-ascii', 'gallop-led',
-  'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live', 'skyline-dawn', 'skyline-rain', 'manhattan-henge', 'manhattan-snow', 'manhattan-harbor',
+  'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live', 'skyline-dawn', 'skyline-rain', 'manhattan-harbor',
   'pulse-grid',
   'hex-pulse',
   'galaxy',

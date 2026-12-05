@@ -11,8 +11,8 @@ const glyphs = (style: (typeof styles)[number], pulse = 30): string =>
   screensaverReceiverBuilders[style](pulse, 80, 14, 'violet').map(row => row.text).join('');
 
 describe('screensaver receivers', () => {
-  it('registers six distinct, animated scenes', () => {
-    expect(styles).toHaveLength(6);
+  it('registers five distinct, animated scenes', () => {
+    expect(styles).toHaveLength(5);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -27,7 +27,6 @@ describe('screensaver receivers', () => {
     expect(glyphs('gyroscope')).toMatch(/[⠁-⣿]/);
     expect(glyphs('bounce')).toMatch(/[▀▄]/);
     expect(glyphs('gem')).toMatch(/[:=+*#%@]/);
-    expect(glyphs('piano-roll')).toMatch(/[▏▎▍▌▋▊▉]/);
     expect(glyphs('quilt')).toMatch(/^[◢◣◤◥]+$/);
     expect(glyphs('wind-map')).toMatch(/[→↘↓↙←↖↑↗]/);
   });

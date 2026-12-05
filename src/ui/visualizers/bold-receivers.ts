@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, tri, type Builder, type Grid} from './cell-canvas.js';
+import {TAU, braille, clamp, grid, hash, mix, noise, pixels, seconds, type Builder, type Grid} from './cell-canvas.js';
 
 // Full-bleed graphics: every one fills the panel edge to edge and reads from across the room.
 /** Colour by hue position (-1..1) and brightness (0..1), built once per frame so per-pixel work is a table lookup. */
@@ -42,33 +42,6 @@ const flowField: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const ARCS = ['╭╯', '╰╮'];
-// A floor of arc tiles: each one is turned one of two ways, and waves of turning roll through, rewriting the maze as they pass.
-const arcTiles: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), t = seconds(pulse), ink = palette(g);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x + 1 < g.w + 1; x += 2) {
-    const col = x / 2, front = (col * 0.7 + y * 1.3 - t * 6) / 28, flips = Math.floor(front + hash(col, y) * 0.35), fresh = fract(front + hash(col, y) * 0.35);
-    const way = (Math.floor(hash(col * 31 + y, 7) * 2) + flips) & 1;
-    const lit = fresh > 0.9 ? 1 : 0.45 + 0.2 * Math.sin(col * 0.3 + y * 0.5 + t);
-    g.set(x, y, ARCS[way]![0]!, ink(tri(flips * 0.19 + col * 0.01) * 2 - 1, lit), undefined, fresh > 0.9);
-    if (x + 1 < g.w) g.set(x + 1, y, ARCS[way]![1]!, ink(tri(flips * 0.19 + col * 0.01) * 2 - 1, lit), undefined, fresh > 0.9);
-  }
-  return g.finish();
-};
-
-const SHADES = ' .·:;+=xX#%@';
-// A sea made of type: the weight of each character is the height of the water there, and the swell runs through it.
-const glyphTide: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), t = seconds(pulse), ink = palette(g);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-    const u = x / g.h / 2, v = y / g.h;
-    const swell = 0.5 + 0.28 * Math.sin(u * 2.4 + v * 3 - t * 1.1) + 0.2 * Math.sin(u * 5.1 - v * 4 + t * 0.7) + 0.16 * Math.sin((u - v) * 9 + t * 1.9) * (0.5 + 0.5 * kick(t));
-    const level = clamp(swell);
-    g.set(x, y, SHADES[Math.round(level * (SHADES.length - 1))]!, ink(v * 1.6 - 0.8 + level * 0.4, 0.3 + 0.7 * level), undefined, level > 0.75);
-  }
-  return g.finish();
-};
-
 // A newspaper picture of something moving: the whole panel is dots, and only their sizes change.
 const halftoneWave: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme), t = seconds(pulse), ink = palette(g);
@@ -103,40 +76,6 @@ const circuitTraces: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Nothing but colour: big soft fields drifting through each other, slow enough to forget it is moving.
-const aura: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g, 49, 17);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const u = x / p.pw, v = y / p.ph;
-    const hue = Math.sin(u * 2.2 + t * 0.11) * 0.5 + Math.sin(v * 2.6 - t * 0.09 + u * 1.3) * 0.35 + Math.sin((u - v) * 1.7 + t * 0.07) * 0.3;
-    const glow = 0.56 + 0.22 * Math.sin(u * 3.1 - t * 0.13 + v * 2) + 0.14 * Math.sin(v * 4.2 + t * 0.1);
-    p.px(x, y, ink(hue, glow + (hash(x, y) - 0.5) * 0.03));
-  }
-  p.flush();
-  return g.finish();
-};
-
-/** Flat layered silhouettes, far to near; each layer scrolls faster than the one behind. */
-// Drops of ink let into clear water: each one blooms, feathers at its edge, and thins away as the next arrives.
-const inkBloom: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  const drops = Array.from({length: 7}, (_, k) => { const born = Math.floor(t / 2.2) - k; return {x: hash(born, 1) * p.pw, y: (0.15 + 0.7 * hash(born, 2)) * p.ph, age: t - born * 2.2, hue: hash(born, 3) * 2 - 1, born}; });
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    let dense = 0, hue = 0;
-    for (const drop of drops) {
-      const dx = (x - drop.x) / 1.4, dy = y - drop.y - drop.age * 0.6, a = Math.atan2(dy, dx);
-      // The edge of the bloom is ragged, and gets more so as it spreads.
-      const reach = p.ph * 0.5 * (1 - Math.exp(-drop.age * 0.5)) * (0.75 + 0.35 * noise(a * 2.2 + drop.born, drop.age * 0.3, 5)), d = Math.hypot(dx, dy) / (reach + 0.1);
-      if (d >= 1) continue;
-      const amount = (1 - d) ** 0.6 * Math.max(0, 1 - drop.age / 14) * (0.6 + 0.4 * noise(x * 0.25, y * 0.4 - drop.age, drop.born));
-      if (amount > dense) { dense = amount; hue = drop.hue; }
-    }
-    p.px(x, y, dense > 0.03 ? ink(hue, 0.12 + dense * 0.85) : ink(-0.4, 0.05));
-  }
-  p.flush();
-  return g.finish();
-};
-
 // The test card: colour bars, a grey staircase, a sweep and a circle, with one line of text that proves the station is alive.
 const testCard: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse);
@@ -161,8 +100,6 @@ const testCard: Builder = (pulse, width, height, theme) => {
 
 export const boldReceiverBuilders = {
   'demo-plasma': demoPlasma, 'flow-field': flowField,
-  'arc-tiles': arcTiles, 'glyph-tide': glyphTide,
   'halftone-wave': halftoneWave, 'circuit-traces': circuitTraces,
-  aura,
-  'ink-bloom': inkBloom, 'test-card': testCard
+  'test-card': testCard
 };

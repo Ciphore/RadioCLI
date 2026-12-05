@@ -231,15 +231,14 @@ describe('receiver visualizers', () => {
   it('groups related receivers and defaults to ultracode', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
     expect(receiverStyleNames[0]).toBe(defaultReceiverStyle);
-    expect(receiverStyleNames).toHaveLength(205);
+    expect(receiverStyleNames).toHaveLength(181);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
     const groups = [
-      ['ultracode', 'pulse-grid', 'ripple-code', 'breathe'],
+      ['ultracode', 'pulse-grid', 'breathe', 'hex-pulse'],
       ['moire', 'moire-ii', 'ordered-dither'],
       ['lissajous', 'avs-superscope'],
       ['matrix-ii', 'cascade'],
-      ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live'],
-      ['gallop-fine', 'gallop-ascii', 'gallop-led']
+      ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live']
     ] as const;
     for (const group of groups) {
       const start = receiverStyleNames.indexOf(group[0]);
@@ -291,7 +290,12 @@ describe('receiver visualizers', () => {
       'crossfade-ii', 'holi', 'led-ladder', 'rose-window', 'marbling',
       'pipes', 'light-prism', 'head-unit', 'dial-scale', 'vu-needles',
       'tube-amp', 'telegraph', 'minidisc', 'nixie-deck', 'metronome',
-      'marching-band', 'aquarium'
+      'marching-band', 'aquarium',
+      'ripple-code', 'ink-bloom', 'aura', 'soda-fizz', 'rubens-tube',
+      'spikes', 'piano-roll', 'arc-tiles', 'weave-lines', 'zellige',
+      'kaleidoscope-ii', 'klimt', 'glyph-tide', 'aurora-cabin', 'manhattan-henge',
+      'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
+      'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led'
     ];
     for (const style of retired) {
       expect(receiverStyleNames).not.toContain(style);

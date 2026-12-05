@@ -1,6 +1,5 @@
 import {panelBackground} from '../theme.js';
 import {TAU, braille, clamp, fract, grid, hash, kick, mix, noise, pixels, seconds, tri, type Builder} from './cell-canvas.js';
-import {horseAspect, horseMask} from './gallop.js';
 
 // Star figures in a unit box: [x, y] points, then the pairs to join.
 const FIGURES: {name: string; stars: [number, number][]; links: [number, number][]}[] = [
@@ -188,40 +187,5 @@ export const aurora: Builder = (pulse, width, height, theme) => {
     }
   }
   p.flush();
-  return g.finish();
-};
-
-/** The stride pose for this pulse, centred in a W×H grid of units that are `stretch` times taller than wide. */
-const stride = (pulse: number, W: number, H: number, stretch: number, share = 0.86) => {
-  const tall = Math.max(2, Math.floor(Math.min(H * share, W * share / (horseAspect * stretch))));
-  const wide = Math.max(2, Math.floor(tall * horseAspect * stretch));
-  const mask = horseMask(pulse, wide, tall);
-  const left = Math.floor((W - wide) / 2), top = Math.floor((H - tall) / 2);
-  return {wide, tall, left, top, ink: (x: number, y: number): boolean => x >= left && y >= top && x < left + wide && y < top + tall && mask[(y - top) * wide + x - left] === 1};
-};
-
-const DENSITY = ' .:;+=*#@';
-// The horse typed out: each character chosen by how much of the drawing passes through its cell.
-export const gallopAscii: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const horse = stride(pulse, g.w * 2, g.h * 4, 1);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-    let ink = 0;
-    for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 2; dx++) if (horse.ink(x * 2 + dx, y * 4 + dy)) ink++;
-    if (ink) g.set(x, y, DENSITY[ink]!, g.paint.ink(0.42 + 0.58 * ink / 8), undefined, ink > 4);
-  }
-  return g.finish();
-};
-
-// The horse on a sign board: a full grid of lamps, with the ones that make the picture switched on.
-export const gallopLed: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const horse = stride(pulse, g.w, g.h * 2, 1, 0.94);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-    // Each lamp is one cell: lit if the drawing touches either half of it.
-    const lit = horse.ink(x, y * 2) || horse.ink(x, y * 2 + 1);
-    const fresh = lit && !(stride(pulse - 1, g.w, g.h * 2, 1, 0.94).ink(x, y * 2) || stride(pulse - 1, g.w, g.h * 2, 1, 0.94).ink(x, y * 2 + 1));
-    g.set(x, y, lit ? '●' : '·', lit ? mix(g.paint.accent, '#ffffff', fresh ? 0.5 : 0.1) : g.paint.ink(0.12), undefined, lit);
-  }
   return g.finish();
 };

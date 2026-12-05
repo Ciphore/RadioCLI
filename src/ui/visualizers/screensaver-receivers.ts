@@ -73,53 +73,6 @@ const gem: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const EIGHTHS = ' ▏▎▍▌▋▊▉█';
-
-// Notes sliding towards a keyboard on eighth-cell steps, so the roll moves smoothly rather than a column at a time.
-const pianoRoll: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const keys = g.w >= 12 ? 2 : 0;
-  const slot = 0.25, speed = 10;
-  const sharps = Array.from({length: g.h}, (_, lane) => [1, 3, 6, 8, 10].includes(lane % 12));
-  const sharpColor = mix(panelBackground, g.paint.accent, 0.07);
-  const dark = (lane: number): boolean => sharps[lane] === true;
-  const laneColor = (lane: number): string => sharps[lane] ? sharpColor : panelBackground;
-  const struck = new Set<number>();
-  for (let lane = 0; lane < g.h; lane++) {
-    if (dark(lane)) for (let x = keys; x < g.w; x++) g.set(x, lane, ' ', g.paint.accent, laneColor(lane));
-  }
-  const first = Math.floor(t / slot) - 4;
-  for (let x = keys; x < g.w; x++) {
-    const beat = (x - keys) / speed / slot + t / slot;
-    if (Math.abs(beat - Math.round(beat / 8) * 8) < 0.5 / (speed * slot)) for (let lane = 0; lane < g.h; lane++) g.set(x, lane, '│', g.paint.ink(0.12), laneColor(lane));
-  }
-  for (let j = first; j < first + Math.ceil(g.w / (speed * slot)) + 6; j++) {
-    const notes: [number, number][] = [];
-    if (hash(j, 2) < 0.72) notes.push([Math.round(clamp(g.h / 2 + Math.sin(j * 0.41) * g.h * 0.3 + (hash(j, 1) - 0.5) * g.h * 0.3, 0, g.h - 1)), hash(j, 3) < 0.25 ? 2 : 1]);
-    if (j % 4 === 0) notes.push([g.h - 1 - Math.floor(j / 16) % 2, 3]);
-    if ((j % 8 + 8) % 8 === 4) for (let n = 0; n < 3; n++) notes.push([Math.floor(hash(Math.floor(j / 8), 4) * 3) + n * 2, 2]);
-    for (const [lane, length] of notes) {
-      if (lane < 0 || lane >= g.h) continue;
-      const start = keys + (j * slot - t) * speed, end = start + length * slot * speed - 0.4;
-      if (start <= keys && end > keys) struck.add(lane);
-      const color = g.paint.fan(lane / Math.max(1, g.h - 1) * 2 - 1);
-      for (let x = Math.max(keys, Math.floor(start)); x < Math.min(g.w, Math.ceil(end)); x++) {
-        const from = Math.max(start, keys, x), to = Math.min(end, x + 1);
-        if (from <= x && to >= x + 1) g.set(x, lane, ' ', color, color);
-        else if (from <= x) { const n = Math.round((to - x) * 8); if (n) g.set(x, lane, EIGHTHS[n]!, color, laneColor(lane)); }
-        else { const n = Math.round((from - x) * 8); if (n < 8) g.set(x, lane, EIGHTHS[n]!, laneColor(lane), color); }
-      }
-    }
-  }
-  for (let lane = 0; lane < g.h && keys; lane++) {
-    const key = struck.has(lane) ? g.paint.ink(1) : dark(lane) ? g.paint.ink(0.1) : g.paint.ink(0.62);
-    g.set(0, lane, ' ', key, key);
-    g.set(1, lane, dark(lane) && !struck.has(lane) ? '▏' : ' ', g.paint.ink(0.62), key);
-  }
-  return g.finish();
-};
-
 // Folded paper: each cell is one triangle, and the creases keep changing their minds.
 const quilt: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -202,7 +155,6 @@ const windMap: Builder = (pulse, width, height, theme) => {
 export const screensaverReceiverBuilders = {
   bounce,
   gem,
-  'piano-roll': pianoRoll,
   quilt,
   gyroscope,
   'wind-map': windMap,

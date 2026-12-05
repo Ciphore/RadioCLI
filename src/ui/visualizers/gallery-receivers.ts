@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, braille, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, stroke, textPixel, tri, type Builder} from './cell-canvas.js';
+import {TAU, fract, grid, kick, mix, mulberry, pixels, seconds, smooth, stroke, textPixel, tri, type Builder} from './cell-canvas.js';
 
 type Panel = {x: number; y: number; w: number; h: number; tint: number};
 /** Split the canvas the way the painter did: unevenly, and stopping early more often than not. */
@@ -142,82 +142,8 @@ const haring: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A golden tree whose every branch ends in a spiral, hung with small ornaments, unfurling and then starting again.
-const klimt: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const epoch = Math.floor(t / 26), local = t - epoch * 26;
-  const grown = smooth(local / 13) * smooth((26 - local) / 2.5);
-  const gold = g.paint.accent;
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (hash(x, y + 3) > 0.94) g.set(x, y, '·', g.paint.ink(0.14 + 0.2 * tri(t * 0.2 + hash(x, y))));
-  const reach = Math.min(b.dw * 0.5, b.dh * 2.6);
-  const limit = (b.dh * 0.4 + reach * 2.1) * grown;
-  const gems: [number, number, number][] = [];
-  const random = mulberry(epoch * 4099 + b.dw);
-  const branch = (x: number, y: number, heading: number, curl: number, length: number, travelled: number, depth: number): void => {
-    const buds = depth < 2 ? 3 + depth : 0;
-    for (let s = 0; s < length; s += 0.6) {
-      if (travelled + s > limit) return;
-      // A clothoid: the further along, the tighter the turn, so every limb winds itself into a spiral.
-      heading += curl * 60 * (s / length) ** 3 / length * 0.6;
-      x += Math.cos(heading) * 0.6; y += Math.sin(heading) * 0.6;
-      b.dot(x, y, depth ? mix(panelBackground, gold, 0.9 - depth * 0.14) : mix(gold, '#ffffff', 0.25));
-      if (depth === 0) b.dot(x, y + 1, gold);
-      const mark = Math.floor(s / 0.6);
-      if (buds && mark > 0 && mark % Math.floor(length / 0.6 / (buds + 1)) === 0 && s < length * 0.72) {
-        branch(x, y, heading - curl * (0.9 + random() * 0.5), -curl, length * (0.5 - depth * 0.08), travelled + s, depth + 1);
-      } else if (mark % 9 === 4) gems.push([x, y, travelled + s]);
-    }
-  };
-  const rootX = b.dw / 2, rootY = b.dh - 1;
-  for (let s = 0; s < b.dh * 0.4 && s <= limit; s += 0.6) for (const thick of [-1, 0, 1]) b.dot(rootX + thick, rootY - s, gold);
-  for (const side of [-1, 1]) branch(rootX, rootY - b.dh * 0.4, -Math.PI / 2 + side * 1.25, -side, reach, b.dh * 0.4, 0);
-  b.flush();
-  gems.forEach(([x, y, born], index) => {
-    if (hash(index, 7) < 0.45 || born > limit - 6) return;
-    const kind = Math.floor(hash(index, 8) * 5);
-    g.set(Math.floor(x / 2), Math.floor(y / 4), '◆●▪◉▲'[kind]!, mix(g.paint.fan(kind / 2 - 1), '#ffffff', 0.35 * tri(t * 0.5 + hash(index, 9))), undefined, true);
-  });
-  return g.finish();
-};
-
-// Star-and-cross tilework. Each star turns against its neighbours like a gear, and a slow wave of light crosses the wall.
-const zellige: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const tile = Math.max(6, p.ph / Math.max(1, Math.round(p.ph / 14)));
-  const strap = g.paint.ink(0.95), ground = mix(panelBackground, g.paint.fan(-0.9), 0.3);
-  const turn = smooth(fract(t / 4) * 2.2) * Math.PI / 4;
-  for (let y = 0; y < p.ph; y++) {
-    for (let x = 0; x < p.pw; x++) {
-      const tx = Math.floor((x + 0.5 - p.pw / 2) / tile), ty = Math.floor((y + 0.5) / tile);
-      const lx = ((x + 0.5 - p.pw / 2) / tile - tx) * 2 - 1, ly = ((y + 0.5) / tile - ty) * 2 - 1;
-      const spin = ((tx + ty) & 1 ? -1 : 1) * turn;
-      const rx = Math.abs(lx * Math.cos(spin) - ly * Math.sin(spin)), ry = Math.abs(lx * Math.sin(spin) + ly * Math.cos(spin));
-      // An eight-pointed star is a square laid over the same square turned an eighth.
-      const star = Math.min(Math.max(rx, ry), (rx + ry) / Math.SQRT2);
-      const wave = 0.5 + 0.5 * Math.sin((tx * 0.9 + ty * 0.6) - t * 0.8);
-      const line = 1.5 / tile;
-      if (Math.abs(star - 0.62) < line || Math.abs(star - 0.3) < line * 0.7) p.px(x, y, strap);
-      else if (star < 0.3) p.px(x, y, mix(ground, g.paint.fan(0.9), 0.5 + 0.5 * wave));
-      else if (star < 0.62) p.px(x, y, mix(ground, g.paint.fan(-0.6 + ((tx + ty) & 1) * 0.5), 0.45 + 0.5 * wave));
-      else {
-        // What is left between four stars is the cross; give it a diamond at its heart.
-        const cross = Math.abs(Math.abs(lx) - 1) + Math.abs(Math.abs(ly) - 1);
-        p.px(x, y, cross < 0.26 ? mix(ground, g.paint.accent, 0.55 + 0.45 * (1 - wave)) : Math.abs(cross - 0.26) < line * 1.4 ? strap : ground);
-      }
-    }
-  }
-  p.flush();
-  return g.finish();
-};
-
 export const galleryReceiverBuilders = {
   mondrian,
   lichtenstein,
   haring,
-  klimt,
-  zellige
 };

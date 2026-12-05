@@ -87,23 +87,8 @@ const popPanels = scene((p, t, c, accent) => {
   }
 });
 
-// Every idle logo at once: a dozen shapes rattling round the panel, trading colours whenever two of them cross, and flashing when one finds a corner.
-const bounceParty = scene((p, t, c, accent) => {
-  wash(p, () => c('#05060c'));
-  const tones = ['#ff3b6b', '#35d0ff', '#ffd23a', '#7dff5a', '#c05cff', accent].map(c), count = Math.max(4, Math.round(p.pw * p.ph / 260));
-  const fold = (d: number, range: number): number => range > 0 ? range - Math.abs(d % (2 * range) - range) : 0;
-  const at = (n: number, when: number): [number, number, number] => { const size = 3 + Math.floor(hash(n, 1) * 4), rx = p.pw - size * 2, ry = p.ph - size, dx = when * (7 + 9 * hash(n, 2)) + hash(n, 3) * 90, dy = when * (4 + 6 * hash(n, 4)) + hash(n, 5) * 50; return [fold(dx, rx), fold(dy, ry), Math.floor(dx / Math.max(1, rx)) + Math.floor(dy / Math.max(1, ry))]; };
-  for (let n = 0; n < count; n++) for (let trail = 5; trail >= 0; trail--) {
-    const [x, y, hits] = at(n, t - trail * 0.05), size = 3 + Math.floor(hash(n, 1) * 4), tone = tones[(((n + hits) % 6) + 6) % 6]!, kind = n % 3, corner = (x < 1.5 || x > p.pw - size * 2 - 1.5) && (y < 1.5 || y > p.ph - size - 1.5);
-    for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size * 2; dx++) {
-      const u = dx / (size * 2 - 1) * 2 - 1, v = dy / (size - 1) * 2 - 1, inside = kind === 0 ? true : kind === 1 ? u * u + v * v <= 1.05 : Math.abs(u) + Math.abs(v) <= 1.05;
-      if (inside) p.px(Math.round(x) + dx, Math.round(y) + dy, trail ? mix(c('#05060c'), tone, 0.34 - trail * 0.05) : corner ? '#ffffff' : mix(tone, '#ffffff', dy === 0 ? 0.35 : 0));
-    }
-  }
-});
-
 export const cityscapeReceiverBuilders = {
   'tokyo-rain': tokyoRain,
   'chicago-snow': chicagoSnow, 'sydney-harbor': sydneyHarbor,
-  'pop-panels': popPanels, 'bounce-party': bounceParty
+  'pop-panels': popPanels
 };

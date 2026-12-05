@@ -1,7 +1,5 @@
 import {panelBackground} from '../theme.js';
 import {clamp, fract, grid, hash, mix, noise, pixels, sceneColors, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
-
-const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number) => string | undefined): void => {
   for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
     const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
@@ -139,40 +137,9 @@ const kites: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// The lift: a shaft in cross-section, the car answering calls, and the indicator over the door counting the floors.
-const elevator: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const floors = Math.max(2, g.h), shaft = Math.max(8, Math.min(14, Math.floor(g.w * 0.2))), left = Math.floor(g.w / 2 - shaft / 2);
-  const trip = Math.floor(t / 5), from = Math.floor(hash(trip, 1) * floors), to = Math.floor(hash(trip + 1, 1) * floors), local = t - trip * 5;
-  // Two seconds between any two floors, then the doors: open, wait, close.
-  const moving = smooth(clamp(local / 2.4)), at = from + (to - from) * moving, doors = local > 2.6 && local < 4.6 ? smooth(clamp(Math.min(local - 2.6, 4.6 - local) * 2.5)) : 0;
-  for (let row = 0; row < g.h; row++) {
-    const floor = floors - 1 - row;
-    g.set(left - 1, row, '│', g.paint.ink(0.5)); g.set(left + shaft, row, '│', g.paint.ink(0.5));
-    g.write(left - 5, row, pad(floor + 1, 2), Math.round(at) === floor ? g.paint.accent : g.paint.ink(0.3));
-    for (let x = 0; x < shaft; x++) g.set(left + x, row, x === Math.floor(shaft / 2) ? '┆' : ' ', g.paint.ink(0.14));
-    const called = floor === to && moving < 1;
-    g.write(left + shaft + 2, row, called ? (to > from ? '▲' : '▼') : '·', called ? (Math.floor(t * 4) % 2 ? g.paint.fan(0.9) : g.paint.ink(0.5)) : g.paint.ink(0.2));
-    if (g.w > 50 && hash(floor, 7) > 0.4) g.write(left + shaft + 5, row, ['LOBBY', 'POST ROOM', 'RECORDS', 'STUDIO A', 'STUDIO B', 'NEWSROOM', 'LIBRARY', 'CANTEEN', 'TRANSMITTER', 'ROOF'][floor % 10]!, g.paint.ink(0.3));
-  }
-  const carRow = clamp(Math.round(floors - 1 - at), 0, g.h - 1), steel = mix(panelBackground, '#c8ccd6', 0.8), open = Math.round(doors * (shaft / 2 - 1));
-  for (let x = 0; x < shaft; x++) {
-    const gap = Math.abs(x - (shaft - 1) / 2) < open;
-    g.set(left + x, carRow, gap ? (Math.abs(x - (shaft - 1) / 2) < 1 ? '☻' : ' ') : '▓', gap ? '#2a2018' : steel, gap ? '#ffd98a' : steel);
-  }
-  if (g.w > 44) {
-    const dial = `${to > from && moving < 1 ? '▲' : to < from && moving < 1 ? '▼' : '■'} ${pad(Math.round(at) + 1, 2)}`;
-    g.write(Math.max(0, left - 16), Math.floor(g.h / 2), ` ${dial} `, '#ff5a3a', '#14080a');
-    if (g.h > 3) g.write(Math.max(0, left - 16), Math.floor(g.h / 2) + 1, moving < 1 ? 'going' : doors > 0.5 ? 'ding!' : '     ', g.paint.ink(0.4));
-  }
-  return g.finish();
-};
-
 export const everydayReceiverBuilders = {
   'train-window': trainWindow,
   'city-windows': cityWindows,
   'subway-map': subwayMap,
   kites,
-  elevator
 };

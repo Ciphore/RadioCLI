@@ -1,6 +1,6 @@
 import {TAU, clamp, fract, hash, kick, mix, noise, type Pixels} from './cell-canvas.js';
 import {lit, mirror, rain, ramp, scene, towers} from './cityscape-receivers.js';
-import {disc, snowfall, starlight, wash} from './festive-receivers.js';
+import {disc, starlight, wash} from './festive-receivers.js';
 
 // A world tour in the manner of the cityscapes: one landmark, one kind of light, one thing moving. Fixed palettes; greys on mono.
 type Tone = (hex: string) => string;
@@ -40,15 +40,6 @@ const santorini = scene((p, t, c) => { const w = Math.round(p.ph * 0.74); gradie
   const mx = p.pw * 0.55, my = w - p.ph * 0.4; for (let blade = 0; blade < 4; blade++) { const a = t * 0.8 + blade * TAU / 4; for (let s = 0; s < 5; s++) p.px(Math.round(mx + Math.cos(a) * s * 1.3), Math.round(my + Math.sin(a) * s), c('#ffffff')); }
   mirror(p, w, t, c('#1a4a9a'), 0.45); boat(p, Math.round(p.pw * 0.2 + Math.sin(t * 0.1) * 6), w + 3, c('#f2f2f2'), c('#ffffff'), 5); });
 
-const moscow = scene((p, t, c) => { const g = Math.round(p.ph * 0.84), sky = gradient(p, c, ['#101a3a', '#2a3466', '#5a5a8a'], g, '#e6ecf5'); starlight(p, t, g * 0.5, c('#ffffff'), sky(0));
-  const domes = [['#e0281e', '#ffffff'], ['#2a6ad8', '#ffd23a'], ['#2f9a4a', '#ffd23a'], ['#ffd23a', '#e0281e'], ['#8a2a8a', '#35d0ff']], cx = p.pw / 2;
-  for (let n = -2; n <= 2; n++) { const x = cx + n * p.ph * 0.28, tall = p.ph * (n === 0 ? 0.72 : 0.5 - Math.abs(n) * 0.05), r = p.ph * (n === 0 ? 0.09 : 0.11), pair = pick(domes, n + 2);
-    solid(p, x, g, tall * 0.62, () => r * 0.7, (dx, v) => dx % 2 === 0 && Math.floor(v * 8) % 2 ? c('#ffd98a') : c(v < 0.06 ? '#f2f6fb' : '#b8482e'));
-    // The onion: a bulb wider than its tower that tapers to a point, striped in a twist.
-    solid(p, x, g - tall * 0.62, tall * 0.38, v => v < 0.25 ? v * 1.2 : Math.sin(Math.min(1, (v - 0.2) * 1.25) * Math.PI * 0.82) * r * 1.5 + 0.4, (dx, v, wd) => Math.floor((dx / (wd + 0.1) + v * 2) * 3 + 9) % 2 ? c(pair[0]!) : c(pair[1]!)); p.px(Math.round(x), Math.round(g - tall) - 1, c('#ffd23a')); }
-  towers(p, g, 66, 0.08, 0.2, (n, dx, y, top) => y === top ? c('#f2f6fb') : lit(n, dx, y, g, 0.5) ? c('#ffd98a') : c('#3a2a2a'));
-  for (let x = 0; x < p.pw; x++) for (let y = g - Math.round(noise(x * 0.08, 3) * 2); y < p.ph; y++) p.px(x, y, c(mix('#f4f7fb', '#b3c0d6', (y - g + 2) / (p.ph - g + 2)))); snowfall(p, t, Math.round(p.pw * p.ph / 24), c('#ffffff')); });
-
 const istanbul = scene((p, t, c) => { const w = Math.round(p.ph * 0.72); gradient(p, c, DUSK, w, '#2a2a4a'); sun(p, p.pw * 0.78, w - p.ph * 0.06, p.ph * 0.15, w, c('#fff3b0'), c('#ff7a4a')); const ink = c('#1c1228');
   for (let x = 0; x < p.pw; x++) for (let y = w - Math.round(p.ph * (0.1 + 0.06 * noise(x * 0.08, 4))); y < w; y++) p.px(x, y, ink);
   const cx = p.pw * 0.42, r = p.ph * 0.2; disc(p, cx, w - p.ph * 0.12, r * 1.5, r, (_, dy) => dy > 0 ? undefined : ink); for (const side of [-1, 1]) disc(p, cx + side * r * 1.5, w - p.ph * 0.1, r * 0.8, r * 0.55, (_, dy) => dy > 0 ? undefined : ink);
@@ -66,15 +57,6 @@ const kyoto = scene((p, t, c) => { const g = Math.round(p.ph * 0.84); gradient(p
   for (let s = 1; s < 5; s++) p.px(cx, Math.round(g - tiers * tierH) - s, c('#ffd23a'));
   for (let lamp = 0; lamp < p.pw / 7; lamp++) { const x = lamp * 7 + 3; if (Math.abs(x - cx) < p.ph * 0.4) continue; for (let y = g - 5; y < g; y++) p.px(x, y, c('#1c1418')); for (let dy = 0; dy < 2; dy++) for (let dx = -1; dx <= 1; dx++) p.px(x + dx, g - 7 + dy, mix(c('#e0281e'), c('#ffd98a'), 0.3 + 0.4 * noise(t * 2, lamp))); }
   for (let leaf = 0; leaf < p.pw * p.ph / 60; leaf++) { const fall = fract(hash(leaf, 5) + t * (0.04 + 0.05 * hash(leaf, 6))); p.px(Math.floor(((hash(leaf, 7) * p.pw + Math.sin(t + leaf) * 3 + fall * 10) % p.pw + p.pw) % p.pw), Math.floor(fall * p.ph), c(pick(['#e0281e', '#ff7a1a', '#ffb02a'], leaf))); } });
-
-const cabin = scene((p, t, c, accent) => { const g = Math.round(p.ph * 0.78), sky = gradient(p, c, ['#04081a', '#0c1838', '#16284a'], g, '#dfe8f4'); starlight(p, t, g * 0.7, c('#ffffff'), sky(0));
-  for (let x = 0; x < p.pw; x++) for (let y = 0; y < g * 0.6; y++) { const hem = g * (0.25 + 0.2 * noise(x * 0.04, t * 0.1, 3)), above = hem - y; if (above > -1 && above < g * 0.4) p.px(x, y, mix(p.at(x, y) ?? sky(y), mix(c('#3dff9a'), accent, clamp(above / (g * 0.3))), (0.3 + 0.5 * noise(x * 0.5, t * 0.8, 5)) * Math.exp(-above / (g * 0.16)))); }
-  for (let fir = 0; fir < p.pw / 6; fir++) { const x = Math.round((fir + hash(fir, 1)) * 6), tall = Math.round(p.ph * (0.2 + 0.2 * hash(fir, 2))); if (Math.abs(x - p.pw * 0.5) < p.ph * 0.45) continue; for (let row = 0; row < tall; row++) for (let dx = -Math.floor(row / 3); dx <= Math.floor(row / 3); dx++) p.px(x + dx, g - tall + row, row % 4 === 0 ? c('#e6ecf5') : c('#0c1c1c')); }
-  const cx = Math.round(p.pw * 0.5), cw = Math.round(p.ph * 0.4), ch = Math.round(p.ph * 0.22);
-  for (let dx = -cw - 2; dx <= cw + 2; dx++) { const roof = g - ch - Math.round((1 - Math.abs(dx) / (cw + 2)) * ch * 0.8); for (let y = roof; y < g; y++) p.px(cx + dx, y, y < roof + 2 ? c('#f4f7fb') : y < g - ch ? c('#3a241a') : Math.abs(dx) > cw ? (p.at(cx + dx, y) ?? sky(y)) : (g - y) % 2 ? c('#6b4428') : c('#5a381f')); }
-  for (const wx of [-cw * 0.55, cw * 0.4]) for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 5; dx++) p.px(Math.round(cx + wx) + dx, g - ch + 3 + dy, dx === 2 || dy === 2 ? c('#3a241a') : mix(c('#ff9a3a'), c('#ffe9a0'), noise(t * 3, dx + dy)));
-  for (let puff = 0; puff < 9; puff++) { const age = fract(t * 0.2 + puff / 9), x = cx + cw * 0.6 + age * 6 + Math.sin(age * 8) * 2, y = g - ch * 1.7 - age * p.ph * 0.35; if (y > 0) p.px(Math.round(x), Math.round(y), mix(p.at(Math.round(x), Math.round(y)) ?? sky(y), '#ffffff', 0.5 * (1 - age))); }
-  for (let x = 0; x < p.pw; x++) for (let y = g - Math.round(noise(x * 0.06, 9) * 2); y < p.ph; y++) p.px(x, y, c(mix('#f4f7fb', '#9fb0d0', (y - g + 2) / (p.ph - g + 2)))); snowfall(p, t, Math.round(p.pw * p.ph / 60), c('#ffffff')); });
 
 const stormLight = scene((p, t, c) => { const w = Math.round(p.ph * 0.7), strike = Math.floor(t / 4), flash = hash(strike, 1) > 0.4 ? Math.max(0, 1 - (t - strike * 4) * 4) : 0, sky = (y: number): string => mix(c(mix('#0a0e1a', '#232c40', y / w)), c('#d0d8ff'), flash * 0.5);
   for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, y < w ? mix(sky(y), c('#05070c'), noise(x * 0.04 + t * 0.1, y * 0.2, 2) > 0.55 ? 0.5 : 0) : c('#0a1420'));
@@ -104,7 +86,7 @@ const pierLights = scene((p, t, c, accent) => { const w = Math.round(p.ph * 0.66
 
 export const worldtourReceiverBuilders = {
   'hong-kong-harbor': hongKong, 'seattle-drizzle': seattle,
-  'cairo-dusk': cairo, 'santorini': santorini, 'moscow-snow': moscow,
-  'istanbul-dusk': istanbul, 'kyoto-lanterns': kyoto, 'aurora-cabin': cabin, 'storm-lighthouse': stormLight,
+  'cairo-dusk': cairo, 'santorini': santorini,
+  'istanbul-dusk': istanbul, 'kyoto-lanterns': kyoto, 'storm-lighthouse': stormLight,
   'pop-city': popCity, 'pier-lights': pierLights
 };

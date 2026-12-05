@@ -1,35 +1,6 @@
 import {panelBackground} from '../theme.js';
 import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 
-// A gas pipe with a speaker at one end: the standing wave inside decides how tall each flame burns.
-const rubensTube: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const pipe = Math.max(1, p.ph - 3);
-  const tallest = Math.max(1, pipe - 1);
-  const frame = Math.floor(t * 12.5);
-  // The pipe resonates in one mode, then slides to the next.
-  const stage = t / 6, mode = 2 + Math.floor(stage) % 4, slide = smooth(fract(stage) * 4 - 3);
-  const drive = 0.78 + 0.22 * kick(t);
-  const base = g.paint.fan(-0.85), body = g.paint.accent, tip = mix(g.paint.fan(0.7), '#ffffff', 0.55);
-  for (let x = 3; x < p.pw - 1; x += 2) {
-    const along = (x - 3) / Math.max(1, p.pw - 4);
-    const pressure = Math.abs(Math.sin(Math.PI * mode * along) * (1 - slide) + Math.sin(Math.PI * (mode + 1) * along) * slide);
-    const flame = tallest * (0.12 + 0.88 * pressure * drive) * (0.95 + 0.05 * hash(x, frame));
-    for (let rise = 0; rise < flame; rise++) {
-      const up = rise / flame;
-      const lean = up > 0.7 ? Math.round(Math.sin(t * 9 + x * 1.3) * 0.7) : 0;
-      p.px(x + lean, pipe - 1 - rise, up < 0.22 ? base : up < 0.68 ? mix(base, body, (up - 0.22) / 0.2) : mix(body, tip, (up - 0.68) / 0.32));
-    }
-  }
-  for (let x = 0; x < p.pw; x++) { p.px(x, pipe, g.paint.ink(0.62)); p.px(x, pipe + 1, g.paint.ink(0.3)); }
-  // The speaker: a box on the left end whose cone jumps with the beat.
-  for (let y = Math.max(0, pipe - 2); y < Math.min(p.ph, pipe + 3); y++) for (let x = 0; x < 2 + Math.round(kick(t)); x++) p.px(x, y, g.paint.ink(0.85));
-  p.flush();
-  return g.finish();
-};
-
 const WAVES: [number, number][][] = [
   [1, 3, 5, 7, 9].map(n => [n, 4 / (Math.PI * n)]),
   [1, 2, 3, 4, 5, 6].map(n => [n, 2 / (Math.PI * n) * (n % 2 ? 1 : -1)]),
@@ -281,7 +252,6 @@ const infinityMirror: Builder = (pulse, width, height, theme) => {
 };
 
 export const cabinetReceiverBuilders = {
-  'rubens-tube': rubensTube,
   epicycles,
   snowflake,
   'flower-of-life': flowerOfLife,

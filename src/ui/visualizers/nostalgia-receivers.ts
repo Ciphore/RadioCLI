@@ -3,46 +3,6 @@ import {panelBackground} from '../theme.js';
 import {TAU, braille, clamp, fract, grid, hash, kick, mix, mulberry, pixels, replay, seconds, smooth, tri, type Builder, type Run} from './cell-canvas.js';
 const BLOCKS = ' ▁▂▃▄▅▆▇█';
 
-const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-
-// You won. The foundations empty themselves a card at a time, and each one bounces away leaving its whole flight behind.
-const solitaire: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const interval = 1.1, cycle = 52 * interval + 6;
-  const epoch = Math.floor(t / cycle), local = t - epoch * cycle;
-  const face = mix(g.paint.accent, '#ffffff', 0.86);
-  const inks = [mix(g.paint.accent, '#000000', 0.3), '#1c1c1c'];
-  // Each card keeps a faint tint of its own, so its flight stays legible inside the pile-up.
-  const papers = Array.from({length: 52}, (_, i) => mix(face, g.paint.fan(hash(i >> 2, i & 3) * 2 - 1), 0.3));
-  const shadows = papers.map(paper => mix(paper, '#000000', 0.45));
-  const card = (x: number, y: number, rank: number, suit: number): void => {
-    const paper = papers[rank * 4 + suit]!;
-    g.write(x, y, (RANKS[rank]! + '♥♠♦♣'[suit]!).padEnd(4), inks[suit % 2]!, paper);
-    g.write(x, y + 1, '    ', paper, paper);
-    g.write(x, y + 2, '▁▁▁▁', shadows[rank * 4 + suit]!, paper);
-  };
-  const pile = (suit: number): number => g.w >= 26 ? g.w - 5 * (4 - suit) - 1 : suit * 5;
-  const launched = Math.min(52, Math.floor(local / interval) + 1);
-  for (let suit = 0; suit < 4; suit++) {
-    const top = 12 - Math.ceil((launched - suit) / 4);
-    if (top >= 0) card(pile(suit), 0, top, suit);
-  }
-  const floor = Math.max(0, g.h - 3);
-  for (let k = 0; k < launched; k++) {
-    let x = pile(k % 4), y = 0, lastX = NaN, lastY = NaN;
-    const vx = (hash(k, epoch + 1) < 0.5 ? -1 : 1) * (5 + 9 * hash(k, epoch + 2));
-    let vy = -4 * hash(k, epoch + 3);
-    for (let step = Math.floor((local - k * interval) / 0.04); step >= 0 && x > -4 && x < g.w; step--) {
-      const cx = Math.round(x), cy = Math.round(y);
-      if (cx !== lastX || cy !== lastY) card(lastX = cx, lastY = cy, 12 - Math.floor(k / 4), k % 4);
-      vy += 26 * 0.04; x += vx * 0.04; y += vy * 0.04;
-      if (y > floor) { y = floor; vy *= -0.78; }
-    }
-  }
-  return g.finish();
-};
-
 type Maze = {size: number; wall: Uint8Array; tour: [number, number][]};
 let mazeCache: Maze | undefined;
 
@@ -289,7 +249,6 @@ const shortwave: Builder = (pulse, width, height, theme) => {
 };
 
 export const nostalgiaReceiverBuilders = {
-  solitaire,
   'maze-3d': maze3d,
   sand,
   'galton-board': galtonBoard,

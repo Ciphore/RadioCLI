@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, tri, type Builder, type Pixels} from './cell-canvas.js';
 
 // Places keep their own colours, like the scenes they sit beside; mono renders them in greys.
 const tint = (theme: ThemeName) => (hex: string): string => {
@@ -315,87 +315,6 @@ const island = (p: Pixels, base: number, t: number, c: (hex: string) => string, 
   landmark(0.46, 0.66, rise => (rise > 0.86 ? 0.8 : rise > 0.72 ? 1.6 : rise > 0.5 ? 2.6 : 3.6) * s, Math.round(p.ph * 0.12), '#ffffff');
   landmark(0.64, 0.56, rise => (rise > 0.8 ? (1 - rise) * 9 + 0.3 : 2.2) * s, Math.round(p.ph * 0.07), '#ffe9a0');
   landmark(0.2, 0.62, rise => (3.4 - rise * 2.2) * s, Math.round(p.ph * 0.1));
-};
-
-// Twice a year the sun sets dead in line with the cross streets, and the whole canyon lights up.
-export const manhattanHenge: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = tint(theme);
-  const vx = p.pw / 2, vy = Math.round(p.ph * 0.6);
-  const sink = fract(t / 36), sunY = vy - p.ph * 0.3 + sink * p.ph * 0.34, sunR = Math.max(2, p.ph * 0.17);
-  const sky = (y: number): string => c(ramp(['#2b1b52', '#a23a5e', '#ff8a3c', '#ffd27a'], y / vy));
-  wash(p, y => y < vy ? sky(y) : c('#20131a'));
-  orb(p, vx, sunY, sunR * 2.6, (d, _, y) => y < vy ? mix(sky(y), c('#fff0b0'), 0.6 * (1 - d) ** 1.4) : undefined);
-  orb(p, vx, sunY, sunR, (_, __, y) => y < vy ? c('#fff7d0') : undefined);
-  // Street: light pours down it from the vanishing point, with lane dashes and a line of cabs.
-  for (let y = vy; y < p.ph; y++) {
-    const depth = (y - vy + 1) / (p.ph - vy), half = depth * p.pw * 0.36 + 1;
-    for (let x = Math.round(vx - half); x <= vx + half; x++) {
-      const across = (x - vx) / half;
-      const dash = Math.abs(across) < 0.05 && fract(1 / depth * 0.6 + t * 0.8) < 0.5;
-      p.px(x, y, dash ? c('#ffe9a0') : mix(c('#3a2420'), c('#ffb060'), (1 - Math.abs(across)) ** 2 * (1 - depth * 0.6) * (0.9 - sink * 0.4)));
-    }
-  }
-  // Walls: each side is a run of blocks that grow taller and wider as they come towards the viewer.
-  for (const side of [-1, 1]) for (let n = 9; n >= 0; n--) {
-    const nearEdge = (n + 1) / 10, farEdge = n / 10;
-    const x0 = vx + side * (2 + farEdge ** 1.7 * p.pw * 0.52), x1 = vx + side * (2 + nearEdge ** 1.7 * p.pw * 0.52);
-    const tall = (0.35 + 0.65 * hash(n + (side > 0 ? 50 : 0), 9)) * 1.25;
-    for (let x = Math.round(Math.min(x0, x1)); x <= Math.max(x0, x1); x++) {
-      const along = Math.abs(x - vx) / (p.pw * 0.52), scale = 0.06 + along ** 1.2 * 0.94;
-      const top = Math.round(vy - scale * p.ph * 1.1 * tall), foot = Math.round(vy + scale * (p.ph - vy) * 1.02);
-      for (let y = Math.max(0, top); y < Math.min(p.ph, foot); y++) {
-        // The faces that look down the street catch the sun; the windows burn with it.
-        const rim = Math.abs(x - x0) < 1.2;
-        const pane = Math.floor((y - top) / Math.max(1, scale * 3)) % 2 === 1 && Math.floor(Math.abs(x - x0) / Math.max(1, scale * 2.4)) % 2 === 1;
-        p.px(x, y, rim ? c(mix('#ffb060', '#ffe9b0', 1 - sink)) : pane ? mix(c('#1a0f1a'), c('#ff9a4a'), (1 - along) * 0.9 * (1 - sink * 0.5)) : c(mix('#120b16', '#2a1620', along)));
-      }
-    }
-  }
-  for (let cab = 0; cab < 5; cab++) {
-    const depth = fract(hash(cab, 1) + t * 0.05) ** 2, y = Math.round(vy + depth * (p.ph - vy - 1)), lane = (cab % 2 ? 0.3 : -0.3) * (depth * p.pw * 0.36 + 1);
-    for (let dx = 0; dx <= Math.round(depth * 3); dx++) p.px(Math.round(vx + lane) + dx, y, c('#ffd21a'));
-  }
-  p.flush();
-  return g.finish();
-};
-
-// The island under snow: flakes drifting past the lit towers and settling on the bare trees of the park.
-export const manhattanSnow: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = tint(theme);
-  const base = Math.round(p.ph * 0.8);
-  const sky = (y: number): string => c(ramp(['#1a2238', '#343f5c', '#6b6f88'], y / base));
-  wash(p, y => y < base ? sky(y) : c('#e6ecf5'));
-  island(p, base, t, c, '#1b2030', '#ffd486', 0.5, sky);
-  for (let x = 0; x < p.pw; x++) {
-    const drift = base - Math.round(1 + noise(x * 0.07, 2) * 2);
-    for (let y = drift; y < p.ph; y++) p.px(x, y, mix(c('#f4f7fb'), c('#b3c0d6'), (y - drift) / (p.ph - drift + 1)));
-  }
-  for (let tree = 0; tree < p.pw / 9; tree++) {
-    const x = Math.round((tree + hash(tree, 1)) * 9), tall = Math.round(p.ph * (0.12 + 0.1 * hash(tree, 2)));
-    stroke(p, x, p.ph - 2, x, p.ph - 2 - tall, 0.3, c('#2a2420'));
-    for (const side of [-1, 1]) for (let limb = 1; limb <= 3; limb++) {
-      const y = p.ph - 2 - tall * limb / 3.4, reach = (4 - limb) * 1.4;
-      stroke(p, x, y, x + side * reach, y - reach * 0.7, 0.3, c('#2a2420'));
-      p.px(Math.round(x + side * reach), Math.round(y - reach * 0.7) - 1, c('#ffffff'));
-    }
-  }
-  for (let lamp = 0; lamp < p.pw / 22; lamp++) {
-    const x = Math.round((lamp + 0.5) * 22);
-    for (let y = p.ph - 6; y < p.ph - 1; y++) p.px(x, y, c('#1b2030'));
-    orb(p, x + 0.5, p.ph - 6.5, 3, (d, px, py) => mix(p.at(px, py) ?? c('#343f5c'), c('#ffd98a'), 0.7 * (1 - d)));
-  }
-  for (let flake = 0; flake < p.pw * p.ph / 22; flake++) {
-    const fall = fract(hash(flake, 5) + t * (0.05 + 0.08 * hash(flake, 6)));
-    p.px(Math.floor(((hash(flake, 7) * p.pw + Math.sin(t * 0.7 + flake) * 3 + t * 1.5) % p.pw + p.pw) % p.pw), Math.floor(fall * p.ph), c(hash(flake, 8) > 0.5 ? '#ffffff' : '#c3cee0'));
-  }
-  p.flush();
-  return g.finish();
 };
 
 // From the harbour at dusk: the skyline lit, its lights running down the water, and a ferry working across.

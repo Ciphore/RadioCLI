@@ -182,8 +182,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    # Issue #55 was reported on Node 26. This additive renderer check keeps
-    # the maintained Node 22/24 platform and playback matrix unchanged.
+    # Check the newer runtime separately from the release evidence matrix.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -201,6 +200,20 @@ jobs:
         env:
           VITEST_MAX_WORKERS: '1'
         run: npx vitest run src/cli-tui-runtime.test.ts src/ui/components/ReceiverVisualRow.test.tsx src/ui/visual-baseline.test.tsx src/ui/portable-render.test.tsx src/ui/receiver-animation.test.tsx
+
+      - name: Install native Linux playback fixture
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y mpv
+
+      - name: Install pinned native macOS or Windows playback fixture
+        if: runner.os != 'Linux'
+        run: node scripts/install-smoke-mpv.mjs
+
+      - name: Receiver switching during native playback
+        env:
+          RADIOCLI_REQUIRE_TUI_RECOVERY: '1'
+          VITEST_MAX_WORKERS: '1'
+        run: npx vitest run src/player/player-controller.test.ts src/agent/tui-recovery.native.test.ts
 
   playback-smoke:
     name: Playback Smoke

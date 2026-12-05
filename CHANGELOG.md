@@ -97,7 +97,7 @@ All notable changes to RadioCLI are documented in this file.
 
 - Retired 117 receiver styles during visual review and grouped the remaining
   styles by visual similarity in the terminal player and web gallery.
-- Retired another 103 receiver styles, bringing the total to 205. Saved
+- Retired another 127 receiver styles, bringing the total to 181. Saved
   selections for retired styles fall back to Ultra Code.
 - Updated only changed terminal rows during animation and removed the shared
   ten-second restart from gallery previews other than Ultra Code.
@@ -135,6 +135,8 @@ All notable changes to RadioCLI are documented in this file.
 
 ### Fixed
 
+- On macOS with mpv 0.41, prefer AVFoundation to avoid a CoreAudio crash when
+  audio devices change.
 - Capital `A` and `!` can be typed in the country filter and the AirPlay code
   field instead of opening alarm controls.
 - A Scoop extras bucket that was already added no longer aborts setup.
