@@ -113,7 +113,7 @@ All notable changes to RadioCLI are documented in this file.
 
 - Retired 117 receiver styles during visual review and grouped the remaining
   styles by visual similarity in the terminal player and web gallery.
-- Retired another 127 receiver styles, bringing the total to 181. Saved
+- Retired another 136 receiver styles, bringing the total to 172. Saved
   selections for retired styles fall back to Ultra Code.
 - Updated only changed terminal rows during animation and removed the shared
   ten-second restart from gallery previews other than Ultra Code.

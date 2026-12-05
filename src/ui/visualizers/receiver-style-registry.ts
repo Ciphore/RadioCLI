@@ -39,25 +39,19 @@ export const receiverStyleRegistry = [
   {id: 'gallop-fine', maxRows: 18, minRows: 7},
 
   // Pulses, dot fields, and optical patterns
-  {id: 'breathe', maxRows: 14, minRows: 7},
   {id: 'hive-pulse', maxRows: 14, minRows: 7},
   {id: 'halftone-wave', maxRows: 14, minRows: 7},
   {id: 'moire-ii', maxRows: 14, minRows: 7},
   {id: 'infinity-mirror', maxRows: 14, minRows: 7},
   {id: 'tunnel', maxRows: 14, minRows: 7},
-  {id: 'phyllotaxis', maxRows: 14, minRows: 7},
   {id: 'flower-of-life', maxRows: 14, minRows: 7},
   {id: 'snowflake', maxRows: 14, minRows: 7},
-  {id: 'kaleidoscope', maxRows: 14, minRows: 7},
 
   // Scopes and geometric curves
   {id: 'lissajous', maxRows: 14, minRows: 7},
   {id: 'phase-scope', maxRows: 14, minRows: 7},
   {id: 'avs-superscope', maxRows: 14, minRows: 7},
-  {id: 'epicycles', maxRows: 14, minRows: 7},
   {id: 'torus-knot-ii', maxRows: 14, minRows: 7},
-  {id: 'gyroscope', maxRows: 14, minRows: 7},
-  {id: 'plenoptic', maxRows: 14, minRows: 7},
   {id: 'string-art', maxRows: 14, minRows: 7},
   {id: 'chladni', maxRows: 14, minRows: 7},
 
@@ -74,7 +68,6 @@ export const receiverStyleRegistry = [
   // Waves, folds, and vector fields
   {id: 'braille-wave-ii', maxRows: 14, minRows: 7},
   {id: 'silk', maxRows: 14, minRows: 7},
-  {id: 'silk-fold', maxRows: 14, minRows: 7},
   {id: 'ribbon', maxRows: 12, minRows: 7},
   {id: 'afterglow', maxRows: 14, minRows: 7},
   {id: 'contour-stack', maxRows: 14, minRows: 7},
@@ -94,7 +87,6 @@ export const receiverStyleRegistry = [
 
   // Meters and light bars
   {id: 'heartbeat', maxRows: 14, minRows: 7},
-  {id: 'bars-and-waves', maxRows: 14, minRows: 7},
   {id: 'spectrogram', maxRows: 12, minRows: 7},
   {id: 'leds', maxRows: 10, minRows: 7},
   {id: 'radial-eq', maxRows: 14, minRows: 7},
@@ -117,7 +109,6 @@ export const receiverStyleRegistry = [
   {id: 'boot-sequence', maxRows: 14, minRows: 7},
   {id: 'progress-bars', maxRows: 14, minRows: 7},
   {id: 'shortwave', maxRows: 14, minRows: 7},
-  {id: 'subway-map', maxRows: 14, minRows: 7},
   {id: 'test-card', maxRows: 14, minRows: 7},
   {id: 'laser-show', maxRows: 14, minRows: 7},
 
@@ -308,7 +299,9 @@ const retiredReceiverStyleNames = [
   'spikes', 'piano-roll', 'arc-tiles', 'weave-lines', 'zellige',
   'kaleidoscope-ii', 'klimt', 'glyph-tide', 'aurora-cabin', 'manhattan-henge',
   'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
-  'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led'
+  'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led',
+  'breathe', 'phyllotaxis', 'kaleidoscope', 'epicycles', 'gyroscope', 'plenoptic',
+  'silk-fold', 'bars-and-waves', 'subway-map'
 ] as const;
 
 const retiredReceiverStyles = new Set<string>(retiredReceiverStyleNames);

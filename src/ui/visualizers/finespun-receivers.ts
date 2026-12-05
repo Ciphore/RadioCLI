@@ -57,8 +57,6 @@ const eyeWall = field((u, v, t) => { const [d, a] = polar(u * 0.72, v), f = frac
 const starNursery = field((u, v, t, x, y) => { const n = fbm(u * 1.7 + t * 0.03 + fbm(u * 2 + 4, v * 2 - t * 0.02, 9) * 0.9, v * 2.3, 1); return hash(x * 3.3, y * 7.1) > 0.9955 ? [0, 1.25] : [fbm(u * 1.2 - t * 0.02, v * 1.5, 5) * 3 - 1.5, clamp((n - 0.36) * 2.4)]; });
 // After Motion Contour: the spectrum as six outlines standing one behind another, each a moment older than the one in front.
 const contourStack = fine((c, t) => { for (let layer = 5; layer >= 0; layer--) for (let x = 0; x < c.dw; x++) { const u = x / (c.dw - 1), level = clamp(0.05 + band(u * 16 + layer * 1.1, t - layer * 0.22) * 1.05) * Math.sin(u * Math.PI) ** 0.5, foot = c.dh - 2 - layer * c.dh * 0.075, top = foot - level * c.dh * (0.8 - layer * 0.07); for (let y = Math.round(top) + 2; y <= foot; y++) c.put(x, y, 0.85 - layer * 0.34, layer ? 0 : 0.16); c.stamp(x, top, layer ? 0.8 : 1.2, 0.85 - layer * 0.34, 1.1 - layer * 0.14); } });
-// After Silk: cloth shown by its threads alone, bunching into dark folds and spreading over the rises.
-const silkFold = field((u, v, t) => { const phase = v * 24 + 3.2 * Math.sin(u * 2.4 + t * 0.4) + 2.2 * Math.sin(u * 5.1 - t * 0.6 + v * 3), lit = 0.5 + 0.5 * Math.sin(u * 3 + t * 0.5 + v * 2); return fract(phase) < 0.3 + 0.3 * lit ? [Math.sin(phase * 0.21 + t * 0.1), 0.6 + 0.5 * lit] : null; });
 // After Harmonograph: a pen on two pendulums, the drawing tightening as the swing dies away.
 // After Goniometer: left against right, the trace leaning and fattening as the two channels fall in and out of phase.
 const phaseScope = fine((c, t) => { const cx = c.dw / 2, cy = c.dh / 2, r = c.dh * 0.46; for (let k = -r; k <= r; k++) { c.put(cx + k * 1.4, cy + k, 0, 0.22); c.put(cx - k * 1.4, cy + k, 0, 0.22); } for (let i = 0; i < 700; i++) { const when = t - i * 0.0011, l = Math.sin(when * 31) * 0.62 + Math.sin(when * 73 + 1) * 0.3, rr = Math.sin(when * 31 + 0.9 + Math.sin(t * 0.5)) * 0.62 + Math.sin(when * 67) * 0.3, e = 0.55 + 0.45 * kick(t); c.stamp(cx + (l - rr) * r * 2.4 * e, cy - (l + rr) * r * 0.62 * e, i < 120 ? 1.1 : 0.75, i / 350 - 1, 1.1 - i / 900); } });
@@ -71,7 +69,7 @@ const poolLight = field((u, v, t) => { const wx = u * 4.6 + fbm(u * 2 + t * 0.2,
 
 export const finespunReceiverBuilders = {
   'hive-pulse': hivePulse, 'spiral-arms': spiralArms, 'eye-wall': eyeWall,
-  'star-nursery': starNursery, 'contour-stack': contourStack, 'silk-fold': silkFold,
+  'star-nursery': starNursery, 'contour-stack': contourStack,
   'phase-scope': phaseScope, 'radial-spectrum': radialSpectrum, 'spectrum-fall': spectrumFall,
   'pool-light': poolLight
 };

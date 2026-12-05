@@ -1,5 +1,4 @@
-import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, textPixel, tri, type Builder, type Rgb} from './cell-canvas.js';
+import {TAU, clamp, fract, grid, hash, kick, pixels, seconds, textPixel, tri, type Builder, type Rgb} from './cell-canvas.js';
 
 // The idle logo that never quite hits the corner, changing colour off every wall.
 const bounce: Builder = (pulse, width, height, theme) => {
@@ -89,47 +88,6 @@ const quilt: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Three gimbal rings, each turning inside the last, around a spinning rotor.
-const gyroscope: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const radius = b.dh * 0.47;
-  const stretch = clamp(b.dw / b.dh / 1.5, 1, 1.4);
-  type Turn = (p: Rgb) => Rgb;
-  const aboutX = (a: number): Turn => { const c = Math.cos(a), s = Math.sin(a); return ([x, y, z]) => [x, y * c - z * s, y * s + z * c]; };
-  const aboutY = (a: number): Turn => { const c = Math.cos(a), s = Math.sin(a); return ([x, y, z]) => [x * c + z * s, y, z * c - x * s]; };
-  const shades = new Map<number, string[]>();
-  const shade = (tint: number, depth: number): string => {
-    let ramp = shades.get(tint);
-    if (!ramp) shades.set(tint, ramp = Array.from({length: 8}, (_, i) => mix(panelBackground, g.paint.fan(tint), 0.4 + 0.6 * i / 7)));
-    return ramp[Math.round(clamp((depth + 1) / 2) * 7)]!;
-  };
-  // Innermost turn first: each ring inherits every turn outside it.
-  const turns: Turn[] = [aboutX(0.35), aboutY(t * 0.5), aboutX(t * 0.9), aboutY(t * 1.3), aboutX(t * 1.7 + kick(t) * 0.3)];
-  const plot = (point: Rgb, depth: number, tint: number): void => {
-    let p = point;
-    for (let i = depth; i >= 0; i--) p = turns[i]!(p);
-    const lens = 3.2 / (3.2 - p[2]);
-    b.dot(b.dw / 2 - 0.5 + p[0] * lens * radius * stretch, b.dh / 2 - 0.5 + p[1] * lens * radius, shade(tint, p[2]));
-  };
-  const count = Math.max(24, Math.round(radius * 9));
-  for (let ring = 0; ring < 3; ring++) {
-    const size = 0.92 - ring * 0.21;
-    for (let i = 0; i < count; i++) {
-      const a = i / count * TAU;
-      for (const rim of [size, size * 0.95]) plot(ring % 2 ? [0, Math.cos(a) * rim, Math.sin(a) * rim] : [Math.cos(a) * rim, Math.sin(a) * rim, 0], ring + 2, ring * 0.6 - 0.6);
-    }
-  }
-  for (let i = 0; i < count; i++) {
-    const a = i / count * TAU + t * 9;
-    for (const spoke of [0.12, 0.24, 0.36]) plot([Math.cos(a) * spoke, 0, Math.sin(a) * spoke], 4, 0.9);
-    plot([0, (i / count * 2 - 1) * 0.5, 0], 4, 0.9);
-  }
-  b.flush();
-  return g.finish();
-};
-
 const ARROWS = '→↘↓↙←↖↑↗';
 
 // A weather chart of needles that swing to follow two drifting pressure systems.
@@ -156,6 +114,5 @@ export const screensaverReceiverBuilders = {
   bounce,
   gem,
   quilt,
-  gyroscope,
   'wind-map': windMap,
 };

@@ -105,7 +105,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   mesh: buildMesh,
   ribbon: buildRibbon,
   tunnel: buildTunnel,
-  kaleidoscope: buildKaleidoscope,
   constellation,
   'pulse-grid': buildPulseGrid,
   lissajous: buildLissajous,
@@ -114,7 +113,6 @@ const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
   nebula: buildNebula,
   silk: buildSilk,
   'ripple-tank': rippleTank,
-  phyllotaxis: buildPhyllotaxis,
   moire: buildMoire,
   galaxy: buildGalaxy,
   fern: buildFern,
@@ -925,46 +923,6 @@ function buildTunnel(
   return grid.map(row => lineFromCells(row, accent));
 }
 
-function buildKaleidoscope(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const grid = emptyMotionGrid(width, height, '#070a12');
-  const accent = themeAccent(theme);
-  const palette = ['#6ee7f2', '#8df084', '#ffd166', '#ff5f87', '#c06cff', '#66a3ff'];
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  const segment = Math.PI / 3;
-  const rotation = pulse * 0.05;
-  const glyphs = [' ', '·', '∘', '*', '✦', '◆', '█'];
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const dx = (x - cx) / 2.0;
-      const dy = y - cy;
-      const r = Math.sqrt(dx * dx + dy * dy);
-      let folded = (Math.atan2(dy, dx) + rotation) % segment;
-      folded = Math.abs(((folded + segment) % segment) - segment / 2);
-      const value = Math.sin(r * 0.9 - pulse * 0.2) + Math.cos(folded * 6 + r * 0.5 - pulse * 0.12);
-      const normalized = clampNumber((value + 2) / 4, 0, 1);
-      const glyphIndex = Math.min(glyphs.length - 1, Math.floor(normalized * glyphs.length));
-      if (glyphIndex === 0) {
-        continue;
-      }
-
-      const color =
-        theme === 'mono'
-          ? motionColorAt(normalized, theme)
-          : palette[Math.floor((normalized + rotation * 0.1) * palette.length) % palette.length] ?? accent;
-      paintCell(grid, x, y, glyphs[glyphIndex] ?? '·', color);
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
 function buildPulseGrid(
   pulse: number,
   width: number,
@@ -1262,35 +1220,6 @@ function buildSilk(
 
       previous = target;
     }
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildPhyllotaxis(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const accent = themeAccent(theme);
-  const palette = ['#6ee7f2', '#8df084', '#ffd166', '#ff5f87', '#c06cff', '#66a3ff'];
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const count = Math.min(540, Math.floor((dotsWide * dotsHigh) / 6));
-  const scale = (Math.min(dotsWide, dotsHigh) * 0.46) / Math.sqrt(Math.max(1, count));
-  const breath = 0.88 + 0.12 * Math.sin(pulse * 0.12);
-
-  for (let n = 0; n < count; n += 1) {
-    const angle = n * goldenAngle + pulse * 0.03;
-    const radius = scale * Math.sqrt(n) * breath;
-    const frac = n / count;
-    const color = theme === 'mono' ? motionColorAt(frac, theme) : palette[Math.floor(frac * palette.length) % palette.length] ?? accent;
-    brailleSet(canvas, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, color);
   }
 
   return brailleToLines(canvas, accent);

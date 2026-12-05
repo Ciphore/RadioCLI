@@ -1,14 +1,10 @@
 import type {ThemeName} from '../../types.js';
 import {themeAccent} from '../theme.js';
-import {band, clamp, kick, seconds, tri, type Builder} from './cell-canvas.js';
+import {clamp, kick, seconds, tri, type Builder} from './cell-canvas.js';
 
 type Cell = {text: string; color: string; backgroundColor?: string};
 type Line = {text: string; color: string; segments: Cell[]};
 type Ink = {tint: number};
-
-const wave = (s: number, t: number): number => (
-  Math.sin(s * 6.3 + t * 5.1) * 0.55 + Math.sin(s * 14.7 - t * 8.3) * 0.28 + Math.sin(s * 29 + t * 13.7) * 0.17
-) * (0.45 + 0.55 * kick(t));
 
 const TINTS = 64;
 const paletteCache = new Map<ThemeName, Float32Array>();
@@ -104,41 +100,6 @@ function surface(width: number, height: number, theme: ThemeName) {
   return {w, ph, half, stretch, U, gain, put, dot, line, trace, shade, finish};
 }
 
-// Classic WMP "Bars and Waves": mirrored blazing spectrum pillars with hot floating peaks and a dual oscilloscope wave.
-const barsAndWaves: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
-  const t = seconds(pulse);
-  const mid = Math.floor(s.ph / 2);
-  const pitch = s.w >= 48 ? 3 : 2, bars = Math.max(1, Math.ceil(s.w / pitch));
-  for (let b = 0; b < bars; b++) {
-    const idx = b / bars * 20;
-    const h = Math.round(band(idx, t) * (mid - 1));
-    let pk = h;
-    for (let k = 1; k < 10; k++) pk = Math.max(pk, Math.round(band(idx, t - k * 0.08) * (mid - 1) - k * 0.55));
-    for (let x = b * pitch; x < b * pitch + Math.max(1, pitch - 1); x++) {
-      for (let d = 0; d < h; d++) {
-        const f = d / Math.max(1, mid - 1);
-        const tint = 0.12 + 0.78 * f, lum = 0.42 + 0.52 * f;
-        s.put(x, mid - 1 - d, tint, lum);
-        s.put(x, mid + d, tint, lum * 0.85);
-      }
-      s.put(x, mid - 1 - pk, 0.96, 1.45);
-      s.put(x, mid + pk, 0.96, 1.15);
-    }
-  }
-  let p1: number | undefined, p2: number | undefined;
-  for (let x = 0; x < s.w; x++) {
-    const u = x / Math.max(1, s.w - 1) * 2 - 1;
-    const y1 = Math.round(mid + wave(u, t) * s.ph * 0.32);
-    const y2 = Math.round(mid + wave(u + 0.14, t - 0.12) * s.ph * 0.24);
-    s.trace(x, y1, p1, 0.88, 1.35);
-    s.trace(x, y2, p2, 0.25, 0.65);
-    s.put(x, y1 - 1, 0.75, 0.28); s.put(x, y1 + 1, 0.75, 0.28);
-    p1 = y1; p2 = y2;
-  }
-  return s.finish();
-};
-
 // Classic WMP "Blazing Colors": fluid iridescent interference bands folding outward from shifting focal points.
 const blazingColors: Builder = (pulse, width, height, theme) => {
   const s = surface(width, height, theme);
@@ -159,6 +120,5 @@ const blazingColors: Builder = (pulse, width, height, theme) => {
 };
 
 export const playervizReceiverBuilders = {
-  'bars-and-waves': barsAndWaves,
   'blazing-colors': blazingColors,
 };

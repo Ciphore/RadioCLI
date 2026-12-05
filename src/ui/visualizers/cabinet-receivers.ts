@@ -1,49 +1,6 @@
 import {panelBackground} from '../theme.js';
 import {TAU, braille, clamp, fract, grid, hash, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 
-const WAVES: [number, number][][] = [
-  [1, 3, 5, 7, 9].map(n => [n, 4 / (Math.PI * n)]),
-  [1, 2, 3, 4, 5, 6].map(n => [n, 2 / (Math.PI * n) * (n % 2 ? 1 : -1)]),
-  [1, 3, 5, 7].map(n => [n, 8 / (Math.PI * Math.PI * n * n) * (n % 4 === 1 ? 1 : -1)])
-];
-
-// Circles riding on circles. The last one's height, written out to the right, is a square wave, then a sawtooth, then a triangle.
-const epicycles: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const terms = WAVES[Math.floor(t / 10) % WAVES.length]!;
-  const unit = b.dh * 0.3;
-  const cx = Math.min(b.dw / 2, unit * 1.8), cy = b.dh / 2 - 0.5;
-  const tipAt = (when: number): [number, number] => {
-    let x = cx, y = cy;
-    for (const [n, size] of terms) { x += Math.cos(n * when * 1.5) * size * unit; y -= Math.sin(n * when * 1.5) * size * unit; }
-    return [x, y];
-  };
-  let x = cx, y = cy;
-  terms.forEach(([n, size], index) => {
-    const radius = Math.abs(size) * unit;
-    const ring = mix(panelBackground, g.paint.fan(index / Math.max(1, terms.length - 1) * 1.6 - 0.8), 0.8);
-    for (let i = 0; i < Math.max(10, radius * 5); i++) b.dot(x + Math.cos(i / Math.max(10, radius * 5) * TAU) * radius, y + Math.sin(i / Math.max(10, radius * 5) * TAU) * radius, ring);
-    const nx = x + Math.cos(n * t * 1.5) * size * unit, ny = y - Math.sin(n * t * 1.5) * size * unit;
-    b.line(x, y, nx, ny, g.paint.ink(0.9));
-    x = nx; y = ny;
-  });
-  const paper = Math.round(cx + unit * 2.2);
-  if (paper < b.dw - 8) {
-    for (let dash = Math.round(x); dash < paper; dash += 3) b.dot(dash, y, g.paint.ink(0.4));
-    let last = y;
-    for (let gx = paper; gx < b.dw; gx++) {
-      const [, wy] = tipAt(t - (gx - paper) / 24);
-      b.line(gx, last, gx, wy, g.paint.fan(0.85 - (gx - paper) / (b.dw - paper) * 1.2));
-      last = wy;
-    }
-  }
-  b.flush();
-  g.set(Math.floor(x / 2), Math.floor(y / 4), '●', g.paint.ink(1), undefined, true);
-  return g.finish();
-};
-
 // No two alike: six arms and their mirror images, branching as they freeze outward, then gone.
 const snowflake: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -226,7 +183,6 @@ const fairIsle: Builder = (pulse, width, height, theme) => {
 
 
 export const cabinetReceiverBuilders = {
-  epicycles,
   snowflake,
   'flower-of-life': flowerOfLife,
   knotwork,

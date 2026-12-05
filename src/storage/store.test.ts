@@ -1071,7 +1071,8 @@ describe('JsonLibraryStore', () => {
     ['receiver.json', 'tracker'],
     ['receiver-v2.json', 'tracker'],
     ['receiver-v2.json', 'orbit-rings'],
-    ['receiver-v2.json', 'nixie-deck']
+    ['receiver-v2.json', 'nixie-deck'],
+    ['receiver-v2.json', 'breathe']
   ])('opens a library with a retired receiver in %s (%s)', (suffix, receiverStyle) => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
@@ -1087,7 +1088,7 @@ describe('JsonLibraryStore', () => {
     expect(reopened.snapshot().favorites).toEqual(store.snapshot().favorites);
   });
 
-  it.each(['braille-wave', 'golden-gate', 'torus-knot', 'harmonograph', 'lorenz', 'caustics'])('migrates the retired %s selection in the shared library', receiverStyle => {
+  it.each(['braille-wave', 'golden-gate', 'torus-knot', 'harmonograph', 'lorenz', 'caustics', 'kaleidoscope'])('migrates the retired %s selection in the shared library', receiverStyle => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');

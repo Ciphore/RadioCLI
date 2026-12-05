@@ -36,7 +36,7 @@ const places: Record<Exclude<(typeof live)[number], 'lighthouse'>, [number, numb
 describe('fine, glowing and live receivers', () => {
   it('registers every scene as its own animated receiver', () => {
     expect(live).toHaveLength(10);
-    expect(lumen).toHaveLength(8);
+    expect(lumen).toHaveLength(6);
     expect(fine).toHaveLength(10);
     const signatures = new Set<string>();
     for (const style of styles) {
@@ -92,8 +92,7 @@ describe('fine, glowing and live receivers', () => {
       const backgrounds = (theme: ThemeName): string => JSON.stringify(frame(style, 24, theme).map(row => (row.segments ?? []).map(segment => [segment.text, segment.backgroundColor])));
       expect(backgrounds('ruby'), style).toBe(backgrounds('blue'));
     }
-    // Breathe writes its count in the interface's own ink, which is not a pure grey.
-    for (const style of styles.filter(style => style !== 'breathe')) for (const color of colours(frame(style, 24, 'mono'))) {
+    for (const style of styles) for (const color of colours(frame(style, 24, 'mono'))) {
       expect(new Set([color.slice(1, 3), color.slice(3, 5), color.slice(5, 7)]).size, style).toBe(1);
     }
   });

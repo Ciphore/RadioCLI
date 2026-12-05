@@ -230,7 +230,7 @@ describe('receiver visualizers', () => {
 
   it('starts with the featured receivers and groups the rest by appearance', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
-    expect(receiverStyleNames).toHaveLength(181);
+    expect(receiverStyleNames).toHaveLength(172);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
     const featured = [
       'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither',
@@ -244,7 +244,7 @@ describe('receiver visualizers', () => {
     expect(receiverStyleNames.slice(0, featured.length)).toEqual(featured);
     const groups = [
       ['lissajous', 'phase-scope', 'avs-superscope'],
-      ['silk', 'silk-fold', 'ribbon'],
+      ['silk', 'ribbon'],
       ['falling-blocks', 'paddle-ball', 'maze-3d'],
       ['moon-jellies', 'koi-pond', 'boat-lake', 'sumi-ocean'],
       ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live'],
@@ -307,7 +307,9 @@ describe('receiver visualizers', () => {
       'spikes', 'piano-roll', 'arc-tiles', 'weave-lines', 'zellige',
       'kaleidoscope-ii', 'klimt', 'glyph-tide', 'aurora-cabin', 'manhattan-henge',
       'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
-      'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led'
+      'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led',
+      'breathe', 'phyllotaxis', 'kaleidoscope', 'epicycles', 'gyroscope', 'plenoptic',
+      'silk-fold', 'bars-and-waves', 'subway-map'
     ];
     for (const style of retired) {
       expect(receiverStyleNames).not.toContain(style);

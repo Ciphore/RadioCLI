@@ -80,9 +80,6 @@ describe('late receiver details', () => {
   it('plays its games and keeps its small promises', () => {
     expect(text('falling-blocks', 300)).toMatch(/LINES\n? *[\s\S]*\d{5}/);
     expect(text('heartbeat')).toMatch(/[♥♡].{1,3}60 bpm/);
-    expect(text('breathe', 20)).toMatch(/breathe in/);
-    expect(text('breathe', 60)).toMatch(/hold/);
-    expect(text('breathe', 100)).toMatch(/breathe out/);
     expect(text('progress-bars', 400)).toMatch(/\d+%|ok/);
     // Replayed simulations give the same frame however the pulse was reached.
     const style = 'falling-blocks';

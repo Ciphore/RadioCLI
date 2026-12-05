@@ -8,7 +8,7 @@ import {buildVisualizer} from './receiver-visualizers.js';
 
 const sets = {
   oel: {builders: oelReceiverBuilders, count: 4},
-  playerviz: {builders: playervizReceiverBuilders, count: 2}
+  playerviz: {builders: playervizReceiverBuilders, count: 1}
 };
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
 const frame = (style: ReceiverStyle, pulse: number, theme: 'violet' | 'mono' | 'ruby' | 'blue' = 'violet') =>

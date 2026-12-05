@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {clamp, fract, grid, hash, mix, noise, pixels, sceneColors, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {clamp, fract, grid, hash, mix, noise, pixels, sceneColors, seconds, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number) => string | undefined): void => {
   for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
     const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
@@ -73,44 +73,6 @@ const cityWindows: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A transit diagram with the trains on it: coloured lines, interchange rings, and dots that stop at every station.
-const subwayMap: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const lines = Math.max(2, Math.min(5, Math.floor(p.ph / 5)));
-  const route = (line: number): [number, number][] => {
-    // Each line is a few straight runs joined by forty-five degree bends, as the diagrams always are.
-    const y0 = (line + 0.5) * p.ph / lines, points: [number, number][] = [[1, y0]];
-    let x = 1, y = y0;
-    for (let leg = 0; x < p.pw - 2; leg++) {
-      const run = p.pw * (0.12 + 0.14 * hash(line * 9 + leg, 1)); x = Math.min(p.pw - 2, x + run); points.push([x, y]);
-      const drop = (hash(line * 9 + leg, 2) - 0.5) * p.ph * 0.5, to = clamp(y + drop, 2, p.ph - 3), jump = Math.abs(to - y);
-      if (x < p.pw - 2 - jump) { x += jump; y = to; points.push([x, y]); }
-    }
-    return points;
-  };
-  const marks: [number, number, string][] = [];
-  for (let line = 0; line < lines; line++) {
-    const points = route(line), tone = g.paint.fan(lines > 1 ? line / (lines - 1) * 2 - 1 : 0);
-    let total = 0;
-    const lengths = points.slice(1).map((point, i) => { const d = Math.hypot(point[0] - points[i]![0], point[1] - points[i]![1]); total += d; return d; });
-    const at = (distance: number): [number, number] => { let d = distance; for (let i = 0; i < lengths.length; i++) { if (d <= lengths[i]!) { const u = d / lengths[i]!; return [points[i]![0] + (points[i + 1]![0] - points[i]![0]) * u, points[i]![1] + (points[i + 1]![1] - points[i]![1]) * u]; } d -= lengths[i]!; } return points.at(-1)!; };
-    for (let d = 0; d <= total; d += 0.5) { const [x, y] = at(d); p.px(Math.round(x), Math.round(y), tone); p.px(Math.round(x), Math.round(y) + 1, mix(tone, '#000000', 0.25)); }
-    const stops = Math.max(2, Math.round(total / 14));
-    for (let stop = 0; stop <= stops; stop++) { const [x, y] = at(total * stop / stops); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) p.px(Math.round(x) + dx, Math.round(y) + dy, '#ffffff'); }
-    for (let train = 0; train < 2; train++) {
-      // Shuttle end to end, easing in and out of each stop and dwelling there.
-      const legTime = 2.6, clock = t / legTime + train * stops * 0.5 + line * 0.37, lap = stops * 2, k = ((clock % lap) + lap) % lap, forward = k < stops, leg = Math.floor(forward ? k : lap - k - 0.0001), within = smooth(clamp(fract(k) * 1.35));
-      const [x, y] = at(total * clamp((forward ? leg + within : leg + 1 - within) / stops));
-      marks.push([Math.round(x), Math.round(y), tone]);
-    }
-  }
-  for (const [x, y, tone] of marks) for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) p.px(x + dx, y + dy, dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1 ? tone : '#101216');
-  p.flush();
-  return g.finish();
-};
-
 // Kites up on a good day: diamonds leaning into the gusts, tails snapping behind, strings running down to the hill.
 const kites: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
@@ -140,6 +102,5 @@ const kites: Builder = (pulse, width, height, theme) => {
 export const everydayReceiverBuilders = {
   'train-window': trainWindow,
   'city-windows': cityWindows,
-  'subway-map': subwayMap,
   kites,
 };

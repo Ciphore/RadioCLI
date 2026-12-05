@@ -71,27 +71,6 @@ const avsSuperscope: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Counter-rotating petals of light, each layer with one more lobe than the last and its own nest of finer outlines inside it.
-const plenoptic: Builder = (pulse, width, height, theme) => {
-  const {g, L, hue, cx, cy, R, wide} = stage(width, height, theme);
-  const t = seconds(pulse), swell = 1 + 0.07 * Math.sin(t * Math.PI) + 0.05 * kick(t), steps = Math.max(160, Math.round(R * 22));
-  for (let layer = 3; layer >= 0; layer--) {
-    const lobes = 3 + layer, rotation = t * (0.3 + 0.17 * layer) * (layer % 2 ? -1 : 1), tint = hue(tri(layer / 4 + t * 0.03) * 2 - 1);
-    for (let nest = 0; nest < 3; nest++) {
-      const size = (0.36 + 0.21 * layer) * R * swell * (1 - nest * 0.17), strength = (nest ? 0.55 - nest * 0.12 : 1) * (1 - layer * 0.08);
-      let px = 0, py = 0;
-      for (let i = 0; i <= steps; i++) {
-        const a = i / steps * TAU, r = size * (0.24 + 0.76 * (0.5 + 0.5 * Math.cos(lobes * (a + rotation)) * (1 - nest * 0.1)));
-        const x = cx + Math.cos(a) * r * wide, y = cy + Math.sin(a) * r;
-        if (i > 0) L.line(px, py, x, y, nest ? tint : hue(tri(layer / 4 + a / TAU + t * 0.03) * 2 - 1), strength);
-        px = x; py = y;
-      }
-    }
-  }
-  L.flush();
-  return g.finish();
-};
-
 // Each new slice of spectrum lands in front and pushes the older ones to the horizon; nearer ridges hide what is behind them.
 const ridgeline: Builder = (pulse, width, height, theme) => {
   const {g, L, hue} = stage(width, height, theme, 0.04);
@@ -173,38 +152,6 @@ const laserShow: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Breathe with it: rings that open for four counts, hold, and close for six, with the count written underneath.
-const breathe: Builder = (pulse, width, height, theme) => {
-  const {g, L, hue} = stage(width, height, theme, 0.08);
-  const t = seconds(pulse), local = t % 12, labelled = g.h >= 6;
-  const [word, open] = local < 4 ? ['breathe in', smooth(local / 4)] as const : local < 6 ? ['hold', 1] as const : ['breathe out', 1 - smooth((local - 6) / 6)] as const;
-  const cx = L.dw / 2 - 0.5, cy = (L.dh - (labelled ? 8 : 0)) / 2 - 0.5, most = Math.max(2, Math.min(cy - 1, L.dw * 0.3));
-  const rings = 7;
-  for (let ring = rings - 1; ring >= 0; ring--) {
-    // The outer ring leads; the inner ones follow a little behind, so the whole figure seems to fill and empty.
-    const lag = smooth(clamp(open * (1 + ring * 0.12) - ring * 0.06)), r = most * (0.16 + 0.84 * lag) * (1 - ring / rings * 0.86);
-    const tint = hue(ring / (rings - 1) * 1.4 - 0.7), strength = ring === 0 ? 1 : 0.75 - ring * 0.07, steps = Math.max(24, Math.round(r * 7));
-    for (let i = 0; i < steps; i++) {
-      const a = i / steps * TAU + ring * 0.4 + t * 0.05 * (ring % 2 ? 1 : -1);
-      // Odd rings are dotted, so the figure reads as fine engraving rather than solid bands.
-      if (ring % 2 === 0 || i % 3 !== 0) L.dot(cx + Math.cos(a) * r * 1.12, cy + Math.sin(a) * r, tint, strength);
-    }
-  }
-  for (let ray = 0; ray < 36; ray++) {
-    const a = ray / 36 * TAU, inner = most * (0.16 + 0.84 * open) * 1.08, long = most * (0.03 + 0.05 * open) * (ray % 3 === 0 ? 2 : 1);
-    L.line(cx + Math.cos(a) * inner * 1.12, cy + Math.sin(a) * inner, cx + Math.cos(a) * (inner + long) * 1.12, cy + Math.sin(a) * (inner + long), hue(0), 0.35 + 0.25 * open);
-  }
-  L.shine(cx, cy, hue(0), 0.25 + 0.5 * open);
-  L.flush();
-  if (labelled) {
-    for (let x = 0; x < g.w; x++) for (let y = g.h - 2; y < g.h; y++) g.set(x, y, ' ', g.paint.accent);
-    g.write(Math.floor((g.w - word.length) / 2), g.h - 2, word, g.paint.ink(0.75));
-    const count = local < 4 ? 4 : local < 6 ? 2 : 6, done = Math.floor(local < 4 ? local : local < 6 ? local - 4 : local - 6);
-    for (let dot = 0; dot < count; dot++) g.set(Math.floor(g.w / 2) - count + dot * 2 + 1, g.h - 1, dot <= done ? '●' : '○', dot <= done ? g.paint.accent : g.paint.ink(0.3));
-  }
-  return g.finish();
-};
-
 // Two mirrors face to face: a frame of lamps repeated into the distance, each reflection smaller, dimmer and a little further round the chase.
 const infinityMirror: Builder = (pulse, width, height, theme) => {
   const {g, L, hue, cx, cy} = stage(width, height, theme, 0.09);
@@ -237,10 +184,8 @@ const infinityMirror: Builder = (pulse, width, height, theme) => {
 export const lumenReceiverBuilders = {
   'geiss-vortex': geissVortex,
   'avs-superscope': avsSuperscope,
-  plenoptic,
   ridgeline,
   afterglow,
   'laser-show': laserShow,
-  breathe,
   'infinity-mirror': infinityMirror
 };
