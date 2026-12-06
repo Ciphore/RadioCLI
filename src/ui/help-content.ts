@@ -15,7 +15,7 @@ export const keyHelpSections: HelpSection[] = [
       {keys: '↑/↓ or n/p', description: 'Move selection'},
       {keys: '←/→ or Tab', description: 'Switch tabs'},
       {keys: '[ / ]', description: 'Page selection by 10'},
-      {keys: '1-9', description: 'Jump to an Overview option'},
+      {keys: '1-9, 0', description: 'Jump to an Overview option; 0 is the tenth'},
       {keys: 'Enter', description: 'Open / tune the selection'},
       {keys: 'b or Esc', description: 'Back to home'},
       {keys: ': ', description: 'Command palette'},

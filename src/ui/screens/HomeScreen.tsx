@@ -32,7 +32,7 @@ export function HomeScreen({selected, theme, library}: HomeProps): React.ReactEl
           render={(item, index, active) => (
             <Box>
               <Pointer active={active} />
-              <Text color={textMuted}>{index + 1} </Text>
+              <Text color={textMuted}>{(index + 1) % 10} </Text>
               <Box width={titleWidth}>
                 <Text color={active ? themeAccent(theme) : undefined} bold={active}>
                   {item.label}

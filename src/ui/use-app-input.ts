@@ -65,6 +65,7 @@ type AppInputOptions = {
   closeSettingsPage: () => void;
   openScreen: (screen: Screen) => void;
   handleAlarmInput: (input: string, key: Record<string, unknown>) => boolean;
+  handleGameInput: (input: string, key: Key) => boolean;
   openAlarmForStation: (station?: Station | null) => void;
   openActiveAlarms: () => void;
   playAdjacent: (direction: 1 | -1) => void;
@@ -148,6 +149,7 @@ export function useAppInput({
   closeSettingsPage,
   openScreen,
   handleAlarmInput,
+  handleGameInput,
   openAlarmForStation,
   openActiveAlarms,
   playAdjacent,
@@ -306,6 +308,8 @@ export function useAppInput({
     }
 
     if (!shouldHandleKeyboardEvent(key.eventType)) {
+      // A game wants to know when a key comes up; nothing else does.
+      if (screen === 'game') handleGameInput(input, key);
       return;
     }
 
@@ -350,6 +354,10 @@ export function useAppInput({
     }
 
     if (handleAlarmInput(input, key)) {
+      return;
+    }
+
+    if (handleGameInput(input, key)) {
       return;
     }
 
@@ -592,8 +600,9 @@ export function useAppInput({
       return;
     }
 
-    if (screen === 'home' && /^[1-9]$/.test(input)) {
-      const menuIndex = Number(input) - 1;
+    if (screen === 'home' && /^[0-9]$/.test(input)) {
+      // Ten entries on a row of ten digit keys: 0 is the tenth.
+      const menuIndex = (Number(input) + 9) % 10;
       commitSelection(menuIndex);
       const target = homeItems[menuIndex]?.screen;
       if (target) {
@@ -846,7 +855,7 @@ function shouldScrollSelectionWithWheel(screen: Screen, commandMode: boolean, ed
 
   return [
     'home', 'countries', 'map', 'stations', 'search', 'nearby', 'explore',
-    'library', 'settings', 'help', 'airplay-settings', 'alarms', 'alarm-editor', 'alarm-picker', 'alarm-ringing'
+    'library', 'settings', 'help', 'airplay-settings', 'alarms', 'alarm-editor', 'alarm-picker', 'alarm-ringing', 'games'
   ].includes(screen);
 }
 

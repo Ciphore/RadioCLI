@@ -17,6 +17,8 @@ export async function renderTui(printHelp: () => void, encodedCommand?: string):
       stdout: terminalFrames ? rtlSafeOutput(process.stdout) : process.stdout,
       // Rewrite changed rows in place so animation never erases the entire frame first.
       incrementalRendering: terminalFrames,
+      // Games tick faster than the receiver animates; let a frame out as soon as one is ready.
+      maxFps: 60,
       // App owns Ctrl+C so it can confirm before performing a clean shutdown.
       exitOnCtrlC: false,
       isScreenReaderEnabled: terminal.screenReader,

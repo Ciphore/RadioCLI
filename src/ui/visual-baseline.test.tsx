@@ -6,6 +6,7 @@ import {Box, renderToString} from 'ink';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {receiverStyleNames, themeNames, type Alarm, type LibraryState, type Screen, type Station} from '../types.js';
 import {AppContent} from './AppContent.js';
+import {createGameController} from './games/controller.js';
 import {defaultExploreCursor} from './app-state.js';
 import {draftFromAlarm} from './alarm-editor.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
@@ -94,7 +95,8 @@ const screens: Record<Screen, Partial<ContentProps>> = {
   home: {}, 'now-playing': {}, library: {}, explore: {}, search: {}, countries: {},
   nearby: {}, map: {}, stations: {}, stats: {}, settings: {},
   'airplay-settings': {}, 'airplay-code': {playback: {...playback, backend: 'airplay', state: 'loading', ready: false, message: 'AirPlay code required.'}},
-  help: {}, alarms: {selected: 1}, 'alarm-editor': {}, 'alarm-picker': {}, 'alarm-ringing': {}
+  help: {}, alarms: {selected: 1}, 'alarm-editor': {}, 'alarm-picker': {}, 'alarm-ringing': {},
+  games: {selected: 1}, game: {}
 };
 const screenCases: BaselineCase[] = [
   ...Object.entries(screens).map(([screen, props]) => ({name: screen, screen: screen as Screen, props})),
@@ -197,6 +199,7 @@ function capture(baseline: BaselineCase, size: (typeof sizes)[number], profile: 
     sleepLabel: 'Sleep off', stationContext: {title: baseline.screen === 'library' ? 'Library' : baseline.screen === 'nearby' ? 'Nearby' : baseline.screen === 'stations' ? 'United States' : 'Explore', subtitle: 'Saved and discovered stations', stations: [station, otherStation]},
     stationFavorite: true, stationTime: '12:00', storePath: '/fixture/radiocli.json', theme: 'green',
     updateCheck: {checkedAt: now, currentVersion: '0.2.3', latestVersion: '0.3.0', updateAvailable: true},
+    gameController: createGameController(),
     alarmTui: {
       draft: draftFromAlarm(alarm), editorField: 'label', editingField: false, editorControl: null,
       timeSegment: 'hour', weekdayIndex: 0, validationError: null, saving: false,

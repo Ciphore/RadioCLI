@@ -48,6 +48,8 @@ const secondaryTitles: Partial<Record<Screen, string>> = {
   'alarm-editor': 'Alarm editor',
   'alarm-picker': 'Choose station',
   'alarm-ringing': 'Alarm ringing',
+  games: 'Games',
+  game: 'Games',
   'airplay-settings': 'AirPlay',
   'airplay-code': 'AirPlay code',
   help: 'Help'

@@ -53,60 +53,6 @@ const boingBall: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-const ENGINE = [
-  '   ++      _____  ',
-  '   ||_____|[] []|_',
-  ' _/  RADIO      | ',
-  '|_______________|_',
-  '/=(O)==(O)==(O)-o-'
-];
-const COACH = [
-  ' ______________ ',
-  '|  []  []  []  |',
-  '|______________|',
-  '-(O)--------(O)-'
-];
-
-// A typed locomotive pulling typed coaches across the bottom of the screen, leaving typed smoke.
-const steamTrain: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const t = seconds(pulse);
-  const rail = g.h - 1;
-  for (let x = 0; x < g.w; x++) g.set(x, rail, x % 4 === 2 ? '#' : '=', g.paint.ink(x % 4 === 2 ? 0.3 : 0.45));
-  for (let x = 9; x < g.w && g.h >= 8; x += 23) {
-    for (let y = rail - 6; y < rail; y++) g.set(x, y, y === rail - 6 ? 'T' : '|', g.paint.ink(0.22));
-  }
-  const coaches = Math.max(2, Math.ceil(g.w / 30));
-  const long = ENGINE[0]!.length + coaches * COACH[0]!.length;
-  const speed = 13, lap = g.w + long + 14;
-  const frontAt = (when: number): number => g.w - ((when * speed) % lap + lap) % lap;
-  const front = Math.round(frontAt(t));
-  const spokes = '|\\-/';
-  const draw = (art: readonly string[], x: number, body: string, glass: string): void => {
-    art.forEach((row, i) => {
-      const y = rail - art.length + i;
-      for (let c = 0; c < row.length; c++) {
-        const ch = row[c]!;
-        if (ch === ' ') continue;
-        if (ch === 'O' && i === art.length - 1) g.set(x + c, y, spokes[Math.floor(t * speed / 1.6) % 4]!, g.paint.ink(1), undefined, true);
-        else g.set(x + c, y, ch, '[]'.includes(ch) ? glass : /[A-Z]/.test(ch) ? g.paint.ink(1) : i === art.length - 1 ? g.paint.ink(0.75) : body, undefined, /[A-Z]/.test(ch));
-      }
-    });
-  };
-  draw(ENGINE, front, g.paint.accent, g.paint.fan(0.9));
-  for (let coach = 0; coach < coaches; coach++) {
-    draw(COACH, front + ENGINE[0]!.length + coach * COACH[0]!.length, g.paint.fan(coach % 2 ? -0.6 : 0.5), g.paint.fan(0.9));
-  }
-  // One chuff a beat: each puff starts where the funnel was, then rises, swells and thins.
-  for (let puff = Math.floor(t * 4); puff > Math.floor(t * 4) - 14; puff--) {
-    const age = t - puff / 4;
-    const x = Math.round(frontAt(puff / 4) + 3.5 + age * 2.5 + Math.sin(puff * 1.7) * age), y = Math.round(rail - 6 - age * 2.1);
-    const body = age < 0.35 ? '.' : age < 0.9 ? 'o' : age < 1.7 ? 'O' : age < 2.6 ? '()' : '~';
-    if (y >= 0 && x >= 0) g.write(x, y, body, g.paint.ink(clamp(0.95 - age * 0.24)));
-  }
-  return g.finish();
-};
-
 /** One line of the report the printer is working through. */
 const ICONS = [[10, 31, 31, 14, 4], [21, 21, 31, 4, 4], [21, 14, 31, 14, 21], [14, 21, 31, 21, 14], [4, 14, 31, 31, 14]];
 const NOTE = [6, 5, 4, 12, 28, 8];
@@ -284,7 +230,6 @@ const dominoes: Builder = (pulse, width, height, theme) => {
 
 export const playroomReceiverBuilders = {
   'boing-ball': boingBall,
-  'steam-train': steamTrain,
   'lcd-pet': lcdPet,
   'newtons-cradle': newtonsCradle,
   abacus,

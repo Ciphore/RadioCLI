@@ -13,7 +13,7 @@ const text = (style: ReceiverStyle, pulse = 80): string => frame(style, pulse).m
 
 describe('atelier receivers', () => {
   it('registers distinct, animated signature scenes', () => {
-    expect(styles).toHaveLength(2);
+    expect(styles).toHaveLength(1);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);

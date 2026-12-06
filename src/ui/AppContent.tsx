@@ -29,6 +29,8 @@ import type {ExploreCursor, StationContext} from './app-state.js';
 import type {TerminalLayout} from './layout.js';
 import {AdaptiveContent} from './AdaptiveContent.js';
 import {AlarmsScreen, AlarmEditorScreen, AlarmPickerScreen, AlarmRingingScreen} from './screens/AlarmsScreen.js';
+import {GameScreen, GamesScreen} from './screens/GamesScreen.js';
+import type {GameController} from './games/controller.js';
 import type {AlarmTuiController} from './use-alarm-tui.js';
 import type {SettingsPage} from './screen-items.js';
 
@@ -69,6 +71,7 @@ type AppContentProps = {
   theme: ThemeName;
   updateCheck?: UpdateCheckState;
   alarmTui: AlarmTuiController;
+  gameController: GameController;
   airPlaySupported?: boolean;
 };
 
@@ -109,8 +112,12 @@ export function AppContent({
   theme,
   updateCheck,
   alarmTui,
+  gameController,
   airPlaySupported = true
 }: AppContentProps): React.ReactElement {
+  // Games size themselves to whatever room there is, so one pair of screens serves every layout.
+  if (screen === 'games') return <GamesScreen selected={selected} controller={gameController} theme={theme} width={frameWidth} height={layout.contentRows} />;
+  if (screen === 'game') return <GameScreen controller={gameController} theme={theme} width={frameWidth} height={layout.contentRows} />;
   if (layout.compact) {
     if (screen === 'alarms' || (screen === 'alarm-editor' && !alarmTui.draft)) return <AlarmsScreen alarms={library.alarms} selected={selected} runtime={alarmTui.runtime} verification={alarmTui.verification} deletingId={alarmTui.deletingId} busyAlarmIds={alarmTui.busyAlarmIds} theme={theme} width={frameWidth} height={layout.contentRows} mode={layout.mode} />;
     if (screen === 'alarm-editor' && alarmTui.draft) return <AlarmEditorScreen draft={alarmTui.draft} field={alarmTui.editorField} editing={alarmTui.editingField} control={alarmTui.editorControl} timeSegment={alarmTui.timeSegment} weekdayIndex={alarmTui.weekdayIndex} error={alarmTui.validationError} saving={alarmTui.saving} theme={theme} width={frameWidth} height={layout.contentRows} />;

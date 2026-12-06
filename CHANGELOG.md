@@ -2,161 +2,166 @@
 
 All notable changes to RadioCLI are documented in this file.
 
-## [Unreleased]
+## [0.2.7] - 2026-12-05
 
-### Added
+The holiday update, and the biggest RadioCLI release so far. There are a
+hundred and twenty new receiver styles, including a shelf of Christmas and New
+Year ones and eleven scenes that follow the real time of day in the cities they
+show. There are games now, eighteen of them, for when you want something to do
+with your hands while the radio plays. And a long list of things that were
+quietly wrong are fixed. Happy holidays, and thank you for listening.
 
-- Golden Gate Live uses San Francisco time to blend morning fog, daylight,
-  sunset and night over the same bridge scene.
-- Sydney Harbor, Pier Lights, Manhattan Harbor, Hong Kong Harbor, Santorini,
-  Istanbul Dusk, Seattle Drizzle, Chicago Snow, Cairo and Lighthouse are now
-  live scenes: each follows the real sun at its own location, so the sky,
-  water, reflections and lamps change through the day while the landmarks stay
-  put. Lighthouse keeps your local hours, with a calm sea by day and a storm
-  building through the evening into the night.
+### New
 
-- Added twenty-four finespun receivers: medium-weight braille drawings in the
-  spirit of the first styles, from Ripple Code and Dot Lattice to Weave Lines
-  and Sound Bloom.
-- Added twenty-four world-tour receivers, from Hong Kong Harbor, Venice Dusk
-  and Times Square to Drive-In, Pier Lights and Harbor Cranes.
-- Added twelve cityscape and pattern receivers: Tokyo Rain, Paris Dawn, London
-  Night, Brooklyn Sunset, Miami Synth, Chicago Snow, Sydney Harbor, Candy Lane,
-  Argyle, Pop Panels, Quilt Stars, and Bounce Party.
-- Added 51 encore receivers: second takes on the original styles, each
-  named after its original with an `-ii` suffix. The originals are unchanged.
-- Added twenty-four full-bleed graphic receivers, from Sound Ribbon, Demo
-  Plasma and Flow Field to Kinetic Type, Test Card and Light Wall.
-- Added twelve receivers in the spirit of classic desktop media player
-  visualizations: Ambience, Alchemy, Ocean Mist, Battery, Plenoptic, Spikes,
-  Musical Colors, Milkdrop, Laser Show, Disco, Ridgeline, and Afterglow.
-- Added twelve screensaver-era receivers, each drawn a different way: Pipes,
-  Mystify, Split Flap, Sine Scroller, Bounce, Gem, Piano Roll, Quilt,
-  Gyroscope, Wind Map, Aquarium, and Spin Text.
-- Added twelve receivers from the family computer and the things beside it:
-  Defrag, Solitaire, Maze 3D, Tracker, Teletext, VHS, Slime Mold, Sand, Galton
-  Board, Sheet Music, String Art, and Shortwave. Slime Mold and Sand are real
-  simulations.
-- Added a gallery of twelve receivers after painters and movements: Mondrian,
-  Starry Night, Seurat, Rothko, Pollock, Kandinsky, Lichtenstein, Haring,
-  Klimt, Schotter, Vasarely, and Zellige.
-- Added twelve playroom receivers: Boing Ball, Flying Toasters, Minesweeper,
-  Tape Loading, Steam Train, Bonsai, Dot Matrix, Etch A Sketch, LCD Pet,
-  Newton's Cradle, Abacus, and Dominoes.
-- Added a cabinet of twelve curiosities: Rubens Tube, Sound Field, Epicycles,
-  Snowflake, Moon Phases, Circle Packing, Flower of Life, Knotwork, Tartan,
-  Fair Isle, Infinity Mirror, and Ferris Wheel.
-- Added twelve festive receivers: Merry Christmas, Santa Sleigh, Christmas
-  Tree, Fireside, Winter Village, Sleigh Bells, New Year, Diwali, Lunar New
-  Year, Eid Night, Menorah, and Holi. These keep their own seasonal colours.
-- Added variations on existing scenes: Gallop Silhouette, ASCII, LED, Neon and
-  Quad; Golden Gate Fog, Sunset and Night; Skyline Dawn, Rain and Synth; and
-  Manhattan Henge, Snow and Harbor.
-- Added twelve more Christmas receivers (Santa Claus, Chimney, Snow Globe,
-  Gingerbread, Candy Cane, Advent Calendar, Nutcracker, Wreath, Ornaments,
-  Snowman, Workshop, Christmas Lights) and Fireworks Skyline for New Year.
-- Added twelve hi-fi receivers: Head Unit, VFD Spectrum, Winamp, VU Needles,
-  Tape Deck, Segment Clock, Graphic EQ, Marquee, Dial Scale, Compact Disc,
-  Boombox, and LED Ladder.
-- Added twelve quieter loops: Falling Blocks, Serpent, Paddle Ball, Heartbeat,
-  Breathe, Rain Window, Night Drive, Game of Life, Hourglass, Metronome,
-  Progress Bars, and Typewriter.
-- Added twelve arcade and machine-room receivers: Space Invaders, Brick
-  Breaker, Maze Chase, Asteroids, LCD Game, Drum Machine, Turntable, Boot
-  Sequence, Hex Dump, Odometer, Telegraph, and Radio Tower.
-- Added twelve everyday scenes: Train Window, City Windows, Cat Nap, Coffee
-  Steam, Laundromat, Subway Map, Weather Radar, Sonar, Seismograph, Dandelion,
-  Kites, and Elevator.
-- Added twelve car head-unit OEL and vintage hi-fi deck receivers: OEL
-  Dolphins, OEL Racer, OEL Jet, OEL City Cruise, OEL Dancers, Car Tachometer,
-  Xplod Ring, Reel to Reel, CD Changer, Nixie Deck, Tube Amp, and MiniDisc.
-- Added twelve classic Windows and desktop media player visualizers: Bars and
-  Waves, Energy Bliss, Blazing Colors, Trilogy Orbs, Geiss Vortex, AVS
-  Superscope, Sonique Ribbon, G-Force Flow, Scope Peaks, Mirror Bars, Sound
-  Eclipse, and Win98 Player.
-- Added twelve bespoke atelier receivers: Astrolabe, Pinball, Terrarium, Loom
-  Weave, Sea Beacon, Tourbillon, Bathysphere, Zen Garden, Rose Window,
-  Switchboard, Marble Run, and Chess Match.
-- Added three GTA VI collaboration receivers: Vice Radio Wheel, Leonida Chase,
-  and Vice Billboard.
-- Added twelve muse receivers (Moon Jellies, Starlings, Paper Lanterns, Koi
-  Pond, Double Helix, Pendulum Wave, Mandala, Bubble Wrap, Wind Turbines,
-  Balloon Fiesta, Comet, Bioluminescence) and twelve wonder receivers (Light Prism,
-  Music Box, Fresnel Lens, Tide Clock, Bonfire, Soda Fizz, Marching Band,
-  Television Wall, Beehive, Potter's Wheel, Owl, Curtain Call).
-- Setup can install mpv and FFmpeg through MacPorts when Homebrew is absent,
-  and prints where to get a player when no package manager is available.
-- Nearby falls back to a second location service when the first is rate limited
-  or unreachable.
-- RadioCLI explains its Node.js 22 requirement when started on an older runtime.
-- `radiocli update` recognizes Yarn global and npx installations.
-- The sleep timer fades playback out over its final 30 seconds on mpv.
-- On a new library, Overview offers a popular station on `space`, so the first
-  launch can go straight to sound.
+- **Games.** Overview has a new Games entry (item 9) with eighteen games you
+  play with the keyboard while the radio carries on: Snake, Falling Blocks,
+  Maze Chase, Coin Runner (a side-scrolling platformer with bricks, pipes and
+  pits), Invaders, Paddle Ball, Paddle Duel, Flap, Dino Run, Space Rocks, Road
+  Crossing, Night Racer, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe and
+  Chess.
+  - Each one is drawn to look like the game you remember, and scales to fill
+    whatever terminal you give it, from a tiny pane to a full screen. On an
+    ASCII-only terminal, or one with no colour, they still draw and still play.
+  - They answer a key the moment you press it. Movement lasts as long as you
+    hold the key: hold to run, steer or slide a paddle, let go to stop. In
+    terminals that report key releases (kitty, Ghostty, WezTerm, foot,
+    Alacritty, recent iTerm2) holds are exact, and a short tap of jump is a
+    short hop.
+  - The chess computer thinks several moves ahead and follows captures and
+    checks to the end, so it will punish a loose piece. The Tic-Tac-Toe
+    computer cannot be beaten. Sudoku puzzles always have exactly one answer.
+  - Leave a game part-way through and it waits, paused, until you come back.
+    Board games carry on if you resize the window. `p` pauses, `r` restarts,
+    `Esc` goes back to the list. Volume, mute, help and `:` commands keep
+    working while you play.
+- **120 new receiver styles**, for 172 in all. A few places to start:
+  - *For the season:* Merry Christmas, Santa Claus, Santa Sleigh, Christmas
+    Tree, Christmas Lights, Wreath, Candy Cane, Fireside, New Year, Fireworks
+    Skyline, Menorah and Eid Night. These keep their own colours whatever
+    display colour you have chosen.
+  - *Cities and coasts:* Tokyo Rain, Kyoto Lanterns, Sydney Harbor, Hong Kong
+    Harbor, Manhattan Harbor, Santorini, Cairo, Istanbul Dusk, Seattle Drizzle,
+    Chicago Snow, Pier Lights, City Windows, three Golden Gate scenes and two
+    more Skylines.
+  - *Hi-fi and machines:* VFD Spectrum, Turntable, Reel to Reel, Compact Disc,
+    Car Tachometer, Tourbillon, Odometer, Segment Clock and Xplod Ring. Odometer
+    counts your total listening minutes, Segment Clock times the session, and
+    Steam Train pulls out of the station when playback starts.
+  - *Classic visualisers:* Geiss Vortex, AVS Superscope, Ambience, Blazing
+    Colors, Demo Plasma, Laser Show, Musical Colors, Ridgeline and Afterglow.
+  - *Art, toys and games:* Mondrian, Lichtenstein, Haring, Pop Panels, Quilt,
+    Tartan, Fair Isle, Knotwork, Newton's Cradle, Galton Board, Sand,
+    Hourglass, Dominoes, Boing Ball, LCD Pet, Maze 3D and Chess Match.
+  - *Sky, water and travel:* Moon Jellies, Koi Pond, Paper Lanterns, Balloon
+    Fiesta, Kites, Night Drive, Train Window, Steam Train, Wind Turbines and
+    GTA VI Sunset.
+  - Plus second takes on several of the originals: Silk II, Caustics II, Matrix
+    II, Lorenz II, Harmonograph II, Mesh II and more.
+- **Live scenes.** Eleven receivers follow the real sun where they are set, so
+  the sky, the water and the lamps change through the day while the landmarks
+  stay put: Golden Gate Live (San Francisco time, with morning fog), Sydney
+  Harbor, Pier Lights, Manhattan Harbor, Hong Kong Harbor, Santorini, Istanbul
+  Dusk, Seattle Drizzle, Chicago Snow and Cairo. Lighthouse keeps your own
+  local hours: a calm sea by day and a storm building through the evening.
+  RadioCLI tells you when you switch to a live scene, and the website gallery
+  marks them with a clock.
+- The sleep timer fades the music out over its last 30 seconds (with mpv)
+  instead of cutting it off.
+- On a brand-new library, Overview offers a popular station on `space`, so a
+  first launch can go straight to sound.
+- Setup can install mpv and FFmpeg through MacPorts when Homebrew is not
+  there, and tells you where to get a player when there is no package manager
+  at all.
+- Nearby tries a second location service when the first is rate limited or
+  unreachable.
+- `radiocli update` recognises Yarn global and npx installations.
+- Started on a Node.js older than 22, RadioCLI now says so plainly.
 
 ### Changed
 
-- Redrew 30 receivers at twice the horizontal detail. Scenes such as Koi Pond,
-  Night Drive, Aurora, Balloon Fiesta, Santa Claus, Pop Panels, Pop City, Disco,
-  Musical Colors and Xplod Ring use four pixels per cell; Geiss Vortex, AVS
-  Superscope, Plenoptic, Ridgeline, Afterglow, Laser Show, Breathe and Infinity
-  Mirror are drawn as sharp braille strokes with a soft glow behind them.
-- Mesh II now flies over a fixed landscape instead of pulsing in place, and
-  Tesseract no longer draws beads on its corners.
-- Storm Lighthouse is now Lighthouse and Cairo Dusk is now Cairo. Saved
-  selections follow the new names.
-
-- New Year shows its greeting and fireworks throughout. Wind Turbines rotate
-  continuously.
-- Odometer displays total listening minutes, and Segment Clock times active
-  playback within the style.
-
-- Retired 117 receiver styles during visual review and grouped the remaining
-  styles by visual similarity in the terminal player and web gallery.
-- Retired another 136 receiver styles, bringing the total to 172. Saved
-  selections for retired styles fall back to Ultra Code.
-- Updated only changed terminal rows during animation and removed the shared
-  ten-second restart from gallery previews other than Ultra Code.
-
-- Constellation, Tesseract, Starfield, Ripple Tank and Aurora are redrawn:
-  named star figures traced in turn, a clean hypercube, radial warp streaks,
-  rain rings on a pond, and curtains of light over a ridge and lake.
-- Cube is now a solid, flat-shaded body turning at a steady rate, and Spinning
-  Donut is drawn without gaps at every size.
-- When no package manager is available, setup says so before asking which
-  players to install and ends with what is still missing and how to get it,
-  instead of inviting you to start listening.
-- A standalone `mpv.app` in Applications is found without any PATH or
-  environment configuration on macOS.
-- Setup asks before enabling agent control and no longer selects it by default,
-  because enabling it edits other applications' configuration.
-- Setup applies the agent-control choice and runs its playback check even when a
-  package step is declined, fails, or cannot run, and continues past a failed
-  package instead of stopping at the first one.
-- Setup refreshes the apt package index before installing, shows the `doas`
-  password prompt on its own line, and reports a package manager that stops to
-  ask a question instead of waiting on it.
-- Compact and micro Playing show the current track and volume at every size.
-  The alarm editor, station picker, and ringing controls use the full height of
-  short windows.
-- The `g` and `x` shortcuts for Radio Garden and skipping broken streams apply
-  only in Settings, as documented.
-- The Linux virtual console uses ASCII decoration by default.
-- `radiocli play <name>` in scripts and with `--no-input` now plays the top
-  match when several stations match, instead of failing with their IDs. The
-  other matches are queued for `next`. `favorite` and `preset save` still
-  require an exact station.
-- Linux installs skip the optional native AirPlay build when no compiler is
-  present or npm is offline. `RADIOCLI_SKIP_NATIVE_BUILD=1` skips it explicitly.
+- **Sharper drawings.** Many of the scenes are drawn at twice the horizontal
+  detail of anything in 0.2.6, four pixels to a character cell, and the line
+  drawings use fine braille strokes with a soft glow behind them.
+- Constellation, Tesseract, Starfield, Ripple Tank and Aurora are new drawings:
+  star figures traced one at a time, a clean hypercube, warp streaks, rain
+  rings on a pond, and curtains of light over a ridge and a lake. Cube is a
+  solid, flat-shaded body, and Spinning Donut has no gaps at any size.
+- Receivers are grouped by what they look like, both in the terminal and in
+  the website gallery, so `v` moves through neighbours rather than jumping
+  about. VFD Spectrum and Gallop sit near the front.
+- Twelve of the old styles were retired in favour of their redrawn versions:
+  Braille Wave, Caustics, Equalizer, Fireworks, Golden Gate, Harmonograph,
+  Kaleidoscope, Lorenz, Matrix, Motion Contour, Phyllotaxis and Torus Knot. If
+  one of those was your saved style, you will start on Ultra Code; most have a
+  successor with `II` in its name, and Golden Gate became four scenes. Storm
+  Lighthouse is now Lighthouse and Cairo Dusk is now Cairo, and saved
+  selections follow.
+- Animation repaints only the rows that changed, which is easier on slow
+  terminals and remote sessions.
+- Overview has ten entries. Alarms is 8, Games is 9, and Settings moved from 9
+  to 0.
+- Compact and micro Playing show the current track and the volume at every
+  size. The alarm editor, station picker and ringing controls use the full
+  height of short windows.
+- `radiocli play <name>` in scripts, and with `--no-input`, plays the best
+  match when several stations fit instead of failing with a list of IDs. The
+  other matches are queued for `next`. `favorite` and `preset save` still need
+  an exact station.
+- Setup is more honest and harder to derail. It asks before turning on agent
+  control, because that edits other applications' configuration. It says when
+  there is no package manager before asking what to install, and finishes by
+  telling you what is still missing. It carries on past a package that fails,
+  refreshes the apt index first, shows the `doas` password prompt on its own
+  line, and reports a package manager that stops to ask a question rather than
+  waiting on it for ever.
+- A standalone `mpv.app` in Applications is found on macOS without any PATH
+  setup.
+- The `g` and `x` shortcuts (Radio Garden, skip broken streams) apply only in
+  Settings, as the documentation always said.
+- The Linux virtual console gets ASCII decoration by default.
+- Linux installs skip the optional native AirPlay build when there is no
+  compiler or npm is offline. `RADIOCLI_SKIP_NATIVE_BUILD=1` skips it
+  explicitly.
 
 ### Fixed
 
-- On macOS with mpv 0.41, prefer AVFoundation to avoid a CoreAudio crash when
-  audio devices change.
+- The right-hand edge of the window could lose its background colour after a
+  repaint, leaving a strip of the terminal's own colour down the side. It
+  stays put now.
+- Changing one setting from the CLI or an agent could reset others, and
+  several RadioCLI processes writing at once could lose each other's
+  preferences. Settings are validated before they are saved, and libraries
+  damaged by the old behaviour are repaired on load.
+- Alarms survive a Homebrew upgrade. Registrations point at Homebrew's stable
+  links rather than a versioned folder, `radiocli update` re-registers alarms
+  and the MCP integration from the new installation, and scheduler diagnostics
+  check that the registered command still exists.
+- Syncing alarms while one is ringing no longer risks losing a newly
+  registered alarm or cutting off the one that is playing.
+- Alarm listening time is checkpointed every thirty seconds and kept per
+  occurrence, so overlapping alarms and ordinary playback no longer end or
+  miscount each other's sessions. Sessions longer than twelve hours are kept
+  when the checkpoints confirm them.
+- The short alarm preview ends when it should instead of running to its
+  watchdog. One-time alarms set in the past are refused when you add or edit
+  them from the CLI.
+- Alarms on Linux honour a custom systemd configuration directory.
+- mpv starts unmuted even if a previous session left it muted, and RadioCLI
+  notices when the mute state is changed from outside.
+- On macOS with mpv 0.41, RadioCLI prefers AVFoundation, avoiding a CoreAudio
+  crash when audio devices change.
+- A malformed reply from a station directory mirror is rejected and the next
+  mirror is tried, rather than being cached.
+- XSPF playlists with relative locations import correctly, including ones that
+  use `xml:base` or a namespace prefix. A stream URL with a badly encoded name
+  can still be added.
+- The automatic update check recovers after the system clock is corrected
+  backwards.
 - Capital `A` and `!` can be typed in the country filter and the AirPlay code
-  field instead of opening alarm controls.
-- A Scoop extras bucket that was already added no longer aborts setup.
-- An alarm editor without a draft returns to the alarm list.
+  field instead of opening the alarm controls.
+- A Scoop `extras` bucket that is already added no longer stops setup on
+  Windows.
+- An alarm editor opened without a draft returns to the alarm list.
 
 ## [0.2.6] - 2026-10-28
 

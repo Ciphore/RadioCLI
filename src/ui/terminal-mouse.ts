@@ -47,7 +47,7 @@ export function parseTerminalMouseEvents(input: string | Uint8Array): TerminalMo
 const selectableMouseScreens = new Set<Screen>([
   'home', 'countries', 'map', 'stations', 'search', 'nearby', 'explore',
   'library', 'settings', 'help', 'airplay-settings', 'alarms', 'alarm-editor',
-  'alarm-picker', 'alarm-ringing'
+  'alarm-picker', 'alarm-ringing', 'games'
 ]);
 
 export function shouldEnableMouseReporting(

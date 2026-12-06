@@ -350,7 +350,7 @@ describe('Responsive tab navigation', () => {
 
   it('uses the current Settings page when Enter follows a rapid tab round trip', async () => {
     const app = await open();
-    await app.input('9'); await app.input('\r');
+    await app.input('0'); await app.input('\r');
     expect(app.state().settingsPage).toBe('playback');
     await app.input('\u001B[D\u001B[C\r');
     expect(app.state().screen).toBe('settings');

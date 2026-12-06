@@ -46,6 +46,8 @@ export type Screen =
   | 'alarm-editor'
   | 'alarm-picker'
   | 'alarm-ringing'
+  | 'games'
+  | 'game'
   | 'airplay-settings'
   | 'airplay-code'
   | 'settings'

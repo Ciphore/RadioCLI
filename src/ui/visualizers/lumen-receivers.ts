@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {TAU, band, clamp, fract, grid, hash, kick, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {TAU, band, clamp, fract, grid, hash, kick, sceneColors, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 import {lumen, rgb} from './fine-canvas.js';
 
 // Light drawn as line: every stroke is set in braille dots, eight to a cell, and only its glow is left to the cell behind it.
@@ -181,11 +181,149 @@ const infinityMirror: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
+/** The car behind the dials: where it is in its drive at a time in seconds from setting off. */
+const drive = (t: number): {speed: number; rpm: number; gear: number; passing: number} => {
+  const speedAt = (when: number): number => {
+    // Away from rest once, then a road that never ends: the speed drifts, and every so often there is something to overtake.
+    const lap = fract((when - 20) / 34), pass = when > 20 ? 17 * Math.exp(-(((lap - 0.3) / 0.1) ** 2)) : 0;
+    return Math.max(0, (1 - Math.exp(-when / 4.4)) * (66 + 6 * Math.sin(when * 0.19) + 3.5 * Math.sin(when * 0.071 + 1) + pass));
+  };
+  const speed = speedAt(t), gaining = (speedAt(t + 0.15) - speed) / 0.15, tops = [24, 42, 60, 80, 128];
+  let gear = tops.findIndex(top => speed <= top * 0.8);
+  if (gear < 0) gear = 4;
+  // Foot down in top: the box drops a gear and the revs jump before the speed does.
+  if (t > 16 && gaining > 1.5 && gear > 2) gear--;
+  return {speed, rpm: clamp(0.1 + 0.9 * speed / tops[gear]! + 0.012 * Math.sin(t * 23)), gear: gear + 1, passing: t > 20 ? clamp(gaining / 2) : 0};
+};
+
+// Rev counter and speedometer of a car that pulls away when the music starts and then simply keeps driving.
+const carTachometer: Builder = (pulse, width, height, theme) => {
+  const {g, L, hue} = stage(width, height, theme, 0.1);
+  const t = seconds(pulse), c = sceneColors(theme), {speed, rpm, gear, passing} = drive(t);
+  const accent = hue(0), lit = hue(0.35), red = theme === 'mono' ? 0xffffff : 0xff3b30, dual = g.w >= 38, dials = dual ? [0.25, 0.75] : [0.5];
+  const radius = Math.max(4, Math.min(L.dh * 0.47, L.dw * (dual ? 0.2 : 0.42))), cy = L.dh * 0.55, start = Math.PI * 0.75, sweep = Math.PI * 1.5;
+  dials.forEach((at, dial) => {
+    const cx = L.dw * at, value = dial === 0 ? rpm : clamp(speed / 160), limit = dial === 0 ? 0.8 : 2;
+    const steps = Math.max(60, Math.round(radius * 5));
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps, a = start + f * sweep, hot = f > limit;
+      L.dot(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, hot ? red : accent, hot ? 0.9 : 0.35);
+      // The band inside the scale fills behind the needle, like a bar of light following it round.
+      if (f <= value) for (const inset of [2, 3]) L.dot(cx + Math.cos(a) * (radius - inset), cy + Math.sin(a) * (radius - inset), hot ? red : hue(-0.5 + f), 0.55 + 0.45 * f);
+    }
+    for (let tick = 0; tick <= 32; tick++) {
+      const f = tick / 32, a = start + f * sweep, major = tick % 4 === 0, long = major ? radius * 0.2 : radius * 0.09;
+      L.line(cx + Math.cos(a) * (radius - 4.5), cy + Math.sin(a) * (radius - 4.5), cx + Math.cos(a) * (radius - 4.5 - long), cy + Math.sin(a) * (radius - 4.5 - long), f > limit ? red : accent, major ? 0.9 : 0.4);
+    }
+    const a = start + value * sweep, tipX = cx + Math.cos(a) * (radius - 5), tipY = cy + Math.sin(a) * (radius - 5);
+    for (const offset of [-0.5, 0, 0.5]) L.line(cx - Math.cos(a) * radius * 0.16 - Math.sin(a) * offset, cy - Math.sin(a) * radius * 0.16 + Math.cos(a) * offset, tipX, tipY, value > limit ? red : lit, 1);
+    L.shine(tipX, tipY, value > limit ? red : lit, 0.35);
+    for (let i = 0; i < 16; i++) L.dot(cx + Math.cos(i / 16 * TAU) * 1.6, cy + Math.sin(i / 16 * TAU) * 1.6, lit, 1);
+    L.shine(cx, cy, accent, 0.3);
+  });
+  L.flush();
+  const ink = (level: number): string => theme === 'mono' ? c(g.paint.ink(level)) : g.paint.ink(level), cell = (x: number, y: number): [number, number] => [Math.round(x / 2), Math.round(y / 4)];
+  if (g.h >= 5 && g.w >= 16) {
+    dials.forEach((at, dial) => {
+      const cx = L.dw * at;
+      // Numerals sit inside the major ticks: thousands of revs on the left, tens of miles an hour on the right.
+      if (g.h >= 10) for (let mark = 0; mark <= 8; mark += dial === 0 ? 1 : 2) {
+        const a = start + mark / 8 * sweep, label = dial === 0 ? String(mark) : String(mark * 20), [x, y] = cell(cx + Math.cos(a) * radius * 0.62, cy + Math.sin(a) * radius * 0.62);
+        g.write(x - Math.floor(label.length / 2), y, label, dial === 0 && mark > 6 ? c('#ff3b30') : ink(0.55));
+      }
+      const [x, y] = cell(cx, cy + radius * 0.52);
+      g.write(x - 1, Math.min(g.h - 1, y), dial === 0 ? 'RPM' : 'MPH', ink(0.45));
+    });
+    if (dual) {
+      const mid = Math.floor(g.w / 2), signal = passing > 0.3 && fract(t * 2.2) < 0.55;
+      g.write(mid - 2, Math.max(0, Math.floor(g.h * 0.2)), `[ ${speed < 0.6 ? 'N' : gear} ]`, ink(1));
+      const readout = String(Math.round(speed)).padStart(3, ' ');
+      g.write(mid - 2, Math.floor(g.h * 0.42), readout, ink(1)); g.write(mid + 2, Math.floor(g.h * 0.42), 'mph', ink(0.4));
+      g.write(mid - 3, Math.min(g.h - 2, Math.floor(g.h * 0.62)), String(84210 + Math.floor(t * 0.31)).padStart(6, '0'), ink(0.6));
+      if (g.h >= 8) { g.write(mid - 6, Math.floor(g.h * 0.2), '<', signal ? c('#3dff7a') : ink(0.15)); g.write(mid + 6, Math.floor(g.h * 0.2), '>', ink(0.15)); }
+      g.write(mid - 4, g.h - 1, speed > 55 && passing < 0.3 ? ' CRUISE  ' : passing >= 0.3 ? 'OVERTAKE ' : '  DRIVE  ', ink(passing >= 0.3 ? 0.9 : 0.4));
+    }
+  }
+  return g.finish();
+};
+
+// The heart of a mechanical watch: a balance swinging against its hairspring, the escapement letting the train through one tooth
+// at a time, and the whole cage turning slowly round it.
+const tourbillon: Builder = (pulse, width, height, theme) => {
+  const {g, L, hue, cx, cy} = stage(width, height, theme, 0.08);
+  const t = seconds(pulse), c = sceneColors(theme), mono = theme === 'mono';
+  const gold = mono ? 0xd4d4d4 : 0xe0b354, steel = mono ? 0xa8a8a8 : 0x9aa8be, blue = hue(0.3), ruby = mono ? 0xf2f2f2 : 0xe82848;
+  const U = Math.max(4, Math.min(L.dh * 0.46, L.dw * 0.2));
+  // Three beats a second. Between beats the train is locked; on each one it jumps a tooth, and the watch ticks.
+  const beats = t * 3, since = fract(beats), tick = Math.floor(beats) + smooth(since * 3.2), ring = Math.exp(-since * 5);
+  const swing = 1.45 * Math.sin(beats * Math.PI), turn = tick * TAU / 90;
+  const gear = (gx: number, gy: number, radius: number, teeth: number, angle: number, tone: number, spokes: number, strength = 0.8): void => {
+    const steps = teeth * 6;
+    let px = 0, py = 0;
+    for (let i = 0; i <= steps; i++) {
+      const a = angle + i / steps * TAU, tooth = (i % 6) < 3 ? radius : radius * 0.88, x = gx + Math.cos(a) * tooth, y = gy + Math.sin(a) * tooth;
+      if (i > 0) L.line(px, py, x, y, tone, strength);
+      px = x; py = y;
+    }
+    for (let i = 0; i < radius * 5; i++) { const a = i / (radius * 5) * TAU; L.dot(gx + Math.cos(a) * radius * 0.72, gy + Math.sin(a) * radius * 0.72, tone, strength * 0.7); L.dot(gx + Math.cos(a) * radius * 0.2, gy + Math.sin(a) * radius * 0.2, tone, strength); }
+    for (let spoke = 0; spoke < spokes; spoke++) { const a = angle + spoke / spokes * TAU; L.line(gx + Math.cos(a) * radius * 0.2, gy + Math.sin(a) * radius * 0.2, gx + Math.cos(a) * radius * 0.72, gy + Math.sin(a) * radius * 0.72, tone, strength * 0.8); }
+  };
+  // The going train: barrel on the left, then two wheels stepping down to the cage; every one moves on the tick.
+  const barrel = U * 0.74, third = U * 0.46, seconds2 = U * 0.56;
+  const bx = cx - (U + barrel) * 0.97, by = cy - U * 0.16, tx = cx + (U + third) * 0.86, ty = cy - U * 0.56, sx = cx + (U + seconds2) * 1.0, sy = cy + U * 0.42;
+  if (g.w >= 44) {
+    gear(bx, by, barrel, 20, -turn * 1.4, steel, 5, 0.6);
+    for (let coil = 0; coil < barrel * 14; coil++) { const k = coil / (barrel * 14), a = k * TAU * 3.5 - turn * 1.4; L.dot(bx + Math.cos(a) * barrel * (0.24 + 0.44 * k), by + Math.sin(a) * barrel * (0.24 + 0.44 * k), steel, 0.35); }
+    gear(tx, ty, third, 12, -turn * 3.2 + 0.2, gold, 4, 0.65);
+    gear(sx, sy, seconds2, 14, turn * 2.6, gold, 4, 0.6);
+    const hand = Math.floor(beats / 3) * TAU / 60 + smooth(clamp(fract(beats / 3) * 6)) * TAU / 60 - Math.PI / 2;
+    L.line(sx - Math.cos(hand) * seconds2 * 0.2, sy - Math.sin(hand) * seconds2 * 0.2, sx + Math.cos(hand) * seconds2 * 0.82, sy + Math.sin(hand) * seconds2 * 0.82, blue, 1);
+  }
+  // The cage: a ring and three arms that carry the escapement round once a minute and a half.
+  gear(cx, cy, U, 30, turn, gold, 0, 0.75);
+  for (let arm = 0; arm < 3; arm++) { const a = turn + arm / 3 * TAU; L.line(cx + Math.cos(a) * U * 0.72, cy + Math.sin(a) * U * 0.72, cx + Math.cos(a + 0.5) * U * 0.3, cy + Math.sin(a + 0.5) * U * 0.3, gold, 0.7); }
+  // Escape wheel and pallet fork ride on the cage; the fork flicks across at each end of the balance's swing.
+  const ex = cx + Math.cos(turn + 2.2) * U * 0.47, ey = cy + Math.sin(turn + 2.2) * U * 0.47, escape = U * 0.2;
+  gear(ex, ey, escape, 8, tick * TAU / 16, steel, 4, 0.9);
+  const fork = turn + 2.2 + Math.PI + (swing > 0 ? 1 : -1) * 0.32 * smooth(Math.abs(swing) * 2.5);
+  L.line(ex + Math.cos(fork) * escape * 1.1, ey + Math.sin(fork) * escape * 1.1, ex + Math.cos(fork) * U * 0.44, ey + Math.sin(fork) * U * 0.44, steel, 0.9);
+  for (const horn of [-0.5, 0.5]) L.line(ex + Math.cos(fork) * escape * 1.1, ey + Math.sin(fork) * escape * 1.1, ex + Math.cos(fork + horn * 1.6) * escape * 1.05, ey + Math.sin(fork + horn * 1.6) * escape * 1.05, ruby, 1);
+  // The balance: a heavy rim with its timing screws, swinging nearly three quarters of a turn each way.
+  const rim = U * 0.6;
+  for (let i = 0; i < rim * 7; i++) { const a = i / (rim * 7) * TAU; L.dot(cx + Math.cos(a) * rim, cy + Math.sin(a) * rim, blue, 1); L.dot(cx + Math.cos(a) * (rim - 1.2), cy + Math.sin(a) * (rim - 1.2), blue, 0.75); }
+  for (let spoke = 0; spoke < 2; spoke++) { const a = swing + turn + spoke * Math.PI / 2; L.line(cx - Math.cos(a) * rim, cy - Math.sin(a) * rim, cx + Math.cos(a) * rim, cy + Math.sin(a) * rim, blue, 0.9); }
+  for (let screw = 0; screw < 8; screw++) { const a = swing + turn + screw / 8 * TAU + 0.39; for (const out of [1.5, 2.6]) L.dot(cx + Math.cos(a) * (rim + out), cy + Math.sin(a) * (rim + out), gold, 1); }
+  // The hairspring is pinned at its outer end and turns with the balance at its inner one, so it winds and unwinds as it breathes.
+  let hx = 0, hy = 0;
+  for (let i = 0; i <= 90; i++) {
+    const k = i / 90, a = turn + k * TAU * 3.4 + swing * (1 - k), radius = rim * (0.1 + 0.62 * k) * (1 + 0.07 * (1 - k) * Math.sin(beats * Math.PI));
+    const x = cx + Math.cos(a) * radius, y = cy + Math.sin(a) * radius;
+    if (i > 0) L.line(hx, hy, x, y, hue(-0.2), 0.7);
+    hx = x; hy = y;
+  }
+  L.shine(cx, cy, blue, 0.2 + 0.7 * ring);
+  L.shine(ex, ey, ruby, 0.5 * ring);
+  L.flush();
+  const jewels: [number, number][] = [[cx, cy], [ex, ey]];
+  if (g.w >= 44) jewels.push([bx, by], [tx, ty], [sx, sy]);
+  jewels.forEach(([jx, jy], index) => g.set(Math.round(jx / 2), Math.round(jy / 4), '●', index === 0 && ring > 0.5 ? '#ffffff' : c('#e82848'), undefined, true));
+  if (g.w >= 32 && g.h >= 6) {
+    const ink = (level: number): string => mono ? c(g.paint.ink(level)) : g.paint.ink(level);
+    g.write(2, 0, 'TOURBILLON', mono ? '#d4d4d4' : '#e0b354');
+    g.write(g.w - 11, 0, '28800 VPH', ink(0.6));
+    g.write(2, g.h - 1, 'SWISS MADE', ink(0.4));
+    g.write(g.w - 11, g.h - 1, '21 JEWELS', c('#e82848'));
+  }
+  return g.finish();
+};
+
 export const lumenReceiverBuilders = {
   'geiss-vortex': geissVortex,
   'avs-superscope': avsSuperscope,
   ridgeline,
   afterglow,
   'laser-show': laserShow,
-  'infinity-mirror': infinityMirror
+  'infinity-mirror': infinityMirror,
+  'car-tachometer': carTachometer,
+  tourbillon
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {receiverStyleNames, receiverColorBehavior, themeNames, themeAccent, type ReceiverStyle, type ThemeName} from '@/lib/receiver-engine';
+import {receiverStyleNames, receiverColorBehavior, themeNames, themeAccent, wallClockReceiverStyles, type ReceiverStyle, type ThemeName} from '@/lib/receiver-engine';
 
 const names: Record<string, string> = {ultracode: 'Ultra Code', 'gallop-fine': 'Gallop', leds: 'LEDs', 'radial-eq': 'Radial EQ', 'xor-texture': 'XOR Texture'};
 function paletteLabel(id: ReceiverStyle) {
@@ -12,6 +12,7 @@ function paletteLabel(id: ReceiverStyle) {
   if (id === 'liftoff') return 'Fixed palette with adaptive accents — rocket and flame keep their original colors';
   return 'Fixed palette with adaptive accents — only parts of this visual follow the selected receiver color';
 }
+const liveLabel = (id: ReceiverStyle) => `Live scene — follows the real time of day where it is set. ${paletteLabel(id)}`;
 function receiverName(id: string) {
   return names[id] ?? id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }
@@ -271,22 +272,27 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
           const content = <>
             <canvas className="rc-receiver-visual" width={1200} height={600} aria-hidden="true" />
             <span className="rc-receiver-caption"><span className="rc-receiver-name">{receiverName(id)}</span>
-              {!preview && <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img"
-                aria-label={paletteLabel(id)}>
-                <title>{paletteLabel(id)}</title>
-                {receiverColorBehavior[id] === 'original'
-                  ? <><path d="M8 1.5a6.5 6.5 0 1 0 0 13h1a1.5 1.5 0 0 0 1-2.6c-.6-.6-.2-1.6.6-1.6h1.2A2.7 2.7 0 0 0 14.5 8 6.5 6.5 0 0 0 8 1.5Z" fill="none" stroke="currentColor" /><circle cx="4.5" cy="7" r="1" fill="currentColor" /><circle cx="7.5" cy="4.5" r="1" fill="currentColor" /><circle cx="11" cy="6" r="1" fill="currentColor" /></>
-                  : receiverColorBehavior[id] === 'themed'
-                    ? <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><circle cx="8" cy="8" r="3" fill="currentColor" /></>
-                    : <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor" /></>}
-              </svg>}
+              {!preview && (wallClockReceiverStyles.has(id)
+                // Live scenes carry their own mark, a clock, in place of the palette mark.
+                ? <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img" aria-label={liveLabel(id)}>
+                    <title>{liveLabel(id)}</title>
+                    <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                : <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img" aria-label={paletteLabel(id)}>
+                    <title>{paletteLabel(id)}</title>
+                    {receiverColorBehavior[id] === 'original'
+                      ? <><path d="M8 1.5a6.5 6.5 0 1 0 0 13h1a1.5 1.5 0 0 0 1-2.6c-.6-.6-.2-1.6.6-1.6h1.2A2.7 2.7 0 0 0 14.5 8 6.5 6.5 0 0 0 8 1.5Z" fill="none" stroke="currentColor" /><circle cx="4.5" cy="7" r="1" fill="currentColor" /><circle cx="7.5" cy="4.5" r="1" fill="currentColor" /><circle cx="11" cy="6" r="1" fill="currentColor" /></>
+                      : receiverColorBehavior[id] === 'themed'
+                        ? <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><circle cx="8" cy="8" r="3" fill="currentColor" /></>
+                        : <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor" /></>}
+                  </svg>)}
             </span>
           </>;
           return preview
             ? <figure className="rc-receiver" key={id} data-style={id} aria-label={receiverName(id)}>{content}</figure>
             : <button className="rc-receiver" type="button" key={id} data-style={id}
                 onClick={event => toggleMark(id, event.currentTarget)} aria-pressed={marked.has(id)}
-                aria-label={`Mark ${receiverName(id)} for removal`} title={paletteLabel(id)}>
+                aria-label={`Mark ${receiverName(id)} for removal`} title={wallClockReceiverStyles.has(id) ? liveLabel(id) : paletteLabel(id)}>
                 {content}
                 <span className="rc-review-mark" aria-hidden="true">{marked.has(id) ? '✓' : ''}</span>
               </button>;

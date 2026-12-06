@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {TAU, braille, fract, grid, mix, seconds, smooth, type Builder} from './cell-canvas.js';
+import {fract, grid, mix, seconds, type Builder} from './cell-canvas.js';
 
 const pad2 = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 const safe = (theme: ThemeName) => (hex: string): string => {
@@ -7,66 +7,6 @@ const safe = (theme: ThemeName) => (hex: string): string => {
   const [r, g, b] = [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16));
   const grey = Math.round(0.3 * r! + 0.59 * g! + 0.11 * b!).toString(16).padStart(2, '0');
   return `#${grey}${grey}${grey}`;
-};
-
-// 6. Exposed Swiss skeleton mechanical tourbillon watch movement: meshing phase-locked Braille gears, oscillating balance wheel & ruby jewels.
-const tourbillon: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const bg = c('#090c14'), plate = c('#131926');
-  const gold = theme === 'mono' ? '#d4d4d4' : mix(c('#e0b354'), g.paint.accent, 0.28);
-  const steel = c('#9aa8be'), ruby = theme === 'mono' ? '#f2f2f2' : c('#e82848'), blueHand = mix(g.paint.accent, '#ffffff', 0.35);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) g.set(x, y, ' ', steel, (x + y) % 4 === 0 ? bg : plate);
-  const cx = b.dw / 2, cy = b.dh / 2, U = Math.max(4, Math.min(b.dh * 0.44, b.dw * 0.22));
-  const drawGear = (gx: number, gy: number, r: number, teeth: number, angle: number, col: string, spokes: number): void => {
-    const inner = r * 0.78, hub = r * 0.22;
-    for (let i = 0; i < teeth * 4; i++) {
-      const a = angle + i / (teeth * 4) * TAU;
-      const rad = (i % 4 < 2) ? r : r * 0.87;
-      const a2 = angle + (i + 1) / (teeth * 4) * TAU;
-      const rad2 = ((i + 1) % 4 < 2) ? r : r * 0.87;
-      b.line(gx + Math.cos(a) * rad, gy + Math.sin(a) * rad, gx + Math.cos(a2) * rad2, gy + Math.sin(a2) * rad2, col);
-    }
-    for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; b.dot(gx + Math.cos(a) * inner, gy + Math.sin(a) * inner, col); }
-    for (let s = 0; s < spokes; s++) {
-      const a = angle + s / spokes * TAU;
-      b.line(gx + Math.cos(a) * hub, gy + Math.sin(a) * hub, gx + Math.cos(a) * inner, gy + Math.sin(a) * inner, col);
-    }
-  };
-  // Four phase-locked meshing gears: central carriage, upper-left mainspring barrel, right intermediate wheel, lower seconds wheel.
-  const tickStep = Math.floor(t * 4) / 4 + smooth(fract(t * 4)) * 0.25;
-  const w1 = tickStep * 0.85;
-  const rMain = U * 0.92, rLeft = U * 0.72, rRight = U * 0.58;
-  const lx = cx - (rMain + rLeft) * 0.9, ly = cy - U * 0.22;
-  const rx = cx + (rMain + rRight) * 0.92, ry = cy + U * 0.14;
-  drawGear(lx, ly, rLeft, 14, -w1 * (rMain / rLeft) + 0.2, steel, 5);
-  drawGear(rx, ry, rRight, 11, -w1 * (rMain / rRight) + 0.15, gold, 4);
-  drawGear(cx, cy, rMain, 18, w1, gold, 3);
-  // Oscillating balance wheel + breathing spiral hairspring inside the central tourbillon cage.
-  const balA = Math.sin(t * 7.8) * 1.15, balR = rMain * 0.56;
-  for (let i = 0; i < 56; i++) { const a = i / 56 * TAU; b.dot(cx + Math.cos(a) * balR, cy + Math.sin(a) * balR, blueHand); }
-  b.line(cx - Math.cos(balA) * balR, cy - Math.sin(balA) * balR, cx + Math.cos(balA) * balR, cy + Math.sin(balA) * balR, blueHand);
-  for (let i = 0; i < 40; i++) {
-    const f = i / 40, a = f * TAU * 2.4 + balA * 0.5, sr = (0.1 + 0.34 * f * (1 + 0.12 * Math.sin(t * 7.8))) * balR;
-    b.dot(cx + Math.cos(a) * sr, cy + Math.sin(a) * sr, mix(blueHand, '#ffffff', 0.3));
-  }
-  // Sweeping seconds hand on the right sub-wheel.
-  const secA = tickStep * 1.2 - Math.PI / 2;
-  b.line(rx, ry, rx + Math.cos(secA) * rRight * 0.85, ry + Math.sin(secA) * rRight * 0.85, blueHand);
-  b.flush(plate);
-  // Glowing ruby jewel bearings at every pivot.
-  for (const [jx, jy] of [[cx, cy], [lx, ly], [rx, ry]]) {
-    g.set(Math.round(jx! / 2), Math.round(jy! / 4), '●', ruby, plate, true);
-  }
-  if (g.w >= 32 && g.h >= 6) {
-    g.write(2, 0, 'TOURBILLON', gold, bg);
-    g.write(g.w - 11, 0, '28800 VPH', steel, bg);
-    g.write(2, g.h - 1, 'SWISS MADE', mix(plate, steel, 0.5), bg);
-    g.write(g.w - 11, g.h - 1, '21 JEWELS', ruby, bg);
-  }
-  return g.finish();
 };
 
 // 12. Historic Grandmaster Chess Match (Paul Morphy's 1858 Opera Game) playing move-by-move with clocks & algebraic log.
@@ -150,6 +90,5 @@ const chessMatch: Builder = (pulse, width, height, theme) => {
 };
 
 export const atelierReceiverBuilders = {
-  tourbillon,
   'chess-match': chessMatch
 };

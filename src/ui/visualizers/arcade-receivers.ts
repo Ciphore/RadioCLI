@@ -1,6 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {clamp, fract, grid, mix, pixels, seconds, smooth, type Builder} from './cell-canvas.js';
-import {lettering} from './festive-receivers.js';
+import {clamp, fract, grid, mix, pixels, seconds, type Builder} from './cell-canvas.js';
 
 const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
 // A record going round at thirty-three and a third: the light lies across the grooves, the label turns, and the arm tracks inward.
@@ -53,34 +52,7 @@ const bootSequence: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// A mileage counter: the last wheel never stops, and each wheel to its left only turns while the one beside it passes nine.
-const odometer: Builder = (pulse, width, height, theme, data) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const wheels = Math.max(2, Math.min(7, Math.floor(p.pw / 14))), scale = Math.max(1, Math.floor(Math.min((p.ph - 4) / 7, p.pw / (wheels * 7.5))));
-  const cellW = 7 * scale, cellH = 7 * scale, left = Math.floor((p.pw - wheels * cellW) / 2), top = Math.floor((p.ph - cellH) / 2);
-  const value = data?.listeningSeconds === undefined ? 123456 + t * 4.3 : Math.floor(data.listeningSeconds / 60);
-  for (let wheel = 0; wheel < wheels; wheel++) {
-    const place = wheels - 1 - wheel, turns = value / 10 ** place;
-    // A wheel shows its whole digit until the wheel to its right is in the last tenth of a turn, then rolls with it.
-    const lower = place === 0 ? fract(turns) : clamp((fract(turns) * 10 - 9));
-    const digit = Math.floor(turns) % 10, roll = place === 0 ? fract(turns) : smooth(lower);
-    const paper = place === 0 ? '#e8e2d0' : '#14161a', ink = place === 0 ? '#c0281e' : '#f0ece0';
-    for (let y = 0; y < cellH; y++) for (let x = 0; x < cellW - 1; x++) {
-      const drum = 1 - Math.abs(y / (cellH - 1) - 0.5) * 0.9, fy = y + roll * cellH;
-      const which = fy >= cellH ? (digit + 1) % 10 : digit, gy = Math.floor((fy % cellH) / scale) - 1, gx = Math.floor(x / scale) - 1;
-      p.px(left + wheel * cellW + x, top + y, mix('#000000', gx >= 0 && gx < 5 && lettering(String(which), gx, gy) ? ink : paper, 0.35 + 0.65 * drum));
-    }
-  }
-  for (let x = left - 2; x < left + wheels * cellW + 1; x++) { p.px(x, top - 1, g.paint.ink(0.5)); p.px(x, top + cellH, g.paint.ink(0.5)); }
-  p.flush();
-  if (g.h > Math.ceil((top + cellH) / 2) + 1) g.write(Math.floor(g.w / 2) - 7, Math.ceil((top + cellH) / 2) + 1, 'MIN  ●  TOTAL', g.paint.ink(0.45));
-  return g.finish();
-};
-
 export const arcadeReceiverBuilders = {
   turntable,
   'boot-sequence': bootSequence,
-  odometer,
 };

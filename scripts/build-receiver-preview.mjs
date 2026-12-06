@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = new URL('../apps/docs/.generated/', import.meta.url);
 const exports = [
   "export {buildVisualizer} from './src/ui/visualizers/receiver-visualizers.js';",
+  "export {wallClockReceiverStyles} from './src/ui/visualizers/receiver-style-registry.js';",
   "export {receiverStyleNames, themeNames} from './src/types.js';",
   "export {themeAccent} from './src/ui/theme.js';",
 ];

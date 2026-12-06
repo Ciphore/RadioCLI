@@ -533,7 +533,7 @@ function AdaptiveHome({
           const detail = mode === 'compact' && width >= 52 ? ` · ${item.detail}` : '';
           return (
             <Text key={item.screen} color={active ? accent : undefined} bold={active} aria-label={`${active ? 'Selected: ' : ''}${absoluteIndex + 1}. ${item.label}. ${item.detail}`}>
-              {active ? '> ' : '  '}{absoluteIndex + 1} {a(truncate(`${item.label}${detail}`, Math.max(1, width - 4)))}
+              {active ? '> ' : '  '}{(absoluteIndex + 1) % 10} {a(truncate(`${item.label}${detail}`, Math.max(1, width - 4)))}
             </Text>
           );
         })}

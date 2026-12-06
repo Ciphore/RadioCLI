@@ -276,7 +276,7 @@ export function activeTabForScreen(screen: Screen): Screen {
     return 'settings';
   }
 
-  if (screen === 'alarms' || screen === 'alarm-editor' || screen === 'alarm-picker' || screen === 'alarm-ringing') {
+  if (screen === 'alarms' || screen === 'alarm-editor' || screen === 'alarm-picker' || screen === 'alarm-ringing' || screen === 'games' || screen === 'game') {
     return 'home';
   }
 
@@ -323,10 +323,10 @@ export function shouldResetReceiverPulse(previous: ReceiverPulseSnapshot | null,
     return false;
   }
 
-  // Every receiver except Ultracode resumes from its frozen pause frame.
-  // Ultracode intentionally retains its active-signal restart behavior.
+  // Receivers resume from their frozen pause frame, except the few whose
+  // opening is the point: Ultracode's ripple and the tachometer's pull-away.
   if (
-    current.receiverStyle !== 'ultracode' &&
+    !('restartOnResume' in style && style.restartOnResume) &&
     previous?.screen === 'now-playing' &&
     previous.receiverStyle === current.receiverStyle &&
     previous.playbackState === 'paused' &&

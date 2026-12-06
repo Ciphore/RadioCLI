@@ -13,10 +13,10 @@ exports[`palette baseline > 'acid-yellow/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -97,10 +97,10 @@ exports[`palette baseline > 'amber/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -153,10 +153,10 @@ exports[`palette baseline > 'apricot/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -209,10 +209,10 @@ exports[`palette baseline > 'aubergine/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -265,10 +265,10 @@ exports[`palette baseline > 'blaze-orange/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -321,10 +321,10 @@ exports[`palette baseline > 'blue/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -377,10 +377,10 @@ exports[`palette baseline > 'blush/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -433,10 +433,10 @@ exports[`palette baseline > 'bronze/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -489,10 +489,10 @@ exports[`palette baseline > 'butter/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -545,10 +545,10 @@ exports[`palette baseline > 'chartreuse/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -601,10 +601,10 @@ exports[`palette baseline > 'cobalt/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -657,10 +657,10 @@ exports[`palette baseline > 'cocoa/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -713,10 +713,10 @@ exports[`palette baseline > 'copper/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -769,10 +769,10 @@ exports[`palette baseline > 'coral/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -825,10 +825,10 @@ exports[`palette baseline > 'cyan/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -909,10 +909,10 @@ exports[`palette baseline > 'dracula-pink/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -965,10 +965,10 @@ exports[`palette baseline > 'dusty-mauve/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1021,10 +1021,10 @@ exports[`palette baseline > 'green/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1077,10 +1077,10 @@ exports[`palette baseline > 'heather/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1133,10 +1133,10 @@ exports[`palette baseline > 'hot-magenta/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1189,10 +1189,10 @@ exports[`palette baseline > 'ice/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1245,10 +1245,10 @@ exports[`palette baseline > 'indigo/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1301,10 +1301,10 @@ exports[`palette baseline > 'ivory/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1357,10 +1357,10 @@ exports[`palette baseline > 'jade/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1413,10 +1413,10 @@ exports[`palette baseline > 'laser-green/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1469,10 +1469,10 @@ exports[`palette baseline > 'lime/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1525,10 +1525,10 @@ exports[`palette baseline > 'midnight-teal/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1609,10 +1609,10 @@ exports[`palette baseline > 'mono/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1665,10 +1665,10 @@ exports[`palette baseline > 'neon-violet/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1721,10 +1721,10 @@ exports[`palette baseline > 'olive/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1777,10 +1777,10 @@ exports[`palette baseline > 'parchment/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1833,10 +1833,10 @@ exports[`palette baseline > 'periwinkle/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1889,10 +1889,10 @@ exports[`palette baseline > 'pine/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -1945,10 +1945,10 @@ exports[`palette baseline > 'pistachio/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2001,10 +2001,10 @@ exports[`palette baseline > 'plum/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2057,10 +2057,10 @@ exports[`palette baseline > 'raspberry/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2141,10 +2141,10 @@ exports[`palette baseline > 'rose/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2197,10 +2197,10 @@ exports[`palette baseline > 'ruby/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2253,10 +2253,10 @@ exports[`palette baseline > 'scarlet/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2365,10 +2365,10 @@ exports[`palette baseline > 'slate/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2421,10 +2421,10 @@ exports[`palette baseline > 'soft-silver/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2477,10 +2477,10 @@ exports[`palette baseline > 'sunflower/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2533,10 +2533,10 @@ exports[`palette baseline > 'tangerine/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2589,10 +2589,10 @@ exports[`palette baseline > 'teal/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2645,10 +2645,10 @@ exports[`palette baseline > 'ultramarine/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2701,10 +2701,10 @@ exports[`palette baseline > 'vermilion/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2757,10 +2757,10 @@ exports[`palette baseline > 'violet/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -2813,10 +2813,10 @@ exports[`palette baseline > 'wineberry/home' 1`] = `
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m6 <ESC>[39mNearby         <ESC>[38;2;170;180;194m  Approximate IP location for local stations<ESC>[39m                                   <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m7 <ESC>[39mStats          <ESC>[38;2;170;180;194m  Listening graph, stations, streaks, hours<ESC>[39m                                    <ESC>[49m
 <ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m8 <ESC>[39mAlarms (beta)  <ESC>[38;2;170;180;194m  Wake to radio and schedule station playback<ESC>[39m                                  <ESC>[49m
-<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m9 <ESC>[39mGames          <ESC>[38;2;170;180;194m  Snake, Falling Blocks, Coin Runner, Chess and fourteen more<ESC>[39m                  <ESC>[49m
+<ESC>[48;2;7;10;15m  <ESC>[38;2;170;180;194m0 <ESC>[39mSettings       <ESC>[38;2;170;180;194m  Audio output, colors, providers<ESC>[39m                                              <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m<ESC>[38;2;170;180;194m1 recent · 1 favorites · 1 imported<ESC>[39m                                                               <ESC>[49m
-<ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
 <ESC>[48;2;7;10;15m                                                                                                  <ESC>[49m
@@ -3550,22 +3550,22 @@ exports[`receiver baseline / full / unicode > car-tachometer 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│                         ⢀⢀⢀⡀⡀                                     ⡀⣀⢀⢀                         │
-│                    ⡠⠄⠒⠈⠁⠁ ⢸ ⠈⠈⠁⠒⠠⠄⡀                         ⡀⠤⠐⠂⠉⠈ ⢸⢀⠆⠁⠉⠐⠂⠤⡀                   │
-│                ⢀⠠⡒⢅               ⡨⠖⠠⡀                   ⡠⠐⠮⡀       ⢸      ⢀⠕⠢⢀                │
-│               ⡠⠁ ⠈⠢⡀                 ⠈⢄                ⢀⠌           ⢸          ⠡⡀              │
-│             ⢀⠊     ⠑⢄                  ⠑⡀             ⡐⠁            ⢸           ⠈⢂             │
-│            ⢀⣊       ⠈⠢⡀                 ⣘⡀   [ 1 ]   ⣘⡀             ⡇            ⢈⣂            │
-│            ⡌ ⠉        ⠑⢄               ⠈ ⢡          ⢠⠁⠈             ⡇           ⠈⠁⠈⡄           │
-│           ⠠⠂            ⠣⡀               ⠇⠆         ⠆               ⡇              ⠢           │
-│           ⠨                ⠱⡀            ⡨⠅         ⠅              ⢸               ⠨           │
-│           ⠈⡒⠊                           ⠑⢖⠃ 084210  ⢓⠒⠁            ⠘             ⠈⠒⡊           │
-│            ⢡                            ⠜⡌          ⠈⡄                            ⢠⠁           │
-│             ⢡                          ⠔⡩            ⠨⡀                          ⢠⠁            │
-│              ⠡⡀ ⢀        RPM        ⢀⢀⢔⠍              ⠈⢄ ⢀        MPH        ⢀  ⡠⠁             │
-│               ⠈⠊⠁                   ⠈⠑⠁                 ⠑⠉                    ⠉⠊               │
-│                                                                                                │
-│                                            FM ST DSP                                           │
+│                    ⣀⣀⠤⠤⠤⠤⠤⠤⠤⢄⣀⡀                                 ⣀⣀⠤⠤⠤⠤⠤⠤⠤⢄⣀⡀                   │
+│                ⢀⠤⠒⠉   ⢀ ⢠ ⢀   ⠈⠑⠢⢄                          ⢀⠤⠒⠉   ⢀ ⢠ ⢀   ⠈⠑⠢⢄                │
+│              ⡠⠊⠁⢀ ⢢ ⠹ ⠸ ⢸ ⠸ ⠸⠁⢠⠂⢀ ⠉⠢⡀    <   [ N ]   >    ⡠⠊⠁⢀ ⢢ ⠹ ⠸ ⢸ ⠸ ⠸⠁⢠⠂⢀ ⠉⠢⡀             │
+│            ⡠⠊ ⠠⣀⠈⢢ ⠁    ⠘     ⠁⢠⠊⢀⡠ ⠈⠢⡀                 ⡠⠊ ⠠⣀⠈⢢ ⠁    ⠘     ⠁⢠⠊⢀⡠ ⠈⠢⡀           │
+│          ⢀⡜  ⠢⢄⠈  ⠃     4      ⠃ ⠈⢀⠤⠂ ⠘⣄              ⢀⡜  ⠢⢄⠈  ⠃     80     ⠃ ⠈⢀⠤⠂ ⠘⣄          │
+│          ⡎  ⠒⠄     3          5     ⠔⠂ ⠈⡆             ⡎  ⠒⠄                      ⠔⠂ ⠈⡆         │
+│         ⡼  ⠑⠲⢄⡀                    ⣀⠴⠒⠁ ⠸⡄     0 mph ⡼  ⠑⠲⢄⡀                    ⣀⠴⠒⠁ ⠸⡄        │
+│        ⢀⠇ ⠈⠒   2                  6  ⠐⠊  ⢇          ⢀⠇ ⠈⠒  40          ⡀      120 ⠐⠊  ⢇        │
+│        ⢸  ⠒⠒      ⣀⣠⡤⠶⠚⠛⠛⠋           ⠐⠒⠂ ⢸          ⢸  ⠒⠒          ⢀⡼⠛⠋           ⠐⠒⠂ ⢸        │
+│        ⠈⡇ ⠒⠒⠊⣉1⠖⠚⠋⠉                7⠉⠒⠒⠂ ⡏  084210  ⠈⡇ ⠒⠒⠊⠉      ⢀⡴⠋            ⠈⠉⠒⠒⠂ ⡏        │
+│         ⢱⢠⣔⠚⠉                        ⠑⠒ ⢰⠁           ⢱ ⠐⠒⠁     ⢀⠔⠋                ⠑⠒ ⢰⠁        │
+│         ⠈⢢⢻⡔⠊⠁⡀                    ⡀⠉⠒ ⢠⠊            ⠈⢢ ⠐⠊⠁⡀ ⢀⡴⠁                ⡀⠉⠒ ⢠⠊         │
+│          ⠈⢦⠻⣖⠉⢀⠔⠊0      RPM     8⠒⢄⠈⠑ ⢠⠎              ⠈⢦ ⠐⠉⢀⡴⠋0      MPH    160⢄⠈⠑ ⢠⠎          │
+│            ⠑⡜⠗⠁                    ⠁ ⡔⠁                 ⠑⡄⠔⠉                    ⠁ ⡔⠁           │
+│             ⠈                       ⠈                    ⠈                       ⠈             │
+│                                              DRIVE                                             │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -4082,22 +4082,22 @@ exports[`receiver baseline / full / unicode > disco 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜▀▛▛▀▌▙▛▀▀▛▙▘▛▜▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
-│                                      ▀▘▛▘▀▛▀▀▚▀▀▜▀▀▀▀▀▜                                        │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜▀▀▀▀▀▀▀▀▛▀▜▀▀▀▀▛▀▚▌▀▚▀▀▀▀▀▀▜▀▛▙▘▜▀▛▜▀▀▀▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜▀▘▛▀▜▀▀▀▀▀▀▙▀▀▛▜▀▛▀▀▛▀▀▀▀▀▀▀▀▀▌▛▀▀▌▜▙▀▘▀▀▀▀▀▀▀▀▙▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▘   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▛▀▛▘▀▘▛▀▜▀▀▀▀▀▙▀▘▀▜▌▌▌ ▙▌▌▀▌▘▌▌▙▌▌▌▌▌▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜▛▀▜▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▀▙▀▘▀▀▀▀▀▀▀▀▀▙▜▜▙▀▜▛▛▛▌▛▛▛▀▘▛▌▘▀▀▀▀▛▀▜▀▀▀▀▀▀▙▙▀▘▙▀▀▀▘▀▀▀▀▛▛▀▜▀▀▀▀▀▀   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▜▛▀▀▜▀▀▀▀▀▀▀▀▀▙▌▜▀▜▙▀▘▀▌▛▀▘▛▀▛▙▜▀▀▀▀▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▘▀▀▀▀▀▀   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▙▀▘▜▀▀▀▀▀▀▀▀▀▘▙▀▜▚▚▙▙▘▀▛▛▛▀▌▀▘▘▀▀▀▙▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
-│       ▙▀▘     ▙▀▘             ▛▀▜▜          ▙▀▀▜             ▛▀▜    ▙▀▀▘▌    ▀▘       ▛▀▜      │
-│   ▀▘▀▘▀▀▀▀▘▀▙▀▀▀▀▀▀▀▀▘▀▀▀▀▛▀▀▜▙▀▛▀▀▛▀▀▀▀▀▜▙▀▛▀▀▙▀▀▜▀▀▛▘▀▌▀▀▛▀▘▛▘▀▛▀▀▜▀▙▀▘▀▜▀▀▙▀▀▀▀▀▛▘▙▌▀▌▜▀▘   │
-│   ▙▀▀▀▙▀▀▀▀▀▀▙▀▀▜▀▀▀▛▘▀▀▀▀▀▀▘▀▀▀▘▀▀▀▘▀▀▀▀▀▀▘▀▀▀▌▀▀▀▛▀▀▙▀▛▀▀▀▚▘▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▛▀▀▀▛▀▙▀▀▛▘▀▀▛   │
-│   ▀▀▀▀▙▀▀▀▀▀▀▀▀▀▘▀▀▀▀▘▀▀▀▀▘▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▙▀▀▀▀▙▀▀▀▀▀▀▀▀▀▘▀▀▀▀▘▀▀▀▙▀▀▘▀▀▀▀▀▀▀▀▙▀▀▀▀▙▀▀▀▀▀▀▀▀   │
-│   ▀▀▀▀▀▀▙▀▀▀▀▀▘▀▀▀▀▀▀▙▀▀▀▀▀▘▀▀▀▀▀▀▙▀▀▀▀▀▘▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▀▘▀▀▀▀▀▀▙▀▀▀▀▀▘▀▀▀▀▀   │
-│     ▜▀▀▙    ▛▀▀▀▀▀▚▀▀▛▀▘      ▛▀▀▀▀▛▛▀▛▘       ▙       ▙▜▀▜▛▀▀▀▘▛▀▀▚▀▀▀▀▀▜     ▘▀▀▜    ▘▀▀▛    │
-│   ▀▀▀▀▀▛▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▙▀▜      ▙▀▀▛▀▀▀▀   │
-│   ▀▀▀▀▀▀▀▜▀▀▀▀▀▘        ▛▙▘         ▛▀▀▀▀▀▀▀▀▜▙ ▛▀▀▀▀▀▀▀▀▀▜▜         ▙▀▜▜▛▀▀▀▀▀▙▀▜▜       ▙▀   │
+│                                          ▛▛▀▀▀▀▀▀▀▜▜▜                                          │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▘▙▙▚▀▀▀▙▀▚▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│                                       ▛▛▘▀▙▌▀▀▀▛▌▛▌▙▀▙▜▜                                       │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▌▌▛▛▘▛▛▛▛▌▛▌▛▜▌▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▌▌▌▌▜▜▜▙▛▘▌▛▌▌▌▌▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▙▛▀▀▘▀▛▀▀▜▀▀▀▀▛▜▛▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▚▀▀▘▛▛▚▚▌▛▀▜▀▀▘▀▛▜▘▘▌▀▚▀▚▀▀▚▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▜▀▘▘▙▛▜▀▀▀▀▀▀▘▀▘▀▀▀▀▌▘▀▜▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▘▀▀▀▀▛▀▙▀▚▀▀▘▀▀▀▀▘▀▀▀▀▀▀▌▀▀▀▀▙▜▜▀▀▀▀▀▙▀▀▜▀▜▀▀▀▚▀▀▀▀▀▀▀▙▀▀▚▀▀▜▀▀▀▀▀▀▀▀   │
+│   ▀▙▀▛▀▘▀▜▀▀▀▀▀▀▀▀▘▀▀▀▀▀▀▀▀▀▜▀▀▀▘▜▀▀▀▀▛▚▘▀▀▘▀▀▀▌▀▀▀▀▀▀▜▀▛▀▀▀▀▀▀▀▀▘▀▀▜▙▀▀▀▛▀▜▀▀▀▀▀▀▀▘▀▀▀▘▀▀▀▀   │
+│   ▀▀▀▀▜▙▀▀▀▀▀▛▀▀▀▀▙▀▜▛▀▘▌▛▀▘▀▀▘▀▀▛▀▀▀▛▛▘▛▘▀▀▀▀▀▌▀▀▀▀▀▙▜▀▙▜▙▀▀▀▀▀▙▀▀▛▀▀▜▛▀▙▀▀▙▚▀▀▀▛▀▀▀▀▀▀▛▀▀▀   │
+│   ▀▘▀▀▘▀▘▀▀▛▀▀▀▀▘▀▛▀▚▀▜▙▛▘▀▀▀▛▀▙▀▀▀▀▘▀▀▙▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▘▙▜▜▀▀▀▀▙▀▜▀▀▀▀▀▀▀▀▀▀▀▙▀▙▀▀▀▀▀▀▀▀▀▀▀▛   │
+│   ▀▛▀▀▀▀▀▀▀▀▀▀▛▀▀▀▘▀▀▀▘▀▘▛▀▙▀▀▀▀▀▀▛▘▘▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▘▀▜▀▀▀▀▀▀▀▙▀▀▀▀▀▙▀▀▚▀▀▀▀▀▀▘▀▀▜▘▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▘▀▚▙▀▀▀▚▀▙▜▀▀▀▀▀▀▀▀▀▀▀▛▚▙▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▜▙▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▙▀▀▚▀▀▀▙▀▀▌▀▀▘▀▀   │
+│   ▜▀▀▘▀▀▛▀▚▘▀▘▛▚▀▀▘▘▀▀▀▀▀▀▀▀▀▀▀▀▛▌▘▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▙▙▛▀▀▀▀▀▀▀▀▀▀▀▀▙▘▛▜▙▀▀▀▀▀▀▀▀▀▙▘▀   │
+│   ▀▀▀▀▀▛▌▌▀▀▀▀▛▘▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▘▛▙▀▀▀▀▀▀▀▀▀▀▛▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▛▘ ▙▚▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▜▘▜▌▀▀▀▜▀▀   │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -5202,22 +5202,22 @@ exports[`receiver baseline / full / unicode > koi-pond 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│   ▀▀▀▀▀▀▀▘▀▛▀▘▙▚▛▘▚▀▘▀▀▀▀▜▛▀▛▀▜▛▀▀▘▘▛▀▀▀▛▘▀▀▀▀▀▀▚▜▙▀▀▀▌▛▌▀▀▀▀▜▛▛▀▀▀▀▀▀▀▜▜    ▀▀▛▀▀▀ ▘▙▜▙▀▀▀▀   │
-│    ▛▀▌▀▜▛▜▌▌▚▙▌▀▙▀▙▘▌▌▌▀▙▌▜▀▛▀▘▙▜▀▙▙▜▌▌▀▀▀▙▘▀▛▀▀▌▀▀▀▀▛▀▀▛▌▀▜▀▀▘▛▌▜▀▀▌▙▀▀▀▀▀▀▀▀▜▘▀▀▜▜▛▛▀▀▀▀▀    │
-│   ▀▀▛▙▘▛▜▙▌▙▜▀▀▀▌▀▀▀▀▀▀▀▀▘▌▌▛▀▘▀▀▜▘▀▀▀▘▛▛▜▜▛▘▛▀▜▌▀▀▀▀▜▛▘▀▀▙▌▜▀▀▀▀▀▀▀▌▘▌▀▀▀▜▀▙▀▀  ▜▙▌▌▌▌▜ ▘▛▛   │
-│   ▙▚▙▀▛▙▘▜▘▌▙▜▀▀▙▜▀▀▌▌▀▀▘▌▀▀▜▀▘▛▀▛▀▘   ▜▛▀▛▘▙▀▙▛▌▌▛▌▀▙▜▙▛▀▘▘▌▌▛▀▜▀▜▀▜▌▘▜▙▀▀▀▀▀▀▀▀▀▙▀▘ ▀▀▀▛▀▌   │
-│   ▀▙▀▀▙▛▀▘▀▘▘▙▀▜▀▘▜▜▙▘▛▙▀▀▀▀▀▛▀▀▀▀▀▀▀▀▛▘▀▛▘▘▀▀▜▌▙▌▙▀▌▀▙▀▀▀▀▀▀▜▌▌▌▛▚▀▜▙▘▚▀▘▛▘▀▀▀▀▀▀▀▘▀▜▘▌▌▌▌▘   │
-│   ▀▀▌▙▀▀▀▘▙▌▌▛▙▙▀▜▜▙▜▜ ▌▘  ▙▙▀▙▀▀▀▜▛▌▘▀▛▘▀▀▜▀▌▛▘▙▘▜▀▀▛▀▜▀▛▚▛▜▀▀▀▜▙▜▙▀▘▛▘▀▀▌▜▛▙▀▀▀▘▀▀▀▙▀▘▘▛▛▌   │
-│   ▀▀▀▘▀▜▀▀▀▀▀▀▀▀▘▜▙▀▀▜▀▀▀▀▀▀▀▀▛▀▙▙▙▀▀▀▘▌▌▀▜▀▌▛▀▚▀▛▘▀▀▀▜▙▀▀▀▀▛▀▛▌▙▜▜▀▙▀▀▀▀▌▙▀▜▘▀▙▀▛▘▀▜▀▙▙▀▀▘▌   │
-│   ▀▀▛▀▜▌▌▙▌▘▛▛▀▀▀▀▌▀▀▙▘▀▌▛▜▛▜▌▌▚▀▀▀▙▛▘▀▜▀▚▀▌▛▘▀▌▜▙▜▙▀▀▘▌▀▙▀▀▙▀▀▌▀▛▙▀▜▛▀▌▘▛▙▜▀▀▜▛▀▜ ▛▌▘▀▌▀▘▙▘   │
-│   ▀▘▛▌▌▌▌▀▀▀▜▌▌▌▙▀▙▜▙▚▌▀▀▀▜▀▀▘▘▘▌ ▌▙▌▌▌▀▀▀▜▙▚▀▀▀▀▀▘▌▛▜▛▀▀▘ ▀▛▛▀▀▛▀▜▙▀▀▚▀▀▀▀▛▌▀▜▌▀▜▌▙▌▜▛▘▙▜▘▘   │
-│   ▀▀▀▚▘▛▘▀▀▀▀▙▙▜▀▙▀▚▘▙▌▜▙▀▜▌▘▀▘  ▙▙▀▀▀▀▘▛▛▀▀▀▀▘▀▀ ▛▌▜▀▘▛▀▛▙▀▛▀▀▛▚▀▀▀▀▜▙▀▘▀▚▘▀▙▀▌▌▀▌▀▛▀▘▀▚▀▀▜   │
-│   ▀▀▀▘▀▘▌▌▌▌▌▜▙▀▀▀▀▙▀▙▘▀▜▀▀▀▙▛▛ ▌ ▛▛ ▛▙▀▛▀▀▘▀▀▀▜▛▀▘▘▌▀▚▀▛▀▀▀▌▘▀▙▜▘▀▙▜▜▌▜▛▛▀▘▀▚▛▌▀▛▙▛▜▌▛▛▜▀▙▜   │
-│   ▀▘▘▌▌ ▛▀▀▌▜▜▜▙▘▀▀▛▀▀▙▀▛▙▀▀▀▀▀▀▜▛▜▘▛ ▛▘▀▛▀▀▀▀▀▛▙▀▀▘▛▀▀▘▛▀▘▙▚▀▀▘▀▜  ▌▛▀▀▘▘▜▜▙▛▘▘▀▌▌▌▌▘▛▘▀▙▀▙   │
-│    ▀▀▙▛▀▀▀▀▜▀▜▀▀▀▛▀▘▙▜▘▀▀▙▀▜▘▘▛▜▛▜▀▀▀▀▀▀▀▀▀▀▀▀▀▙▛▀▀▀▀▌▘▛▛▀▀▀▀▀▘▙▚▌▛▀▀▀▀▀▀▙▌▀▛▘▀▜▛▘▀▀▜▀▜▀▀▘▌▙   │
-│      ▌▘▌▛▀▜▀▜▚▜▀▀▌▛▀▌▌▌▙▀▌▜▌▀▀▀▀▜▀▘▌▌▌▘▚▛▛▘▀▌▀▙▀▜▀▜▌▌▙▙▛▘▀▀▀▀▌▜▜▌▘▘▜▌▜▌▌▙▛▀▜▀▌▙▌▀▘▘▛▘▛▛  ▀▀▀   │
-│   ▀▀▜▌▙▀▘▀▘▌▘▜▘▙▀▜▜▜▘▌▀▙▜▘▌▙▀▜▀▀▙▀▀▀▀▀▀▀▙▙▜▀▛▀▙▀▀▛▌▚▀▀▀▘▜▀▙▚▀▘▛▀▛▀▛▀▀▀▀▀▀▘▙▀▀▀▀▀▀▀▀▘▘▛▛▘▌      │
-│   ▀▀▀▌▀▛▀▀▀▘▀▘▘▀▀▀▀▙▀▀▀▀▚▀▘▙▀▀▀▀▘▛▜▘▙▌▜▛▀▀▀▀▀▀▀▀▙▀▀▀▀▙▌▜▌▀▀▀▀▀▀▘▀▌▀▀▌▛▀▚▀▀▀▀ ▙▜▙▀▀▛▛▀▛▘▛▚ ▀▀   │
+│   ▀▀▀▀▀▛▀▀▀▜▛▛ ▘▌▙▙▜ ▛▜ ▙▙▘▀▀▀▀▀▀▀▀▀▀▀▀▜▛▛▀▙▘▀▀▀▛▀▀▛▀▀▜▀▜▀▀▜ ▌▙▘▛▛▀▀▘▀▀▀ ▀▛▀▀▀▀▀▀▀▀▀▜    ▀▀▀   │
+│   ▀▜▀▛▀▌▀▀▀▜▚▜▜▛▀▀▀▛▘▘▀▀▀▀▀▀▘▘ ▀▙▀▀▀▀▀▀▛▀▙▚▜▀▀▛▛▀▛▀▀▙▜▚▜▀▀▀▀▀▀▀▛▌▌▙▙▀▀▀▀▘▘▛▛▀▀▀▜▜▀▀▀▀▀▀▀▀▀▀▀   │
+│     ▙▌▚▌▛▀▜▙▌▛▌▀▀▀▀▜▛▀▜▀▀▜    ▀▘▀▀▀▀▀▀▀▀▀▀▀▀▙▛▛▌▙▜▙▀▘▌▜▙▀▀▜▀▀▀▀▀▀▜▀▀▀▀▀▀▀▛▛▘▜   ▙▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▙▌▘▀▜▀▘▌▘▚▘▌▘▀▜▙▀▀▙▚▜ ▘  ▛ ▌▌ ▌  ▛▀▀▀▀▘ ▘▘▛▙▀▙▀▀▀▘▀▛▌▀▜▜▜▛▘▛ ▙ ▙▙ ▌▛▛▛▛▀▛▀▀▀▀▀    ▛▀▀▀▙▘   │
+│      ▌▀▘▙▀▜▛▀▘▀▙▜▀▛▘▛▀▜▙▌▀▀▀▀    ▌▌▜  ▀▀▀▀▜ ▜▜▙▙▛▜▀▀▀▌▘▙▀▛▜▜▜▜▀▀▜▛▀▜▀▀▙▀▀▀▘▛▛▜▀▀▜▛▘▛▀▀▘▀▀▀▀▀   │
+│   ▀▀ ▜▌▛▀▀▀▀▀▘▌▌▌▀▀▀▀▛▛▙▜▘  ▛▀▀▜ ▙▛▜▜▙▀▀▀▀ ▙ ▜▜▘▀▀▀▀▀▙▀▀▀▀▀▀▀▀▘▙▜▜▙▜▛▘▌▌▌▌▙▜ ▘▛▛▌▘▛▘▘▛▀▘▛ ▀▀   │
+│   ▀▀▜▌▜▌▌▛▀ ▜▌▌▘▘▜▛▀▙▀▛▛▙▜▌   ▘  ▌  ▘ ▛▀▀▀▀▀▜▀▘▀▀▀▀▀▀▀▀▘▀▀▌▘▀▀▜▙▜▜▀▀▀▀▛▌▌▜▌▜▜▀▀▛▛▀▛▀▀▀▀▜▛▜▛▛   │
+│   ▀▀▘▀▛▜▌▙▘▀▀▛▀▘▛▙▙▜▜▙▀▛▛▜▀▜▀▀▀▀▜▀▀▙▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▙▚▀▀▀▀▜▀▀▜▜▛▜▀▀▀▀▛▛▘▌▙▙▘▀▛▛▌▜▀   │
+│   ▀▙▜▌▜▌▌▌▙▙▌▙▌▜▜▙▘▘▀▙▀▀▀▛▀▀▘▘▀▛▜▀▀▀▀▀▀▀▜▀▀▀▘▛▀▀▀▀▀▀▀▀▀▜▜▜▜▜▙▜▜▜▜▀▙▀▀▛▀▀▀▀▜▜▀▀▀▜▀▙▀▀▀▀▀▀▀▀▌▛   │
+│   ▛▛▌▌▜▜▌▙▜▙▙▙▜▜▌▜▌▜▜▙ ▛▙▙▀▀▚▘▘▀▙▚▌▌▛▛▚▀▜▛▀▀▀▜▀▀▘▀▀▀▛▀▀▀▜▜▜▜▜▜▀▜▀▀▀▀▙▀▌▚▘▀▙▀▜  ▀▛▀▀▀▀▀▀▀▀▀▛▀   │
+│   ▙▜▜▙▀▜▀▀▀▀▜▀▀▜▜▜▜▜▀▙▀▌▀▀▀▀▙▀▀▚▘▀▜▀▀▙▙▌▘▌▘▛▀▜▀▀▜▀▀▛▘▘▀▛▀▀▜▜▜▀▀▜▜  ▌▌▘▙▙▛▛▛▜▜▙▛▜▛▘  ▜ ▛▀▜      │
+│   ▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▛▀▀▜▛▜▀▛▀▙▀▀▚▀▜▙▌▀▘▘▀▙▜▙▀▛▌▀▀▌▀▀▀▘▌▀▌▌▜▀▀▀▙ ▌▛▙▜▛▙▀▘▌▌ ▀ ▛▜▀▜ ▛▚▜ ▛▛▀▀   │
+│   ▀▀▀▀▀▘ ▙▙▙▌▌▌▌▙▀▜▀▀▀▘▛▀▙▌▀▜▙▜▜▀▘▙▀▙▌▀▀▌▌▛▘▀▀▀▘▌▌▀▙▀▘▀▀▛▀▛▌▀▀▀▀▀▜▙▙▛▌▜▜▌▙▀▙▘▀▀▘▘▘▌▀▀▛▀▀▀▀▘▛   │
+│   ▀▀▀▀▜▜▀▀  ▙▌▌▌▜▜▀▀▀▀▌▌▛▙▀▜▌▌▌▌▜▀▀▙▙▛▜▙▀▀▘▌▛▀▜▀▙▘▀▛▌▘▀▀▀▘▀▀▀▀▀▀▀▀▀▀▀▘▘▌▛▘▘▙▀▀▙▀▀▀▘▌▘▙▚▀▀▀▀▀   │
+│     ▜▀▜▜▀▀▀▛▘▌▌▌▙▜▙▀▀▘▙▀▜▀▜▀▚▘▛▀▀▜▌▌▌▛▌▙▀▘▜▀▜▜ ▜ ▀▘▀▀▀▛▀▘ ▌▌ ▌▌▌▌▌▌▌▛▌▛▌▌▙▙▜▜▙▀▀▀▀▀▘▜▛▌▘▙▀▀▀   │
+│   ▀▀▀▀▀▚▀▀▀▀▀▀▀▘▜▀▀▀▀▀▀▙▙▀▀▀▀▀▀▙▌▛▛▛▘ ▙▀▀▀▀▀▀▀▀▀▙▜▀▀▀▀▀▀▀▀▛▀▀▛▀▌▌▛▛▛▛▛▘▜▜▀▀▀▀▀▙▌▛▙▀▀▀▘▜ ▛▛▀▀   │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -6073,17 +6073,17 @@ exports[`receiver baseline / full / unicode > odometer 1`] = `
 │                                                                                                │
 │                                                                                                │
 │                                                                                                │
+│     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀     │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀      │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀      │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀  ▀▀▀▀▀▀  ▀▀      │
+│            ▀▀▀▀   ▌      ▀▀▀▀   ▌      ▀▀▀▀   ▌      ▀▀▀▀   ▌  ▀▀▀▀▀▀▀▀   ▌▀▀  ▀▀▀▀▀▀  ▀▀      │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀  ▀▀▀▀▀▀  ▀▀      │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀      │
+│      ▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀      │
+│     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀     │
 │                                                                                                │
-│    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀     │
-│      ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀       │
-│      ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀       │
-│      ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀       │
-│      ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀       │
-│      ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀       │
-│    ▄▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▀▀▀▀▀▀▀▀▀▀▀▀▀▄▄     │
-│                                                                                                │
-│                                         MIN  ●  TOTAL                                          │
-│                                                                                                │
+│                                        MINUTES LISTENED                                        │
 │                                                                                                │
 │                                                                                                │
 │                                                                                                │
@@ -6770,22 +6770,22 @@ exports[`receiver baseline / full / unicode > santa-claus 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│   ▀▀ ▜▙▀▛▀▀▀▀▘  ▜   ▛▘▘▛ ▛▘▛▘▚▛▘▌▙▚▌▀▀▀▀▀▜▘  ▀▛▙▀▀▛▀  ▛▀▜▀▛▜▀  ▀▀▀ ▛▘▀▀▀ ▛▀▛▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀   │
-│   ▀▛▀▀  ▙▜▀▀▀▜     ▛▘ ▛▙▜▚▌▌▛▚     ▙▜  ▛▀▙▜  ▀▀▜▀▀ ▛▀▜▀▛▀▀▀▛▀▜▀▀▀▛▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
-│   ▀▀▀▀▘▜ ▛▀▀▜▌ ▜  ▀▌▌▛▚▙▌▛▜▜▘▜     ▙▀▀▀▛▀▀▀▜  ▀▀▀  ▌▀▌▌▀▜▘ ▌▀▌▌▛▀▚▀▀▀▀▀▚▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
-│    ▛▘▙▛▀▜▛▀  ▛▀▘▛▀▘▙▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▘▌   ▌▌  ▙▀ ▙▌▀▙▀▀▀▀▀▘▀▌▌▌▀▌▌▛▀▀ ▌▀▌▌▀▀▜▀ ▀▀▀▀▀▀▀▛▘▀▀▀   │
-│   ▙▀▙▜▙▜ ▜ ▛   ▀▛▀▀▌▌▌▘  ▌ ▛▀     ▌▙▌▌▌▙▀▀▀▀▘▘▙▜▙▛ ▌▀▛▀▀▀▀▀▜▀▌▌▌▀▌▌▀▘▛▀▌▀▌▌▀▛▜▀▀▀▛▀▀▀▀▀▀▘▀▀▀   │
-│   ▀ ▜▀▜▛▜ ▜▀▜▀▜▙▀▀ ▙▀▀▀▀▜▀▀▀▀▀▀▀▀▛▀▀▀▘▘ ▛▛▀ ▙▜▛▀▘ ▙▌▀▌▌▛▀▛▘▌▀▌▌▙▀▚▀▀▀▀▀▚▀▘▌▀▀▀▀▀▛▀▛▀▀▀▀▀▀▀▀▀   │
-│   ▜▙▛▙▛▀ ▛ ▜ ▜ ▜▘▜  ▜▛▛▘ ▙        ▙▜▜▜▘  ▘▜▜ ▘ ▜▙▘▛▙▀▘▌ ▜▛▙▙▀▘▌▀▀▀▀▀▀▀▀▘▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀   │
-│   ▀▙▜▙ ▀▛▜▙ ▀▛▀ ▀ ▙▘ ▌▌▀▛▀▜▛▀▀▜▛▀▜▀▌▌▌ ▀▜▛▘▛▜▛▘▛ ▙▛▘▛▙▜▛▘▀▘▜▛▀▛▘▀▀ ▀▛▙▜▀▀▀ ▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛   │
-│   ▀▀▜▀▀▙▀▀▜▀▜▜▀▜▜▜▜▛▘ ▙    ▛▀▀▜    ▘▛▙▜▀▘▀▘▀▘▀▛▀▀▛▛▀▜▀▛▌▀▀▛▀▛▀▀▛▀▀ ▀▀▀▀▀▀▀ ▀▀▀▜▀▌▀▀▀▀▀ ▀▀▀▀▀   │
-│   ▀▀▀▀▀▜▀▀▀▀▀▙▀▀▙▛▀▘       ▌  ▌▌      ▙▀▜▀▀▀▀▀▛▀▀▀▀▀▀▀▀▛▀▀▛▀▛▀▀▀▀▀ ▛▀▀▀▛▀▀ ▀▌▀▛▜▀▀▀▀▌▀▌▜▀▙▌▀   │
-│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌         ▙▀▀▘  ▚▛▌ ▛  ▌▌▀▀▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▌▛▀▀▀▀▌▀▌▌▌▀▌▚   │
-│   ▀▀▜▀▙▀▀▀▀▜▀▀▀▜▀▙▀▀▀▜  ▙▀      ▛▜▀▜ ▚▀▀▘▀▘▀▀▛▀▀▀▀▛▀▛▘▀▛▛▀▀▘▛▀▛▀▀▀▀▀▀▛▛▀▛▀▀▀▌▀▀▀▀▀▀▀▀▀▌▜▌▀▌▌   │
-│   ▀▀▜▀▀▀▀▀▙▀▀▜▀▛▀▀▀▘▜   ▙▘    ▘▛▚▚▛▙▀▚▙▀▀▀▜▀▀▀▀▀▜▀▛▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▀▀▜▀▌▛▀▀▀▀▌▀▌▌▜▀▌▌   │
-│   ▀▀▀▀▀▀▀▙▀▀▀▙▀▌▌▌ ▌▀▀▜▌▘  ▀▜ ▙▙▜ ▛▛▀▀▌ ▌▌▌▌▀▀▀▀▀▀▘▀▀▛▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▌▌▀▀▀▀▌▀▌▌▀▙▌▀   │
-│   ▀▜▀▀▀▀▀▀▀▜▛▀▀▀▀▀▀▀▀▙▀▀▀▀▀▙▀▀▘▀▀▀▀▀▘▀▀▀▀▀▀▀▀▜▀▀▛▙▀▀▀▀▀▀▀▀▜▀▀▛▀▀▀▛▀▀▛▀▀▀▛▀▀▛▀▙▀▘▀▀▀▀▀▙▀▘▛▀▀▙   │
-│   ▀▀▀▀▀▀▀▛▀▀▛▘      ▘                       ▙▜▀▀▜▀▀▛▀▀▀▀▀▀▀▀▘▛▀▀▛▀▛▀▀▛▛▀▀▛▀▀▀▀▀▛▀▀▀▀▀▀▀▛▀▀▀▀   │
+│   ▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▘▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▛▘      ▙▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘       ▙▙▜▙▜▀▀▀▀▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▛▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀   │
+│   ▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘         ▙ ▀ ▛ ▜▀▀▀▀▀▘▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▛▀▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜ ▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▙▀            ▀▘▙▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▛▀▀▀▀▀▘▀▀▌▛▀▀     ▛▀▀▛▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▙▜▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▜▛▀▀▜  ▛▀▀▜▛▌▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▜▀ ▀▀▀▀▀▀▀ ▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▌     ▛▀▀▜     ▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▌▀▌▜▀▀▀▀▌▀▌▛▙▀▌   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌ ▙ ▛  ▀▀  ▜ ▘ ▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▌▀▌▌▀▀▀▀▌▀▌▌▌▀▌   │
+│   ▀▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜    ▜  ▛    ▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▘▌▌▌▀▌   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀     ▀▜      ▛▀     ▀▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▌▀▌▛▀▀▀▀▌▀▌▘▌▀▌   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▌▌▀▀▀▀▌▀▌▌▀▙▌   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▙▀▘▀▀▀▀▀▙▀▘▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -7302,22 +7302,22 @@ exports[`receiver baseline / full / unicode > steam-train 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│                                                                                                │
-│            T                      T                      T                      T              │
-│            |                      |                      |                      |              │
-│            |                      |                      |                      |              │
-│            |                      |                      |                      |              │
-│            |                      |                      |                      |              │
-│            |                      |                      |                      |              │
-│   ==#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===#===   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▌▀▀▀▌▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▀▀▀▀▀▀▀▀▀▀▀▘                      │
+│                        ▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▀                          ▌   ▌                  ▌    │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▛▀▀▀▀▀▀    ▀▀▀▛▀▀▀▜  ▌▀▜▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▛▜   ▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜▌▀   │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▀▀▀▀    ▀▀▀▌▀▀▀▌  ▌▀▀▀▀▀▀▀▀▌▀▀▀▀▀▙▀▀▀▘▀▀▀▀▀▀▌▀▀▀▀▀▜▀▀▀▌▀▙▀▀▀▀▀▀▀▀▀▀▀▜▌▀   │
+│                     ▌▛▙▜▀              ▌▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▌▀▀▀▀▀▌▀▀▀▌ ▌           ▌▌    │
+│   RADIO             ▌  ▙▜              ▌▀▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▌▀▀▀▀▀▀▀▀▌▀▀▀▀▀▌▙▀▀▌▀▙           ▌▌    │
+│                     ▌▀▀▀▙▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▀▜▀▀▀▀▛▀▀▀▜▀▀▀▙▀▀▜▛▀▀▜▀▘▜▀▀▀▀▌▀▘▀▚▛▘▙          ▌▌    │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▛▀▀▘▀▀▀▀▀▛▀▀▛▜▛▜▀▀▀▀▌▌▙▚▀▚▘▌▌▌▌▙▚▀▚▘▌▌▌▘ ▀▀▀▀ ▙▀▀▀▀▀▀▀▀▚▀▀▀▛▜▛▜         ▌▌    │
+│   ▀▀▀▜▛▛▜▜▛▀▀▀▘▀▙▜▛▀▀▀▀▀▀▀▀▀▜▌▌▌▌▛▀▀▀▀▌▛▚▀▚▜▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘▛▀▀▌▛▀▛▛▜▜▘▌▌▜▀▀▀▀▀▀▀▀▀▜▌▀   │
+│   ▛▘ ▙▙▙▘▘▘  ▜▜▀▛▛▘         ▙▙▘▙▘▘   ▙▀▙▀▀▀▘▀▘▙▀▙▀▀▀▘▀▘ ▙▀▀▘▙▀▀▘ ▙▙▙▘▘▘▙▙▙▘▘▌▌▌▌▌▌▜       ▌    │
+│   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -7582,22 +7582,22 @@ exports[`receiver baseline / full / unicode > tourbillon 1`] = `
 │                                                                                                │
 │   KEXP 90.3 FM · SEATTLE, UNITED STATES                                              PLAYING   │
 │                                                                                                │
-│                        ⡠⠤⡀                  ⢀⣀   ⢀⡀                                            │
-│                   ⢰⠉⠑⠦⢔⢁ ⡱⠤⠔⠚⢲         ⢀⠤⠤⡀ ⡎ ⠱⣀⡠⠃⠈⡇  ⣀                                        │
-│               ⢀⠔⠢⠔⡁⠄⠂⠈    ⠁⢢⠄⡘⢄⣀⢤   ⢀  ⢸  ⢉⠉⠄⠐ ⠂⠐ ⠄⢈⠒⠉ ⡹                                       │
-│               ⠈⡆⠠⠈⠢⡀      ⢠⠃  ⠡ ⢀⠇  ⡎⠉⠉⠊⠄⠘⡄         ⠈ ⠄⠓⠤⠴⢢⡀                                   │
-│             ⢀⠔⠒⠡⠁  ⠈⢆⡀   ⢠⠃    ⠈⠜⠦⣀⣀⡸ ⠄⠁  ⡸⡔⠐⠁⠁⠁⠁⠑⠐⠠⡀  ⠁⠄ ⡸         ⢀⠤⢄                        │
-│             ⠈⢢ ⡁     ⠈⠂  ⠃      ⢁⢸⢉⠇⢀⠂  ⡠⠁ ⠈⢆        ⠡⡀  ⢂⠑⠢⠤⡀ ⢀⡎⠉⡑⡒⠇⡆⣄⢓⠤⠒⠦⡀                   │
-│              ⡼⠐⡀     ⢀  ● ⠤⢄⣀⣀  ⢐⢰⢱⠂⠄  ⢐    ⠈⠦⡀⠄⠄⡀    ⢐   ⠄ ⡰⡥⠤⠜⠔⠈   ⣷⠁ ⠈⠂⠄⢇                   │
-│             ⢸⣀ ⠄ ⣀⠤⠒⠉⠁  ⡄     ⠉⠉⢵⠚⢹⠔   ⠅    ⠠⢁⠖⠐⠢⡐⡀    ⠅  ⠐⠸⢜⡄⡐⠁     ⣿    ⠈⢊⠉⢢                 │
-│               ⢼ ⢈⡠⡀     ⢱    ⡀⠌ ⢸⢠⠊ ⠄  ⢑     ⡤⢁⢊ ⠌    ⢐⠁  ⠄⣸⡉⠈⠄   ⠉⠁ ● ⠒⠢⠤⠤⠤⡅⠣⡀                │
-│                ⠉⠁⢱ ⠁⠂⠠⢀⢀⢸⡀⠄⠂⠁⡔⠉⠑⠊⠣⠤⣀⠐⡀  ⠢   ⡜        ⠠⠂  ⡐  ⢹⢢⠅     ⢸      ⠠⣁⠤⠃                │
-│                  ⠈⠒⠔⠉⠉⢆ ⡰⠚⠑⠢⠤⠃     ⢠⠃ ⠄  ⠁⢢⢎⢀    ⢀⢀⠠⠂⠁  ⠄⢠⠒⠊⠉⢞⠈⠂⡀   ⡎     ⡐⢱⠁                  │
-│                       ⠈⠉⠁          ⠺⣠⠤⢄⡁⠄⢀⠎  ⠁⠁⠁⠁⠁    ⠄⡁ ⠈⡆  ⠈⠉⠉⢪⠐⠄⠄⡇⡀⡠⠠⣐⠥⠤⠜⠂                  │
-│                                       ⢠⠃ ⢈⡐ ⠄⢀ ⡀⢀ ⠄⠐⠈ ⢸⠈⠉⠙       ⠓⠔⠊⠉⠣⡠⠴⠃                      │
-│                                       ⠈⠑⠊⠁⠈⡆ ⡠⠒⢢  ⡎⠉⠣⠤⠜                                        │
-│                                            ⠉⠒⠁  ⠑⠚                                             │
-│     SWISS MADE                                                                   21 JEWELS     │
+│                ⣀⢤ ⢀⠤⣄ ⢀⡀              ⢀⠤⡀⢸⠉⢣⣀⠇⠘⠤⠏⠸⣀⡰⠙⡆ ⣀      ⡰⠢⠖⣃⠤⠭⢭⢄⡘⠦⠤⢄                     │
+│            ⢠⠔⠤⡠⠇ ⠓⠊ ⠘⠒⠊⢸⠃⢀⢄        ⢀⠔⢄⣘⡄⠈⠊⠁         ⠘⠢⠊⢠⠃⢀⡀ ⢀⣠⠇⡤⠋   ⡜ ⠈⠓⡄⢼                     │
+│          ⣠⢄⡠⠃ ⣀⠤⠒⠒⠒⠒⠒⡲⠤⣄⠉⠁⢠⠃     ⢀⢄⡀⢣ ⠁ ⢀⡠⢖⠒⠉⠉⠉⠉⠉⠉⠓⡢⢤⡀ ⠘⠒⠁⡜ ⢎⡀⣜⣀  ⢠⠤⢧⡀  ⠘⡌⢉⡇                   │
+│          ⢣⠄ ⡰⠊⢀⠤⠒⢉⣉⣉⣉⡗⠢⢄⠙⢤ ⠋⠉⡣   ⠘⢤⠈⠁ ⡠⠖⠁⣈⣾⡶⠝⠛⠛⡟⠛⠻⢶⣣⣀⠈⠓⣄ ⠈⠖⠊⣱⠇⡇ ⠉⠉⢇ ●⡧⠤⢄⣀⡇⢇                    │
+│        ⣸⠉⠁⢀⡜⠒⣔⣃⡴⢋⣡⠤⠤⣜⡉⠳⣄⠑⢄⠱⡀⠘⢄⣀⠠⣋⠑⠊ ⢀⠜⠁⡰⡮⠋⠁⠈⠢⡀ ⡇    ⠑⢷⢄ ⠳⡀ ⠰⣣⢤⡵⡀  ⠈⡏⠉   ⡰⢁⣠⠃                   │
+│        ⣀⡵ ⡜ ⡸⢀⠎⢲⢏⡤⠖⠲⢥⡈⠳⡈⢣⠘⡆⢱ ⢀⢬⡦⠤⠇ ⢠⢎⣀⢼⠎   ⡤⠒⠋⣫⣏⡉⠑⠢⣀  ⠹⣣⢀⡱⡀ ⠠⡴⡋⠉⠦⣀⣰⠁ ⢀⡠⠜⠁⢎                     │
+│       ⠸⣀⡀ ⣧ ⡇⢸ ⡇⢸    ⣧⡤⢧⠼⡦⢼⢼ ⠘⠺⡦⢤  ⡜ ⣜⠎  ⢀⠎⢀⣴⠽⣒⣗⡮⣕⢄⠈⢢  ⠸⣣ ⢣  ⠙⢚⡏⠱⡀⢉⠭⢍⠁⣖⣉⡚⠁⢀                    │
+│        ⣠⠇ ⢟⡀⢣⠈⣆⢹⣼⢦⣀●⣴⡿⢀⡇⢰⠁⡜⢸ ⢠⡖⠓⠊  ⡇ ⣿   ⢸ ⣾⠃⡎ ⡇⠈⢺⡆⢣ ⡇  ⣿ ⢸  ⠹⣁⣀ ⠈⠁⡤⠪⡩⠜ ⢹⠒⠃⠉⣇ ⣀                │
+│         ⢤⠃ ⠘⢟⡤⡘⠒⠤⣉⣉⣉⡹⡴⠊⢠⠜⡴⠉ ⡎⠉⠹⠥⣄  ⢧ ⢫⣆ ⡠⡰⣷⣤⣽⠳⠤⡧⠖⠋⡰⠉⡱⠁ ⢸⡝ ⡸  ⠓⠢⡄⢺⡀ ⡔⠁   ⢸    ⠘⢆⠘⠒⣆             │
+│         ⠈⠊⠉⡆ ⠉⠻⢖⣢⡤⠤⠤⠤⣳⡩⠕⠋⢀⠔⠤⡸  ⣠⠜⠂ ⠈⣎⠉⢺⣴⡗⢙⣇⡉⢳⣷⠤⡗⠒⠉⣠⠔⠁ ⣰⡹⠈⢱⠁ ⢰⠒⠚⢁⠴⠃⡎    ⣠⢼⠤⡀   ⠈⡇⢠⠊             │
+│           ⠈⠢⠒⠑⡆ ⣀⡈⠉⠉⠉ ⢠⠴⢄⣨⠇    ⠘⠒⢋⠆ ⠈⢦ ⢹⢟⣽●⠋⣹⠾⠒⡗⠒⠉  ⡠⡮⠋⢀⡰⠁ ⡠⢄⣩⠂⠸⢄ ⡗⠒⠒⠒⠲⡇⢸●⣹⠒⠒⠒⠒⡗⠈⠒⡆            │
+│               ⠓⠜ ⢱⣀⡎⠉⠣⠼         ⠐⢅⡠⠴⡀ ⠙⢬⡚⣿⣻⠿⣾⣤⣤⣧⣤⣴⠾⡛⠋⢀⠤⠊ ⢀⡀⠓⡄  ⢀⠜ ⢣    ⠙⢺⠚⠁   ⢀⠇⣰⠊⠁            │
+│                                    ⡜⢀⠤⡄ ⠈⠑⠪⠤⣀⣀⣀⣀⣀⣀⠤⠵⠊⠁ ⢀ ⢣⠈⠑⠁   ⠓⠤⡈⠢⡀   ⢸    ⡠⠎ ⢘⠆             │
+│                                    ⠈⠁⢠⠃⡠⠢⡄         ⢀⡠⡀⠘⡍⠑⠔⠁       ⢇⢀⡈⠓⠤⢄⣸⣀⠤⠴⠊⠁⢖⠉⠁              │
+│                                       ⠉ ⠸⣄⠎⠉⡆⣰⠒⡆⢰⠉⢣⣀⡇⠈⠒⠁           ⠁⠈⣇⣀⡠⠤⡄⢀⡖⠑⠒⠋                │
+│     SWISS MADE                              ⠉⠁ ⠑⠋  ⠁                     ⠈⠉      21 JEWELS     │
 │                                                                                                │
 │   Bjork - Joga                                                                    ★ Favorite   │
 │                                                                                                │
@@ -8248,6 +8248,38 @@ exports[`screen baseline / compact / ascii > 'explore' 1`] = `
 ::###%%@#***#%@@@@@@@@@@@@@@:"
 `;
 
+exports[`screen baseline / compact / ascii > 'game' 1`] = `
+"Snake  score 0 . length 3
++----------------------------------------------+
+|                                              |
+|                                        **    |
+|                                              |
+|                                              |
+|                                              |
+|                  oooo@@                      |
+|                                              |
+|                                              |
+|                                              |
+|                                              |
++----------------------------------------------+"
+`;
+
+exports[`screen baseline / compact / ascii > 'games' 1`] = `
+"Games -----------------------------------------
+Play while you listen. The radio keeps going.
+
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball
+  Paddle Duel
+  Flap
+  Dino Run
+  Space Rocks"
+`;
+
 exports[`screen baseline / compact / ascii > 'help' 1`] = `
 "RADIOCLI  Help ---------------------------------
 Scroll for keys and commands
@@ -8256,7 +8288,7 @@ Scroll for keys and commands
   ^/v or n/p . Move selection
   </> or Tab . Switch tabs
   [ / ] . Page selection by 10
-  1-9 . Jump to an Overview option
+  1-9, 0 . Jump to an Overview option; 0 is the.
   Enter . Open / tune the selection
   b or Esc . Back to home
   :  . Command palette
@@ -8291,7 +8323,7 @@ exports[`screen baseline / compact / ascii > 'home' 1`] = `
   6 Nearby
   7 Stats
   8 Alarms (beta)
-  9 Settings
+  9 Games
 1 recent . 1 favorites . 1 imported
 "
 `;
@@ -8856,6 +8888,38 @@ exports[`screen baseline / compact / ascii-no-color > 'explore' 1`] = `
 ::###%%@#***#%@@@@@@@@@@@@@@:"
 `;
 
+exports[`screen baseline / compact / ascii-no-color > 'game' 1`] = `
+"Snake  score 0 . length 3
++----------------------------------------------+
+|                                              |
+|                                        **    |
+|                                              |
+|                                              |
+|                                              |
+|                  oooo@@                      |
+|                                              |
+|                                              |
+|                                              |
+|                                              |
++----------------------------------------------+"
+`;
+
+exports[`screen baseline / compact / ascii-no-color > 'games' 1`] = `
+"Games -----------------------------------------
+Play while you listen. The radio keeps going.
+
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball
+  Paddle Duel
+  Flap
+  Dino Run
+  Space Rocks"
+`;
+
 exports[`screen baseline / compact / ascii-no-color > 'help' 1`] = `
 "RADIOCLI  Help ---------------------------------
 Scroll for keys and commands
@@ -8864,7 +8928,7 @@ Scroll for keys and commands
   ^/v or n/p . Move selection
   </> or Tab . Switch tabs
   [ / ] . Page selection by 10
-  1-9 . Jump to an Overview option
+  1-9, 0 . Jump to an Overview option; 0 is the.
   Enter . Open / tune the selection
   b or Esc . Back to home
   :  . Command palette
@@ -8899,7 +8963,7 @@ exports[`screen baseline / compact / ascii-no-color > 'home' 1`] = `
   6 Nearby
   7 Stats
   8 Alarms (beta)
-  9 Settings
+  9 Games
 1 recent . 1 favorites . 1 imported
 "
 `;
@@ -9464,6 +9528,38 @@ exports[`screen baseline / compact / unicode > 'explore' 1`] = `
 ⣀⣀⣶⣶⣶⣷⣾⣿⣭⣥⣴⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣀"
 `;
 
+exports[`screen baseline / compact / unicode > 'game' 1`] = `
+"Snake  score 0 · length 3
+┌──────────────────────────────────────────────┐
+│                                              │
+│                                        ██    │
+│                                              │
+│                                              │
+│                                              │
+│                       ▪                      │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+└──────────────────────────────────────────────┘"
+`;
+
+exports[`screen baseline / compact / unicode > 'games' 1`] = `
+"Games ─────────────────────────────────────────
+Play while you listen. The radio keeps going.
+
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball
+  Paddle Duel
+  Flap
+  Dino Run
+  Space Rocks"
+`;
+
 exports[`screen baseline / compact / unicode > 'help' 1`] = `
 "RADIOCLI  Help ─────────────────────────────────
 Scroll for keys and commands
@@ -9472,7 +9568,7 @@ Scroll for keys and commands
   ↑/↓ or n/p · Move selection
   ←/→ or Tab · Switch tabs
   [ / ] · Page selection by 10
-  1-9 · Jump to an Overview option
+  1-9, 0 · Jump to an Overview option; 0 is the…
   Enter · Open / tune the selection
   b or Esc · Back to home
   :  · Command palette
@@ -9507,7 +9603,7 @@ exports[`screen baseline / compact / unicode > 'home' 1`] = `
   6 Nearby
   7 Stats
   8 Alarms (beta)
-  9 Settings
+  9 Games
 1 recent · 1 favorites · 1 imported
 "
 `;
@@ -10072,6 +10168,38 @@ exports[`screen baseline / compact / unicode-no-color > 'explore' 1`] = `
 ⣀⣀⣶⣶⣶⣷⣾⣿⣭⣥⣴⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣀"
 `;
 
+exports[`screen baseline / compact / unicode-no-color > 'game' 1`] = `
+"Snake  score 0 · length 3
+┌──────────────────────────────────────────────┐
+│                                              │
+│                                        **    │
+│                                              │
+│                                              │
+│                                              │
+│                  oooo@@                      │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+└──────────────────────────────────────────────┘"
+`;
+
+exports[`screen baseline / compact / unicode-no-color > 'games' 1`] = `
+"Games ─────────────────────────────────────────
+Play while you listen. The radio keeps going.
+
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball
+  Paddle Duel
+  Flap
+  Dino Run
+  Space Rocks"
+`;
+
 exports[`screen baseline / compact / unicode-no-color > 'help' 1`] = `
 "RADIOCLI  Help ─────────────────────────────────
 Scroll for keys and commands
@@ -10080,7 +10208,7 @@ Scroll for keys and commands
   ↑/↓ or n/p · Move selection
   ←/→ or Tab · Switch tabs
   [ / ] · Page selection by 10
-  1-9 · Jump to an Overview option
+  1-9, 0 · Jump to an Overview option; 0 is the…
   Enter · Open / tune the selection
   b or Esc · Back to home
   :  · Command palette
@@ -10115,7 +10243,7 @@ exports[`screen baseline / compact / unicode-no-color > 'home' 1`] = `
   6 Nearby
   7 Stats
   8 Alarms (beta)
-  9 Settings
+  9 Games
 1 recent · 1 favorites · 1 imported
 "
 `;
@@ -10872,6 +11000,62 @@ Saved and discovered stations
 +-------------------------------------------------------------+ +--------------------------------+"
 `;
 
+exports[`screen baseline / full / ascii > 'game' 1`] = `
+"Snake  score 0 . length 3
++------------------------------------------------------------------------------------------------+
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                        oooooooo@@@@                                            |
+|                                        oooooooo@@@@                                            |
+|                                                                                                |
+|                                                                                                |
+|                                                    ****                                        |
+|                                                    ****                                        |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
++------------------------------------------------------------------------------------------------+"
+`;
+
+exports[`screen baseline / full / ascii > 'games' 1`] = `
+"Games -------------------------------------------------------------------------------------------
+Play while you listen. The radio keeps going.
+
+  Snake             Eat, grow, and keep clear of the walls and your own tail
+> Falling Blocks    Turn and stack the pieces; full rows clear
+  Maze Chase        Clear the maze; the big dots turn the tables
+  Coin Runner       Run and jump across a side-scrolling land of bricks, pipes and pits
+  Invaders          Hold the line as the ranks march down, faster the fewer they are
+  Paddle Ball       Keep the ball up and knock out every brick in the wall
+  Paddle Duel       Table tennis against the computer, first to seven
+  Flap              Keep a small bird in the air and thread the gaps between the pipes
+  Dino Run          The offline dinosaur: jump the cacti, duck the birds, run for ever
+  Space Rocks       Turn, thrust and shoot the drifting rocks into ever smaller pieces
+  Road Crossing     Walk a chicken across roads and railways, as far as you dare
+  Night Racer       Hold the road and thread the traffic at speed
+  2048              Slide the tiles; equal numbers merge. Can you build 2048?
+  Mines             Clear the field by logic: each number counts the mines around it
+  Sudoku            Fill the grid so every row, column and box holds 1 to 9 once
+  Four in a Row     Drop discs against the computer; first to line up four wins
+  Tic-Tac-Toe       Noughts and crosses against a computer that never makes a mistake
+  Chess             A full game against a computer that thinks several moves ahead; you have White
+
+
+
+"
+`;
+
 exports[`screen baseline / full / ascii > 'help' 1`] = `
 "Help --------------------------------------------------------------------------------------------
 Keyboard shortcuts and : commands . b or Esc to close
@@ -10880,7 +11064,7 @@ Navigation
 ^/v or n/p      Move selection
 </> or Tab      Switch tabs
 [ / ]           Page selection by 10
-1-9             Jump to an Overview option
+1-9, 0          Jump to an Overview option; 0 is the tenth
 Enter           Open / tune the selection
 b or Esc        Back to home
 :               Command palette
@@ -10941,10 +11125,10 @@ Live public radio from around the world
   6 Nearby           Approximate IP location for local stations
   7 Stats            Listening graph, stations, streaks, hours
   8 Alarms (beta)    Wake to radio and schedule station playback
-  9 Settings         Audio output, colors, providers
+  9 Games            Snake, Falling Blocks, Coin Runner, Chess and fourteen more
+  0 Settings         Audio output, colors, providers
 
 1 recent . 1 favorites . 1 imported
-
 
 
 
@@ -11936,6 +12120,62 @@ Saved and discovered stations
 +-------------------------------------------------------------+ +--------------------------------+"
 `;
 
+exports[`screen baseline / full / ascii-no-color > 'game' 1`] = `
+"Snake  score 0 . length 3
++------------------------------------------------------------------------------------------------+
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                        oooooooo@@@@                                            |
+|                                        oooooooo@@@@                                            |
+|                                                                                                |
+|                                                                                                |
+|                                                    ****                                        |
+|                                                    ****                                        |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
+|                                                                                                |
++------------------------------------------------------------------------------------------------+"
+`;
+
+exports[`screen baseline / full / ascii-no-color > 'games' 1`] = `
+"Games -------------------------------------------------------------------------------------------
+Play while you listen. The radio keeps going.
+
+  Snake             Eat, grow, and keep clear of the walls and your own tail
+> Falling Blocks    Turn and stack the pieces; full rows clear
+  Maze Chase        Clear the maze; the big dots turn the tables
+  Coin Runner       Run and jump across a side-scrolling land of bricks, pipes and pits
+  Invaders          Hold the line as the ranks march down, faster the fewer they are
+  Paddle Ball       Keep the ball up and knock out every brick in the wall
+  Paddle Duel       Table tennis against the computer, first to seven
+  Flap              Keep a small bird in the air and thread the gaps between the pipes
+  Dino Run          The offline dinosaur: jump the cacti, duck the birds, run for ever
+  Space Rocks       Turn, thrust and shoot the drifting rocks into ever smaller pieces
+  Road Crossing     Walk a chicken across roads and railways, as far as you dare
+  Night Racer       Hold the road and thread the traffic at speed
+  2048              Slide the tiles; equal numbers merge. Can you build 2048?
+  Mines             Clear the field by logic: each number counts the mines around it
+  Sudoku            Fill the grid so every row, column and box holds 1 to 9 once
+  Four in a Row     Drop discs against the computer; first to line up four wins
+  Tic-Tac-Toe       Noughts and crosses against a computer that never makes a mistake
+  Chess             A full game against a computer that thinks several moves ahead; you have White
+
+
+
+"
+`;
+
 exports[`screen baseline / full / ascii-no-color > 'help' 1`] = `
 "Help --------------------------------------------------------------------------------------------
 Keyboard shortcuts and : commands . b or Esc to close
@@ -11944,7 +12184,7 @@ Navigation
 ^/v or n/p      Move selection
 </> or Tab      Switch tabs
 [ / ]           Page selection by 10
-1-9             Jump to an Overview option
+1-9, 0          Jump to an Overview option; 0 is the tenth
 Enter           Open / tune the selection
 b or Esc        Back to home
 :               Command palette
@@ -12005,10 +12245,10 @@ Live public radio from around the world
   6 Nearby           Approximate IP location for local stations
   7 Stats            Listening graph, stations, streaks, hours
   8 Alarms (beta)    Wake to radio and schedule station playback
-  9 Settings         Audio output, colors, providers
+  9 Games            Snake, Falling Blocks, Coin Runner, Chess and fourteen more
+  0 Settings         Audio output, colors, providers
 
 1 recent . 1 favorites . 1 imported
-
 
 
 
@@ -13000,6 +13240,62 @@ Saved and discovered stations
 └─────────────────────────────────────────────────────────────┘ └────────────────────────────────┘"
 `;
 
+exports[`screen baseline / full / unicode > 'game' 1`] = `
+"Snake  score 0 · length 3
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                   ▄                                            │
+│                                                   ▀                                            │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘"
+`;
+
+exports[`screen baseline / full / unicode > 'games' 1`] = `
+"Games ───────────────────────────────────────────────────────────────────────────────────────────
+Play while you listen. The radio keeps going.
+
+  Snake             Eat, grow, and keep clear of the walls and your own tail
+> Falling Blocks    Turn and stack the pieces; full rows clear
+  Maze Chase        Clear the maze; the big dots turn the tables
+  Coin Runner       Run and jump across a side-scrolling land of bricks, pipes and pits
+  Invaders          Hold the line as the ranks march down, faster the fewer they are
+  Paddle Ball       Keep the ball up and knock out every brick in the wall
+  Paddle Duel       Table tennis against the computer, first to seven
+  Flap              Keep a small bird in the air and thread the gaps between the pipes
+  Dino Run          The offline dinosaur: jump the cacti, duck the birds, run for ever
+  Space Rocks       Turn, thrust and shoot the drifting rocks into ever smaller pieces
+  Road Crossing     Walk a chicken across roads and railways, as far as you dare
+  Night Racer       Hold the road and thread the traffic at speed
+  2048              Slide the tiles; equal numbers merge. Can you build 2048?
+  Mines             Clear the field by logic: each number counts the mines around it
+  Sudoku            Fill the grid so every row, column and box holds 1 to 9 once
+  Four in a Row     Drop discs against the computer; first to line up four wins
+  Tic-Tac-Toe       Noughts and crosses against a computer that never makes a mistake
+  Chess             A full game against a computer that thinks several moves ahead; you have White
+
+
+
+"
+`;
+
 exports[`screen baseline / full / unicode > 'help' 1`] = `
 "Help ────────────────────────────────────────────────────────────────────────────────────────────
 Keyboard shortcuts and : commands · b or Esc to close
@@ -13008,7 +13304,7 @@ Navigation
 ↑/↓ or n/p      Move selection
 ←/→ or Tab      Switch tabs
 [ / ]           Page selection by 10
-1-9             Jump to an Overview option
+1-9, 0          Jump to an Overview option; 0 is the tenth
 Enter           Open / tune the selection
 b or Esc        Back to home
 :               Command palette
@@ -13069,10 +13365,10 @@ Live public radio from around the world
   6 Nearby           Approximate IP location for local stations
   7 Stats            Listening graph, stations, streaks, hours
   8 Alarms (beta)    Wake to radio and schedule station playback
-  9 Settings         Audio output, colors, providers
+  9 Games            Snake, Falling Blocks, Coin Runner, Chess and fourteen more
+  0 Settings         Audio output, colors, providers
 
 1 recent · 1 favorites · 1 imported
-
 
 
 
@@ -14064,6 +14360,62 @@ Saved and discovered stations
 └─────────────────────────────────────────────────────────────┘ └────────────────────────────────┘"
 `;
 
+exports[`screen baseline / full / unicode-no-color > 'game' 1`] = `
+"Snake  score 0 · length 3
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                        oooooooo@@@@                                            │
+│                                        oooooooo@@@@                                            │
+│                                                                                                │
+│                                                                                                │
+│                                                    ****                                        │
+│                                                    ****                                        │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+│                                                                                                │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘"
+`;
+
+exports[`screen baseline / full / unicode-no-color > 'games' 1`] = `
+"Games ───────────────────────────────────────────────────────────────────────────────────────────
+Play while you listen. The radio keeps going.
+
+  Snake             Eat, grow, and keep clear of the walls and your own tail
+> Falling Blocks    Turn and stack the pieces; full rows clear
+  Maze Chase        Clear the maze; the big dots turn the tables
+  Coin Runner       Run and jump across a side-scrolling land of bricks, pipes and pits
+  Invaders          Hold the line as the ranks march down, faster the fewer they are
+  Paddle Ball       Keep the ball up and knock out every brick in the wall
+  Paddle Duel       Table tennis against the computer, first to seven
+  Flap              Keep a small bird in the air and thread the gaps between the pipes
+  Dino Run          The offline dinosaur: jump the cacti, duck the birds, run for ever
+  Space Rocks       Turn, thrust and shoot the drifting rocks into ever smaller pieces
+  Road Crossing     Walk a chicken across roads and railways, as far as you dare
+  Night Racer       Hold the road and thread the traffic at speed
+  2048              Slide the tiles; equal numbers merge. Can you build 2048?
+  Mines             Clear the field by logic: each number counts the mines around it
+  Sudoku            Fill the grid so every row, column and box holds 1 to 9 once
+  Four in a Row     Drop discs against the computer; first to line up four wins
+  Tic-Tac-Toe       Noughts and crosses against a computer that never makes a mistake
+  Chess             A full game against a computer that thinks several moves ahead; you have White
+
+
+
+"
+`;
+
 exports[`screen baseline / full / unicode-no-color > 'help' 1`] = `
 "Help ────────────────────────────────────────────────────────────────────────────────────────────
 Keyboard shortcuts and : commands · b or Esc to close
@@ -14072,7 +14424,7 @@ Navigation
 ↑/↓ or n/p      Move selection
 ←/→ or Tab      Switch tabs
 [ / ]           Page selection by 10
-1-9             Jump to an Overview option
+1-9, 0          Jump to an Overview option; 0 is the tenth
 Enter           Open / tune the selection
 b or Esc        Back to home
 :               Command palette
@@ -14133,10 +14485,10 @@ Live public radio from around the world
   6 Nearby           Approximate IP location for local stations
   7 Stats            Listening graph, stations, streaks, hours
   8 Alarms (beta)    Wake to radio and schedule station playback
-  9 Settings         Audio output, colors, providers
+  9 Games            Snake, Falling Blocks, Coin Runner, Chess and fourteen more
+  0 Settings         Audio output, colors, providers
 
 1 recent · 1 favorites · 1 imported
-
 
 
 
@@ -14840,6 +15192,26 @@ exports[`screen baseline / micro / ascii > 'explore' 1`] = `
   KCRW 89.9 FM - A deli."
 `;
 
+exports[`screen baseline / micro / ascii > 'game' 1`] = `
+"Snake  score 0 . length…
++----------------------+
+|                      |
+|                      |
+|      oooo@@          |
+|                  **  |
++----------------------+"
+`;
+
+exports[`screen baseline / micro / ascii > 'games' 1`] = `
+"Games -----------------
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball"
+`;
+
 exports[`screen baseline / micro / ascii > 'help' 1`] = `
 "RC / Help . Scroll for .
 
@@ -15218,6 +15590,26 @@ exports[`screen baseline / micro / ascii-no-color > 'explore' 1`] = `
      .::--:-+++++++-
 > KEXP 90.3 FM . indie *
   KCRW 89.9 FM - A deli."
+`;
+
+exports[`screen baseline / micro / ascii-no-color > 'game' 1`] = `
+"Snake  score 0 . length…
++----------------------+
+|                      |
+|                      |
+|      oooo@@          |
+|                  **  |
++----------------------+"
+`;
+
+exports[`screen baseline / micro / ascii-no-color > 'games' 1`] = `
+"Games -----------------
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball"
 `;
 
 exports[`screen baseline / micro / ascii-no-color > 'help' 1`] = `
@@ -15600,6 +15992,26 @@ exports[`screen baseline / micro / unicode > 'explore' 1`] = `
   KCRW 89.9 FM — A deli…"
 `;
 
+exports[`screen baseline / micro / unicode > 'game' 1`] = `
+"Snake  score 0 · length…
+┌──────────────────────┐
+│                      │
+│                      │
+│           ▪          │
+│                  ██  │
+└──────────────────────┘"
+`;
+
+exports[`screen baseline / micro / unicode > 'games' 1`] = `
+"Games ─────────────────
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball"
+`;
+
 exports[`screen baseline / micro / unicode > 'help' 1`] = `
 "RC / Help · Scroll for …
 
@@ -15978,6 +16390,26 @@ exports[`screen baseline / micro / unicode-no-color > 'explore' 1`] = `
      ⢀⣀⣀⣈⣄⣀⣠⣤⣤⣤⣤⣤⣤⣤⣄
 > KEXP 90.3 FM · indie ★
   KCRW 89.9 FM — A deli…"
+`;
+
+exports[`screen baseline / micro / unicode-no-color > 'game' 1`] = `
+"Snake  score 0 · length…
+┌──────────────────────┐
+│                      │
+│                      │
+│      oooo@@          │
+│                  **  │
+└──────────────────────┘"
+`;
+
+exports[`screen baseline / micro / unicode-no-color > 'games' 1`] = `
+"Games ─────────────────
+  Snake
+> Falling Blocks
+  Maze Chase
+  Coin Runner
+  Invaders
+  Paddle Ball"
 `;
 
 exports[`screen baseline / micro / unicode-no-color > 'help' 1`] = `

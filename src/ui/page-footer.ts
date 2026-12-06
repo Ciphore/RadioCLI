@@ -15,6 +15,8 @@ type PageFooterInput = {
   playbackBackend?: string;
   screen: Screen;
   settingsPage?: SettingsPage;
+  /** Control hint of the game being played. */
+  gameKeys?: string;
 };
 
 export function fullFooterRowCount(screen: Screen): 3 | 4 {
@@ -47,7 +49,8 @@ export function pageFooterText({
   airPlaySupported = true,
   playbackBackend,
   screen,
-  settingsPage = 'root'
+  settingsPage = 'root',
+  gameKeys
 }: PageFooterInput): string {
   if (capturingTransportAction) {
     return `Learn ${mediaActionLabel(capturingTransportAction)} key: press key · Esc cancel`;
@@ -140,6 +143,14 @@ export function pageFooterText({
 
   if (screen === 'alarm-ringing') {
     return 'Enter keep playing · Space snooze · ↑/↓ alarm · b return';
+  }
+
+  if (screen === 'games') {
+    return '↑/↓ choose · Enter play · b Overview';
+  }
+
+  if (screen === 'game') {
+    return `${gameKeys ?? 'Arrows or WASD'} · p pause · r restart · Esc games`;
   }
 
   if (screen === 'help') {

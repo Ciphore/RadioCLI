@@ -1,12 +1,12 @@
-import {TAU, band, clamp, fract, grid, hash, kick, noise, seconds, smooth, textPixel, tri, type Builder, type Grid} from './cell-canvas.js';
-import {along, blend, glowOn, raster, rgb, type Raster} from './fine-canvas.js';
+import {TAU, band, clamp, fract, grid, hash, kick, noise, seconds, smooth, textPixel, tri, type Builder, type Grid, type ReceiverData} from './cell-canvas.js';
+import {along, blend, raster, rgb, type Raster} from './fine-canvas.js';
 
 // Scenes and panels redrawn on the fine raster: four pixels to a cell, half a cell wide, so widths are written at twice their height.
-type Stage = {g: Grid; r: Raster; W: number; H: number; t: number; accent: number; hue(turn: number): number};
-const fine = (draw: (s: Stage) => void, labels?: (g: Grid, t: number, mono: boolean) => void): Builder => (pulse, width, height, theme) => {
+type Stage = {g: Grid; r: Raster; W: number; H: number; t: number; accent: number; hue(turn: number): number; data?: ReceiverData};
+const fine = (draw: (s: Stage) => void, labels?: (g: Grid, t: number, mono: boolean) => void): Builder => (pulse, width, height, theme, data) => {
   const g = grid(width, height, theme), r = raster(g, theme === 'mono'), fans: number[] = [];
   const hue = (turn: number): number => fans[Math.round(clamp(turn * 0.5 + 0.5) * 32)] ??= rgb(g.paint.fan(Math.round(clamp(turn * 0.5 + 0.5) * 32) / 16 - 1));
-  draw({g, r, W: r.w, H: r.h, t: seconds(pulse), accent: rgb(g.paint.accent), hue});
+  draw({g, r, W: r.w, H: r.h, t: seconds(pulse), accent: rgb(g.paint.accent), hue, data});
   r.flush();
   labels?.(g, seconds(pulse), theme === 'mono');
   return g.finish();
@@ -22,56 +22,64 @@ const letters = (s: Stage, text: string, left: number, top: number, size: number
 };
 const BLACK = 0x05060a;
 
-// A pond from above: koi turning lazily under the lily pads, each a tapering body that bends along the path its head has taken.
+// A pond from above: two or three koi turning lazily under the lily pads, each a tapering body that bends along the path its head has taken.
 const koiPond = fine(s => {
   const {r, W, H, t} = s;
   fill(s, (x, y) => {
-    const depth = noise(x * 0.025 + t * 0.03, y * 0.1, 1) * 0.7 + noise(x * 0.07 - t * 0.05, y * 0.3 + t * 0.04, 2) * 0.3;
+    const depth = noise(x * 0.02 + t * 0.02, y * 0.09, 1) * 0.7 + noise(x * 0.06 - t * 0.04, y * 0.25 + t * 0.03, 2) * 0.3;
     // Caustics: thin bright seams where two drifting sheets of ripple cross.
-    const seam = Math.abs(noise(x * 0.06 + t * 0.12, y * 0.24, 4) - noise(x * 0.05 - t * 0.1, y * 0.2 + t * 0.07, 5));
-    return blend(blend(0x08262c, 0x145450, depth), 0x7fd8c8, seam < 0.03 ? 0.28 * (1 - seam / 0.03) : 0);
+    const seam = Math.abs(noise(x * 0.05 + t * 0.1, y * 0.2, 4) - noise(x * 0.04 - t * 0.08, y * 0.17 + t * 0.06, 5));
+    return blend(blend(0x07242a, 0x12504c, depth), 0x6fc8b8, seam < 0.022 ? 0.22 * (1 - seam / 0.022) : 0);
   });
-  for (let pebble = 0; pebble < W * H / 160; pebble++) r.mix(Math.floor(hash(pebble, 21) * W), Math.floor(hash(pebble, 22) * H), hash(pebble, 23) > 0.5 ? 0x2a4a44 : 0x06181c, 0.5);
-  const coats = [[0xf6f1e7, 0xff6a1a, 0xf6f1e7], [0xff7a1a, 0xf6f1e7, 0xff7a1a], [0xf6f1e7, 0x16130f, 0xe0281e], [0xffc22a, 0xff7a1a, 0xffc22a], [0xf6f1e7, 0xe0281e, 0xf6f1e7], [0x1c1a18, 0xff8a1a, 0xf6f1e7]] as const;
-  const shoal = Math.max(3, Math.round(W * H / 900)), joints = 15;
-  for (let pass = 0; pass < 2; pass++) for (let fish = 0; fish < shoal; fish++) {
-    const pace = 0.1 + 0.07 * hash(fish, 1), size = Math.max(1, H * (0.06 + 0.035 * hash(fish, 2))), coat = coats[fish % coats.length]!;
+  // Markings are patches along the back: [base, patch, second patch] with how much of the fish each covers.
+  const coats = [[0xf7f2e8, 0xe8401c, 0xe8401c, 0.5], [0xf58a1c, 0xf58a1c, 0xfbb040, 0.3], [0xf7f2e8, 0x1a1614, 0xe8401c, 0.42], [0xfdc830, 0xf58a1c, 0xfdc830, 0.3]] as const;
+  const shoal = Math.max(2, Math.min(4, Math.round(W * H / 2400))), joints = 14;
+  const fishes = Array.from({length: shoal}, (_, fish) => {
+    const pace = 0.085 + 0.03 * hash(fish, 1), size = Math.max(1.1, H * (0.075 + 0.02 * hash(fish, 2)));
+    // Each fish keeps to its own slow loop, so paths cross without the fish ever bunching.
     const at = (when: number): [number, number] => [
-      W * (0.5 + 0.46 * Math.sin(when * pace + fish * 2.1) * Math.cos(when * pace * 0.37 + fish)),
-      H * (0.5 + 0.4 * Math.sin(when * pace * 1.31 + fish * 1.3))
+      W * (0.5 + 0.4 * Math.sin(when * pace + fish * 2.4) + 0.08 * Math.sin(when * pace * 2.3 + fish)),
+      H * (0.5 + 0.32 * Math.sin(when * pace * 1.37 + fish * 1.9 + 0.6) + 0.06 * Math.cos(when * pace * 2.9))
     ];
-    // Joints are spaced by distance swum, not by time, so a fish keeps its length through a slow turn.
-    const spine: {x: number; y: number; heading: number}[] = [], gap = size * 0.62;
+    const spine: {x: number; y: number; heading: number}[] = [], gap = size * 0.6;
     let [lastX, lastY] = at(t), swum = gap;
-    for (let back = 1; back < 900 && spine.length < joints + 6; back++) {
-      const [x, y] = at(t - back * 0.04), step = Math.hypot((x - lastX) / 2, y - lastY);
-      swum += step;
+    // Joints are spaced by distance swum, not by time, so a fish keeps its length through a slow turn.
+    for (let back = 1; back < 1200 && spine.length < joints + 2; back++) {
+      const [x, y] = at(t - back * 0.04);
+      swum += Math.hypot((x - lastX) / 2, y - lastY);
       if (swum >= gap) {
         swum -= gap;
-        const joint = spine.length, heading = Math.atan2(lastY - y, (lastX - x) / 2), wag = Math.sin(t * 2.6 + fish - joint * 0.36) * size * 0.45 * (joint / joints) ** 1.5;
+        const joint = spine.length, heading = Math.atan2(lastY - y, (lastX - x) / 2), wag = Math.sin(t * 2.2 + fish * 2 - joint * 0.4) * size * 0.42 * (joint / joints) ** 1.6;
         spine.push({x: x - Math.sin(heading) * wag * 2, y: y + Math.cos(heading) * wag, heading});
       }
       lastX = x; lastY = y;
     }
-    if (spine.length < joints + 6) continue;
-    if (pass === 0) { for (let joint = joints; joint >= 0; joint -= 2) r.disc(spine[joint]!.x + size * 2, spine[joint]!.y + size * 0.9, size * (joint < 6 ? 0.9 : 1 - joint / joints * 0.75), () => 0x021014, 0.3); continue; }
-    // Tail and fins first: thin, pale, and see-through.
-    for (let ray = 0; ray < 5; ray++) { const p = spine[joints + ray]!, spread = (ray + 0.5) * size * 0.26; for (const side of [-1, 0, 1]) r.disc(p.x - Math.sin(p.heading) * spread * 2 * side, p.y + Math.cos(p.heading) * spread * side, Math.max(0.6, size * 0.32), () => blend(coat[0], 0xffffff, 0.3), 0.4 - ray * 0.05); }
-    for (const side of [-1, 1]) { const p = spine[5]!, sweep = 1.25 + 0.15 * Math.sin(t * 2 + fish); r.disc(p.x - Math.sin(p.heading) * size * sweep * 2 * side, p.y + Math.cos(p.heading) * size * sweep * side, Math.max(0.6, size * 0.38), () => blend(coat[0], 0xffffff, 0.3), 0.4); }
+    return {fish, size, spine, coat: coats[fish % coats.length]!};
+  }).filter(koi => koi.spine.length >= joints + 2);
+  // A fin is a fan of fine rays from one root, brightest along its leading edge.
+  const fin = (x: number, y: number, toward: number, spread: number, long: number, tone: number, opacity: number): void => {
+    const rays = Math.max(5, Math.round(spread * long * 3));
+    for (let ray = 0; ray <= rays; ray++) {
+      const a = toward + (ray / rays - 0.5) * spread, reach = long * (0.75 + 0.25 * Math.sin(ray / rays * Math.PI));
+      for (let step = 0.5; step < reach; step += 0.5) r.plot(Math.round(x + Math.cos(a) * step * 2), y + Math.sin(a) * step, tone, opacity * (1 - step / reach * 0.6) * (ray % 2 ? 0.7 : 1));
+    }
+  };
+  for (const {size, spine} of fishes) for (let joint = joints; joint >= 0; joint -= 2) r.disc(spine[joint]!.x + size * 2.2, spine[joint]!.y + size, size * (1 - joint / joints * 0.7), () => 0x021014, 0.28);
+  for (const {fish, size, spine, coat} of fishes) {
+    const pale = blend(coat[0], 0xffffff, 0.35), tail = spine[joints]!, sweep = Math.sin(t * 2.2 + fish * 2 - joints * 0.4) * 0.5;
+    fin(tail.x, tail.y, tail.heading + Math.PI + sweep, 0.95, size * 1.9, pale, 0.5);
+    for (const side of [-1, 1]) { const root = spine[4]!; fin(root.x - Math.sin(root.heading) * size * 1.5 * side, root.y + Math.cos(root.heading) * size * 0.75 * side, root.heading + Math.PI + side * (1.25 + 0.15 * Math.sin(t * 1.7 + fish)), 0.9, size * 1.5, pale, 0.5); }
     for (let joint = joints; joint >= 0; joint--) {
-      const u = joint / joints, girth = size * (u < 0.2 ? 0.72 + 1.4 * u : 1 - ((u - 0.2) / 0.8) ** 1.4 * 0.82), p = spine[joint]!;
-      const patch = noise(u * 4.5 + fish * 9.1, fish * 3.3, 7), tint = patch > 0.62 ? coat[1] : patch < 0.3 ? coat[2] : coat[0];
-      r.disc(p.x, p.y, Math.max(0.55, girth), dist => blend(blend(tint, 0xffffff, 0.22 * (1 - dist)), 0x000000, 0.28 * dist * dist));
+      const u = joint / joints, girth = size * (u < 0.22 ? 0.66 + 1.55 * u : 1 - ((u - 0.22) / 0.78) ** 1.3 * 0.8), p = spine[joint]!;
+      const mark = noise(u * 3.6 + fish * 7.7, fish * 3.1, 7), tint = u < 0.12 && fish % 2 === 0 ? coat[1] : mark < coat[3] ? coat[1] : mark > 0.8 ? coat[2] : coat[0];
+      // Flat colour with a darker rim and a lighter ridge along the back keeps the body crisp.
+      r.disc(p.x, p.y, Math.max(0.6, girth), dist => dist > 0.72 ? blend(tint, 0x0a1a1c, 0.38) : dist < 0.3 ? blend(tint, 0xffffff, 0.18) : tint);
     }
     const head = spine[0]!;
-    for (const side of [-1, 1]) r.set(Math.round(head.x - Math.sin(head.heading) * size * 1.1 * side), Math.round(head.y + Math.cos(head.heading) * size * 0.55 * side), 0x16130f);
+    for (const side of [-1, 1]) r.set(Math.round(head.x - Math.sin(head.heading) * size * 1.15 * side + Math.cos(head.heading) * size * 0.5), Math.round(head.y + Math.cos(head.heading) * size * 0.58 * side + Math.sin(head.heading) * size * 0.25), 0x14110f);
   }
-  for (let ring = 0; ring < 3; ring++) {
-    const beat = t * 0.16 + ring * 0.37, age = fract(beat), cx = hash(Math.floor(beat), ring + 30) * W, cy = hash(Math.floor(beat), ring + 40) * H, rad = age * H * 0.3;
-    for (let i = 0; i < 240; i++) { const a = i / 240 * TAU; r.plot(Math.round(cx + Math.cos(a) * rad * 2), cy + Math.sin(a) * rad, 0xbff0e6, 0.22 * (1 - age) ** 1.5); }
-  }
-  for (let pad = 0; pad < Math.max(3, Math.round(W / 26)); pad++) {
-    const x = hash(pad, 5) * W + Math.sin(t * 0.1 + pad) * 3, y = hash(pad, 6) * H + Math.cos(t * 0.08 + pad * 2) * 0.6, ry = Math.max(1.6, H * (0.07 + 0.05 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
+  for (let pad = 0; pad < Math.max(2, Math.round(W / 34)); pad++) {
+    const x = (0.08 + 0.84 * hash(pad, 5)) * W + Math.sin(t * 0.1 + pad) * 3, y = (pad % 2 ? 0.78 : 0.2) * H + (hash(pad, 6) - 0.5) * H * 0.2 + Math.cos(t * 0.08 + pad * 2) * 0.6, ry = Math.max(1.6, H * (0.08 + 0.04 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
     r.disc(x + 2, y + 1, ry, () => 0x021014, 0.3);
     r.disc(x, y, ry, (dist, px, py) => {
       const a = Math.atan2(py + 0.5 - y, (px + 0.5 - x) / 2), gap = Math.abs(((a - notch + Math.PI * 3) % TAU) - Math.PI);
@@ -79,7 +87,7 @@ const koiPond = fine(s => {
       const vein = Math.abs(((a - notch) * 7 / TAU % 1 + 1) % 1 - 0.5) < 0.08 && dist > 0.2;
       return blend(blend(0x3a9a48, 0x1c5c2c, dist), 0x8fd87a, vein ? 0.35 : dist > 0.86 ? 0.3 : 0);
     });
-    if (hash(pad, 9) > 0.5) { for (let petal = 0; petal < 6; petal++) { const a = petal / 6 * TAU + pad; r.disc(x + Math.cos(a) * ry * 0.7, y + Math.sin(a) * ry * 0.35, Math.max(0.7, ry * 0.3), dist => blend(0xfff0f6, 0xff7ab0, dist)); } r.disc(x, y, Math.max(0.5, ry * 0.2), () => 0xffd23a); }
+    if (hash(pad, 9) > 0.45) { for (let petal = 0; petal < 6; petal++) { const a = petal / 6 * TAU + pad; r.disc(x + Math.cos(a) * ry * 0.7, y + Math.sin(a) * ry * 0.35, Math.max(0.7, ry * 0.3), dist => blend(0xfff0f6, 0xff7ab0, dist)); } r.disc(x, y, Math.max(0.5, ry * 0.2), () => 0xffd23a); }
   }
 });
 
@@ -240,54 +248,63 @@ const balloonFiesta = fine(s => {
   for (let y = Math.floor(H * 0.82); y < H; y++) for (let x = 0; x < W; x++) r.mix(x, y, 0xffe6c8, 0.3 * noise(x * 0.015 + t * 0.02, y * 0.5, 12) * ((y - H * 0.82) / (H * 0.18)));
 });
 
+// Drawn a pixel at a time, twice as fine across as down: hat with its bobble, brows, cheeks, moustache and a full beard over the collar.
+const SANTA = [
+  '....................rrrrrrrr',
+  '.................rrrrrrrrrrrrrr',
+  '...............rrrrrrrrrrrrrrrrrr',
+  '.............rrrrrrrrrrrrrrrrRRrrrr',
+  '............rrrrrrrrrrrrrrrrrrRRRrrrr',
+  '...........rrrrrrrrrrrrrrrrrrrrRRRrrrr..ww',
+  '..........rrrrrrrrrrrrrrrrrrrrrrRRRRrrrwwww',
+  '..........rrrrrrrrrrrrrrrrrrrrrrrrRRRrwwwwww',
+  '........wwwwwwwwwwwwwwwwwwwwwwwwwwww..swwwws',
+  '.......wwwwwwwwwwwwwwwwwwwwwwwwwwwwww..ssss',
+  '........sswwwwwwwwwwwwwwwwwwwwwwwwss',
+  '.........FffffffffffffffffffffffffF',
+  '.........FfwwwwwfffffffffffwwwwwfF',
+  '.........FfffeeffffffffffffffeefffF',
+  '.........FfffeeffffffnnffffffeefffF',
+  '........FfppppfffffnnnnnnfffffppppfF',
+  '........FffppwwwwwwfnnnnfwwwwwwppffF',
+  '.......swwwwwwwwwwwwwwwwwwwwwwwwwwwws',
+  '.......wwwwwwwwwwwwmmmmmmwwwwwwwwwwww',
+  '.......wwwwswwwwwwwwmmmmwwwwwwwwswwww',
+  '.......swwwwwwwswwwwwwwwwwwwswwwwwwws',
+  '........wwwwwwwwwwwwwwwwwwwwwwwwwwww',
+  '....rrrrrswwwwwwwwswwwwwwswwwwwwwwsrrrrr',
+  '..rrrrrrrrrrswwwwwwwwwwwwwwwwwwsrrrrrrrrrr',
+  'rrrrrrrrrrrrrrrswwwwwwwwwwwwsrrrrrrrrrrrrrrr',
+  'RrrrrrrrrrrrrrrrrrrswwwwsrrrrrrrrrrrrrrrrrrR'
+] as const;
 // The man himself: a twinkle, a wink now and then, and the laugh written out beside him.
 const santaClaus = fine(s => {
   const {r, W, H, t} = s;
-  fill(s, (x, y) => blend(blend(0x3a0d14, 0x140508, y / H), 0x5a1a22, 0.5 * Math.exp(-(((x / W - (W > 140 ? 0.3 : 0.5)) * 2.6) ** 2) - ((y / H - 0.5) * 1.8) ** 2)));
-  const flakes = (count: number, tone: number, pace: number): void => { for (let flake = 0; flake < count; flake++) { const x = ((hash(flake, 1) * W + Math.sin(t * 0.6 * pace + flake) * 5) % W + W) % W; r.mix(Math.floor(x), Math.floor(fract(hash(flake, 2) + t * pace * (0.035 + 0.05 * hash(flake, 3))) * H), tone, 0.9); } };
-  flakes(Math.round(W * H / 120), 0x9a6a70, 0.6);
-  const u = Math.max(0.4, H / 25), cx = W * (W > 140 ? 0.3 : 0.5), cy = H * 0.52 + Math.sin(t * Math.PI) * 0.3 * u, laugh = kick(t);
-  const RED = 0xd8283c, DEEP = 0x7c1220, FUR = 0xffffff, SHADE = 0xaab6cc, SKIN = 0xf6c9a4, INK = 0x24120e;
-  /** A solid with a firm edge: flat inside, one step darker round the rim, so shapes stay distinct at this size. */
-  const ball = (x: number, y: number, ry: number, rx: number, tone: number, rim: number, texture = 0): void => r.disc(cx + x * u * 2, cy + y * u, Math.max(0.5, ry * u), (dist, px, py) =>
-    ry * u > 2.4 && dist > 1 - 0.8 / (ry * u) ? rim : texture && noise(px * 0.35, py * 0.8 - t * 0.1, 5) > 0.62 ? blend(tone, rim, texture) : tone, 1, Math.max(0.6, rx * u * 2));
-  // The coat and its collar, then the beard over them.
-  ball(0, 14.5, 7, 14, RED, DEEP);
-  ball(0, 8.6, 2, 9.5, FUR, SHADE, 0.3);
-  // The beard: a full fall of white with a scalloped lower edge and a few curls picked out in it.
-  for (let tuft = 0; tuft < 7; tuft++) { const a = Math.PI * (0.1 + 0.8 * tuft / 6); ball(Math.cos(a) * 6.4, 2.6 + Math.sin(a) * 6, 2, 2.2, FUR, SHADE); }
-  ball(0, 3.4, 5.6, 6.6, FUR, FUR);
-  for (let curl = 0; curl < 9; curl++) { const bx = (hash(curl, 1) - 0.5) * 9, by = 3.4 + hash(curl, 2) * 4.2; for (let step = 0; step < 4; step++) r.plot(Math.round(cx + (bx + step * 0.4) * u * 2), cy + (by + Math.sin(step * 0.9) * 0.5) * u, SHADE, 0.8); }
-  // Face: cheeks, nose, eyes that crease when he laughs.
-  ball(0, -1.4, 3.6, 5.4, SKIN, 0xd9966e);
-  for (const side of [-1, 1]) ball(side * 3.3, 0.1, 1.2, 1.5, 0xf0867a, 0xf0a08e);
-  const wink = fract(t / 4.5) < 0.07;
-  for (const side of [-1, 1]) {
-    const ex = Math.round(cx + side * 2.3 * u * 2), ey = Math.round(cy - 2.2 * u), shut = (wink && side > 0) || laugh > 0.55;
-    if (shut) for (let dx = -2; dx <= 1; dx++) r.set(ex + dx, ey + (dx === -2 || dx === 1 ? 1 : 0), INK);
-    else for (let dx = -1; dx <= 0; dx++) for (let dy = 0; dy < Math.max(2, Math.round(u * 1.4)); dy++) r.set(ex + dx, ey + dy, INK);
-  }
-  ball(0, 0, 1.15, 1.35, 0xe8806c, 0xcf6654);
-  r.set(Math.round(cx) - 1, Math.round(cy - 0.4 * u), 0xffc8b8);
-  for (const side of [-1, 1]) ball(side * 2.5, 1.9, 1.3, 3.1, FUR, SHADE);
-  if (laugh > 0.25) ball(0, 2.9, 0.45 + laugh * 0.5, 1.3, 0x6a1420, 0x6a1420);
-  // The hat: fur band, a cone that flops over to one side, and the bobble on the end of it.
-  const sway = Math.sin(t * Math.PI) * 0.5;
-  for (let step = 0; step <= 28; step++) {
-    const v = step / 28, bx = 2 * (1 - v) * v * 2.5 + v * v * (8.5 + sway), by = (1 - v) ** 2 * -8.4 + 2 * (1 - v) * v * -15 + v * v * (-7.5 + sway);
-    ball(bx, by, 3.9 * (1 - v) + 0.9, 5.4 * (1 - v) + 1, step % 7 === 6 ? blend(RED, DEEP, 0.35) : RED, DEEP);
-  }
-  ball(8.8 + sway, -6.6 + sway, 1.6, 1.7, FUR, SHADE);
-  ball(0, -5.3, 1.4, 6.4, FUR, SHADE, 0.3);
-  // HO HO HO: one word per beat, each landing a little bigger than it stays.
-  if (W > 140) for (let word = 0; word < 3; word++) {
+  fill(s, (_, y) => blend(0x3a0d14, 0x160609, y / H));
+  const flakes = (count: number, tone: number, pace: number): void => { for (let flake = 0; flake < count; flake++) { const x = ((hash(flake, 1) * W + Math.sin(t * 0.6 * pace + flake) * 5) % W + W) % W; r.set(Math.floor(x), Math.floor(fract(hash(flake, 2) + t * pace * (0.035 + 0.05 * hash(flake, 3))) * H), tone); } };
+  flakes(Math.round(W * H / 120), 0xbb8888, 0.6);
+  const scale = Math.max(1, Math.floor(H / SANTA.length)), wide = 44 * scale, laugh = kick(t) > 0.5, wink = fract(t / 4.5) < 0.07;
+  const left = Math.round(W * (W > 150 ? 0.3 : 0.5) - wide / 2), top = Math.round((H - SANTA.length * scale) / 2 + Math.max(0, (H - SANTA.length * scale) / 2 > 1 ? Math.sin(t * Math.PI * 2) * 0.6 : 0));
+  const tones: Record<string, number> = {r: 0xd8283c, R: 0x9c1828, w: 0xf2f6fb, s: 0xc3ccdc, f: 0xf2c6a0, F: 0xd9a57e, e: 0x14100e, n: 0xe8897a, p: 0xf09a8c, m: 0xa8323e};
+  SANTA.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      let key = row[x]!;
+      if (key === '.') continue;
+      if (key === 'm' && !laugh) key = y === 18 ? 'w' : 's';
+      // A wink closes the far eye to a line; a laugh creases both.
+      if (key === 'e' && ((wink && x > 22) || laugh) && y === 13) key = 'f';
+      for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) r.set(left + x * scale + dx, top + y * scale + dy, tones[key]!);
+    }
+  });
+  // HO HO HO: one word per beat, each landing bright and settling to gold.
+  if (W > 150) for (let word = 0; word < 3; word++) {
     const since = (t * 2 - word + 300) % 4;
     if (since > 3.2) continue;
-    const size = Math.max(1, Math.floor(H / 18)), left = W * (0.55 + word * 0.14), top = H * (0.2 + 0.2 * word) - (since < 0.25 ? 2 : 0);
-    letters(s, 'HO', left + 2, top + 1, size, () => 0x2a060c);
-    letters(s, 'HO', left, top, size, (_, y) => blend(blend(0xfff0b0, 0xf6c453, y / (5 * size)), 0xffffff, since < 0.25 ? 0.6 : 0));
+    const size = Math.max(1, Math.floor(H / 18)), x = W * (0.58 + word * 0.13), y = H * (0.2 + 0.2 * word) - (since < 0.25 ? 1 : 0);
+    letters(s, 'HO', x + 2, y + 1, size, () => 0x2a060c);
+    letters(s, 'HO', x, y, size, (_, row) => blend(blend(0xfff0b0, 0xf6c453, row / (5 * size)), 0xffffff, since < 0.25 ? 0.6 : 0));
   }
-  flakes(Math.round(W * H / 180), 0xf6f8fc, 1);
+  flakes(Math.round(W * H / 180), 0xf2f6fb, 1);
 });
 
 const SHOUT = ['WOW!', 'POP!', 'ZING', 'OH!', 'BANG', 'YEAH'];
@@ -335,33 +352,45 @@ const popCity = fine(s => {
   for (let car = 0; car < 2; car++) { const way = car ? -1 : 1, x = Math.round(((t * 22 * way + car * 90) % (W + 40) + W + 40) % (W + 40)) - 20, y = base + 1 + car * Math.max(1, Math.floor((H - base) / 2)); for (let dx = 0; dx < 12; dx++) { r.set(x + dx, y, dx < 1 || dx > 10 ? ink : flats[car + 1]!); if (dx > 2 && dx < 9) r.set(x + dx, y - 1, dx === 3 || dx === 8 ? ink : 0xffffff); } }
 });
 
-// A mirror ball turning over a floor of tiles that change on the beat, throwing its spots round the room.
+// A mirror ball turning over a lit floor, throwing hard beams of colour out across the room.
 const disco = fine(s => {
   const {r, W, H, t, hue} = s;
-  const beat = Math.floor(t * 2), thump = 0.5 + 0.5 * kick(t), floor = Math.round(H * 0.56), bx = W / 2, by = H * 0.29, br = Math.max(2, Math.min(H * 0.25, W * 0.09));
+  const beat = Math.floor(t * 2), thump = 0.45 + 0.55 * kick(t), floor = Math.round(H * 0.62), bx = W / 2, br = Math.max(2, Math.min(H * 0.21, W * 0.08)), by = br + Math.max(1, H * 0.07);
   fill(s, (x, y) => {
-    if (y < floor) return blend(BLACK, hue(0), 0.05 + 0.07 * (y / floor));
-    // The floor: square tiles running to a vanishing point, each lit or dark for the length of a beat.
-    const near = (y - floor + 0.5) / (H - floor), depth = 1 / (near + 0.05), wx = (x - bx) / W * depth * 8, wz = depth * 2.6 + t * 0.35;
-    const ix = Math.floor(wx), iz = Math.floor(wz), fx = wx - ix, fz = wz - iz, grout = fx < 0.06 || fz < 0.12;
-    const on = hash(ix * 3.1 + iz * 17.3, beat) > 0.56, level = (on ? 0.35 + 0.65 * thump : 0.1) * clamp(near * 1.5 + 0.2);
-    return grout ? BLACK : blend(blend(BLACK, hue(hash(ix + 0.5, iz + 0.25) * 2 - 1), level), 0xffffff, on ? 0.25 * thump * (1 - Math.hypot(fx - 0.5, fz - 0.5) * 1.6) : 0);
+    if (y < floor) return blend(0x04040a, hue(0), 0.04 + 0.1 * (y / floor) ** 2);
+    // The floor: big square tiles running back to the wall, each lit or dark for the length of a beat.
+    const near = (y - floor + 0.5) / (H - floor), depth = 1 / (near * 0.85 + 0.18), wx = (x - bx) / W * depth * 5.2, wz = depth * 1.5;
+    const ix = Math.floor(wx), iz = Math.floor(wz), fx = wx - ix, fz = wz - iz;
+    if (fx < 0.05 || fz < 0.09) return 0x020206;
+    const on = hash(ix * 3.1 + iz * 17.3, beat) > 0.5, tint = hue(hash(ix + 0.5, iz + 0.25) * 2 - 1);
+    return blend(0x05050c, tint, (on ? 0.4 + 0.6 * thump : 0.12) * (0.35 + 0.65 * near));
   });
-  // Spots thrown by the ball: each facet's reflection crawling over walls and floor.
-  for (let spot = 0; spot < 46; spot++) {
-    const a = spot * 2.399 + t * 0.5, tilt = hash(spot, 1) * 1.3 - 0.35, reach = 0.25 + 0.75 * hash(spot, 2), x = bx + Math.cos(a) * W * 0.55 * reach, y = by + Math.sin(a) * H * 0.2 * reach + tilt * H * 0.42;
-    const tint = hue(hash(spot, 3) * 2 - 1), size = 0.6 + reach;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) { const fall = Math.hypot(dx / 2, dy) / (size * 0.9 + 0.3); if (fall < 1) r.add(Math.round(x) + dx, Math.round(y) + dy, tint, (1 - fall) * 0.9); }
+  // Beams: each leaves the ball along its own bearing and swings with it, ending in a pool of light where it lands.
+  for (let beam = 0; beam < 12; beam++) {
+    const a = beam / 12 * TAU + t * 0.3, lift = 0.22 + 0.5 * hash(beam, 1), tint = hue(beam / 12 * 2 - 1), dx = Math.cos(a), dy = Math.abs(Math.sin(a)) * 0.55 + lift * 0.5;
+    const reach = Math.min(W * 0.55, H * 2.2), power = 0.55 + 0.45 * tri(t * 0.5 + beam * 0.37);
+    let ex = bx, ey = by;
+    for (let step = br * 1.1; step < reach; step += 0.5) {
+      ex = bx + dx * step * 2; ey = by + dy * step;
+      if (ey >= H - 1 || ex < 0 || ex >= W) break;
+      r.add(Math.round(ex), Math.round(ey), tint, power * 0.75 * (1 - step / reach * 0.6));
+      r.add(Math.round(ex), Math.round(ey) + 1, tint, power * 0.22);
+    }
+    if (ey > floor) for (let py = -1; py <= 1; py++) for (let px = -6; px <= 6; px++) r.add(Math.round(ex) + px, Math.round(ey) + py, tint, power * 0.7 * Math.max(0, 1 - Math.hypot(px / 6, py / 1.6)));
   }
-  for (let y = 0; y < by - br; y++) r.set(Math.round(bx), y, 0x8a8f9c);
-  r.disc(bx, by, br, (dist, x, y) => {
+  for (let y = 0; y < by - br; y++) { r.set(Math.round(bx), y, 0x9aa0b0); r.set(Math.round(bx) - 1, y, 0x4a5060); }
+  // The ball: square mirrors in rings, each a flat facet that flashes as it turns to face the light.
+  r.disc(bx, by, br + 0.6, () => 0x0c0e16);
+  r.disc(bx, by, br, (_, x, y) => {
     const nx = (x + 0.5 - bx) / (br * 2), ny = (y + 0.5 - by) / br, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    const fi = Math.floor((Math.atan2(nx, nz) + t * 0.7) * 4.5), fj = Math.floor(Math.asin(clamp(ny, -1, 1)) * 5), glint = hash(fi * 7.7 + fj, Math.floor(t * 4 + hash(fi, fj) * 4)) ** 3;
-    return glowOn(blend(0x1c2030, blend(0xd8e0f0, hue(hash(fi, fj) * 2 - 1), 0.45), (0.12 + 0.88 * hash(fi * 3.3, fj * 5.1 + Math.floor(t * 2 + hash(fi, fj) * 2))) * (0.3 + 0.7 * nz) * (1 - dist * 0.25)), 0xffffff, glint > 0.6 ? 0.5 : 0);
+    const rings = Math.max(4, Math.round(br * 1.1)), lat = Math.asin(clamp(ny, -1, 1)) / Math.PI * rings, lon = (Math.atan2(nx, nz) + t * 0.6) / Math.PI * rings * 1.5;
+    const fi = Math.floor(lon), fj = Math.floor(lat), flash = hash(fi * 7.7 + fj * 3.1, Math.floor(t * 3 + hash(fi, fj) * 3));
+    const facet = blend(0x232838, blend(0xcfd8ec, hue(hash(fi, fj) * 2 - 1), 0.4), (0.18 + 0.82 * flash ** 2) * (0.3 + 0.7 * nz));
+    return flash > 0.9 ? 0xffffff : facet;
   });
-  for (let star = 0; star < 5; star++) {
-    const a = t * 0.7 + star * 1.9, sx = bx + Math.cos(a) * br * 1.3 * Math.sin(star * 2.3), sy = by + Math.sin(star * 1.7) * br * 0.6, twinkle = tri(t * 1.3 + star * 0.37) ** 4;
-    for (let arm = -3; arm <= 3; arm++) { r.add(Math.round(sx) + arm * 2, Math.round(sy), 0xffffff, twinkle * (1 - Math.abs(arm) / 4)); r.add(Math.round(sx), Math.round(sy) + arm, 0xffffff, twinkle * (1 - Math.abs(arm) / 4)); }
+  for (let glint = 0; glint < 4; glint++) {
+    const a = t * 0.6 + glint * 1.7, gx = bx + Math.sin(a) * br * 1.5 * Math.cos(glint * 1.1), gy = by + Math.sin(glint * 2.3 + 1) * br * 0.6, power = tri(t * 1.1 + glint * 0.31) ** 5;
+    for (let arm = -3; arm <= 3; arm++) { r.add(Math.round(gx) + arm * 2, Math.round(gy), 0xffffff, power * (1 - Math.abs(arm) / 4)); r.add(Math.round(gx), Math.round(gy) + arm, 0xffffff, power * (1 - Math.abs(arm) / 4)); }
   }
 });
 
@@ -418,6 +447,144 @@ const xplodRing = fine(s => {
   g.write(g.w - 10, g.h - 1, '4x52W DSP', dim, bezel);
 });
 
+/** Rows per unit of the engine's own drawing: as large as the panel allows, so the train fills most of its height. */
+const trainScale = (W: number, H: number): number => Math.max(0.3, Math.min(H / 17, W / 95));
+// A locomotive at speed. It pulls out of the station once, then runs for as long as the music does: the engine holds its place in the
+// frame while the country, the poles and its own smoke stream past.
+const steamTrain = fine(s => {
+  const {r, W, H, t, accent} = s;
+  const cruise = 46, away = 9, x = Math.min(1, t / away), run = cruise * (away * (x ** 3 - x ** 4 / 2) + Math.max(0, t - away)), pace = t < away ? smooth(x) : 1;
+  const u = trainScale(W, H), rail = H - Math.max(1, Math.round(1.2 * u)), horizon = Math.round(rail - Math.min(9 * u, H * 0.42));
+  const sky = [0x1c2a66, 0x5a4a8c, 0xd8706a, 0xffc078] as const;
+  fill(s, (_, y) => y < rail ? along(sky, (y / Math.max(1, horizon)) ** 1.2) : 0x241c18);
+  const sx = W * 0.2, sy = horizon - 2 * u;
+  for (let y = 0; y < rail; y++) for (let px = 0; px < W; px++) { const dist = Math.hypot((px - sx) / 2, y - sy) / (H * 0.8); if (dist < 1) r.add(px, y, 0xff9a50, 0.4 * (1 - dist) ** 2); }
+  r.disc(sx, sy, Math.max(1.3, 2.4 * u), dist => blend(0xfff6d8, 0xffc060, dist));
+  // Country: two ranges of hills, a line of trees, then the fence and poles that flick past beside the track.
+  for (const [far, tall, tone, seed] of [[0.012, 7, 0x4a3c74, 3], [0.03, 4.5, 0x2c2850, 5]] as const) for (let px = 0; px < W; px++) {
+    const top = horizon + 1.5 * u - tall * u * (0.25 + 0.75 * noise((px + run * far * 40) * 0.012, seed));
+    r.column(px, top, rail, blend(tone, along(sky, 0.8), seed === 3 ? 0.3 : 0));
+  }
+  for (let px = 0; px < W; px++) {
+    const wx = px + run * 0.9, tree = Math.floor(wx / (12 * u + 4)), within = wx / (12 * u + 4) - tree, tallness = hash(tree, 9) > 0.35 ? (3 + 3 * hash(tree, 8)) * u : 0;
+    r.column(px, rail - 1.2 * u - tallness * Math.max(0, 1 - Math.abs(within - 0.5) * (2.2 + hash(tree, 7))) ** 0.7, rail, 0x14182c);
+  }
+  for (let px = 0; px < W; px++) {
+    const wx = px + run * 2, post = ((wx % (40 * u + 16)) + 40 * u + 16) % (40 * u + 16);
+    if (post < 2) for (let y = Math.round(rail - 8.5 * u); y < rail; y++) r.set(px, y, 0x0e0c14);
+    else r.plot(px, rail - 8 * u + 1.2 * u * (1 - (2 * post / (40 * u + 16) - 1) ** 2), 0x0e0c14, 0.7);
+    if (post < 6 && post >= 2) r.set(px, Math.round(rail - 7.6 * u), 0x0e0c14);
+  }
+  // The platform it leaves behind: canopy, lamps and a sign, sliding off to the left in the first seconds.
+  const station = W * 0.98 - run * 2;
+  if (station > -W) for (let px = Math.max(0, Math.round(station - W * 1.1)); px < Math.min(W, station); px++) {
+    const along2 = station - px;
+    for (let y = Math.round(rail - 1.5 * u); y < rail; y++) r.set(px, y, 0x6a5a52);
+    for (let y = Math.round(rail - 10.5 * u); y < Math.round(rail - 9.4 * u) + 1; y++) r.set(px, y, 0x3a1c1c);
+    if (along2 % Math.round(22 * u + 6) < 2) for (let y = Math.round(rail - 9.4 * u); y < rail - 1.5 * u; y++) r.set(px, y, 0x1c1418);
+    if (along2 % Math.round(22 * u + 6) === Math.round(11 * u + 3)) { r.set(px, Math.round(rail - 8.6 * u), 0xfff0c0); for (let glow = -4; glow <= 4; glow++) r.add(px + glow, Math.round(rail - 8.6 * u), 0xffc878, 0.45 * (1 - Math.abs(glow) / 5)); }
+  }
+  // Ballast, sleepers and the rail itself.
+  for (let px = 0; px < W; px++) {
+    const tie = (((px + run * 2) % (5 * u + 3)) + 5 * u + 3) % (5 * u + 3) < 2;
+    for (let y = rail; y < H; y++) r.set(px, y, y === rail ? 0xb0b4c0 : tie ? 0x16100c : blend(0x3a302a, 0x241c18, noise(px + run * 2, y, 4)));
+  }
+  // Everything on the engine is placed in its own units: x from the back of the cab, y up from the rail.
+  const front = Math.round(W * 0.88), ox = front - 31 * u * 2;
+  const X = (v: number): number => Math.round(ox + v * u * 2), Y = (v: number): number => Math.round(rail - v * u);
+  const box = (x0: number, y0: number, x1: number, y1: number, paint: number | ((px: number, y: number) => number)): void => { for (let y = Y(y1); y < Math.max(Y(y1) + 1, Y(y0)); y++) for (let px = X(x0); px < Math.max(X(x0) + 1, X(x1)); px++) r.set(px, y, typeof paint === 'number' ? paint : paint(px, y)); };
+  const black = 0x14161c, iron = 0x2a2e38, brass = 0xe8b040, trim = blend(accent, 0x101018, 0.15), lit = 0xffd98a;
+  const wheel = (cx: number, radius: number, spokes: number, tone: number): void => {
+    const turn = run / (radius * u), ry = Math.max(0.8, radius * u);
+    r.disc(X(cx), Y(radius), ry, (dist, px, y) => {
+      const a = Math.atan2(y + 0.5 - Y(radius), (px + 0.5 - X(cx)) / 2) - turn;
+      return dist > 0.74 ? tone : dist < 0.26 ? brass : Math.abs(((a * spokes / TAU % 1) + 1) % 1 - 0.5) > 0.3 ? blend(tone, 0xffffff, 0.12) : 0x0a0a0e;
+    });
+  };
+  // Coaches and tender trail off the left edge.
+  for (let coach = 1; coach <= 3; coach++) {
+    const x0 = -15 - coach * 29;
+    if (X(x0 + 28) < 0) break;
+    box(x0, 2.4, x0 + 28, 8.4, (px, y) => y === Y(8.4) ? blend(trim, 0xffffff, 0.25) : y < Y(7.6) + 1 ? trim : (px - X(x0)) % Math.max(4, Math.round(8 * u)) < Math.max(2, Math.round(5 * u)) && y < Y(4.4) && y > Y(7.4) && px > X(x0 + 1.5) && px < X(x0 + 26.5) ? blend(lit, 0xffffff, 0.2 * noise(px * 0.2, coach, 3)) : blend(trim, 0x000000, y > Y(3.4) ? 0.45 : 0.2));
+    box(x0 - 0.5, 8.4, x0 + 28.5, 9.2, 0x1c1e26);
+    box(x0 + 28, 3, x0 + 29, 4, black);
+    for (const at of [4, 8, 20, 24]) wheel(x0 + at, 1.25, 4, iron);
+  }
+  box(-14, 2.4, -1, 7.2, (_, y) => y === Y(7.2) ? brass : blend(black, trim, 0.35));
+  for (let px = X(-13.5); px < X(-1.5); px++) r.column(px, rail - (7.2 + 1.3 * noise(px * 0.3, 2, 6)) * u, Y(7.2), 0x0a0a0c);
+  box(-1, 2.8, 1, 3.6, black);
+  for (const at of [-11.5, -7.5, -3.5]) wheel(at, 1.3, 4, iron);
+  // The engine: cab, boiler in its bands, domes, chimney, smokebox and pilot.
+  box(1, 2.6, 30, 3.3, iron);
+  box(1.5, 3.3, 9, 10.2, (px, y) => px >= X(3.6) && px < X(7.4) && y >= Y(9.2) && y < Y(6.2) ? (px === X(5.4) ? black : blend(lit, 0xff9a40, 0.3 + 0.3 * noise(t * 3, y, 2))) : y > Y(4.4) ? blend(trim, 0x000000, 0.3) : trim);
+  box(0.6, 10.2, 10, 11, 0x1c1e26);
+  box(9, 3.6, 26, 8, (px, y) => { const up = (rail - y) / u, round = Math.abs(up - 5.8) / 2.2, band = (px - X(9)) % Math.max(5, Math.round(9 * u)) === 0; return band ? brass : blend(blend(black, 0x4a5262, clamp(1 - round) ** 0.6 * 0.7), 0x8a94a8, up > 6.6 && up < 7.3 ? 0.3 : 0); });
+  box(26, 3.4, 28.6, 8.2, (_, y) => blend(0x0a0a0e, 0x2a2e38, clamp(1 - Math.abs((rail - y) / u - 5.8) / 2.4)));
+  r.disc(X(28.6), Y(5.8), 2.4 * u, dist => blend(0x1c1e26, 0x08080c, dist), 1, Math.max(1, 1.2 * u));
+  r.disc(X(18), Y(8), 1.5 * u, dist => blend(0xffe0a0, brass, dist), 1, 2.6 * u); box(16.7, 7.4, 19.3, 8, brass);
+  r.disc(X(12.5), Y(8), 1.1 * u, () => iron, 1, 2.2 * u);
+  box(24, 8, 26, 10.6, black); box(23.5, 10.6, 26.5, 11.4, (_, y) => y === Y(11.4) ? brass : black);
+  box(28.4, 7.2, 29.6, 8.4, black); r.set(X(29.6), Y(7.9), 0xfff6d0);
+  for (let beam = 1; beam < 14 * u; beam++) for (let spread = -Math.floor(beam / 9); spread <= beam / 9; spread++) r.add(X(29.6) + beam, Y(7.9) + spread, 0xffe9a0, 0.2 * (1 - beam / (14 * u)));
+  for (let step = 0; step <= 3 * u * 2; step++) r.column(X(28.6) + step, rail - (2.8 - step / (3 * u * 2) * 2.4) * u, rail, step % 2 ? trim : blend(trim, 0x000000, 0.4));
+  box(21.6, 1.4, 25.6, 3.2, (_, y) => y === Y(3.2) ? brass : iron);
+  wheel(4.5, 1.4, 4, iron); wheel(27.2, 1.15, 4, iron); wheel(24.2, 1.15, 4, iron);
+  const drivers = [10.2, 15, 19.8], crank = run / (2.25 * u);
+  for (const at of drivers) wheel(at, 2.25, 8, 0x8a1c20);
+  // Side rods: one bar joining the three cranks, and the main rod running back from the crosshead.
+  const pin = (at: number): [number, number] => [X(at) + Math.cos(crank) * 1.25 * u * 2, Y(2.25) + Math.sin(crank) * 1.25 * u];
+  const rod = (x0: number, y0: number, x1: number, y1: number, tone: number): void => { const steps = Math.ceil(Math.abs(x1 - x0)) || 1; for (let step = 0; step <= steps; step++) r.plot(Math.round(x0 + (x1 - x0) * step / steps), y0 + (y1 - y0) * step / steps, tone); };
+  const [ax, ay] = pin(drivers[0]!), [bx2, by2] = pin(drivers[2]!), [mx, my] = pin(drivers[1]!);
+  rod(ax, ay, bx2, by2, 0xd8dce6); rod(mx, my, X(22) + Math.cos(crank) * u, Y(2.3), 0xb0b6c4);
+  for (const at of drivers) { const [px, py] = pin(at); r.set(Math.round(px), Math.round(py), brass); }
+  // Smoke: a chuff for every turn of the wheels, each one left behind in the air as the engine runs on.
+  const chimney = X(25), lip = Y(11.4), beat = 0.9 + pace * 5.6;
+  for (let puff = Math.floor(t * beat); puff > Math.floor(t * beat) - 46; puff--) {
+    const born = puff / beat, age = t - born;
+    if (born < 0 || age < 0) continue;
+    const bornX = Math.min(1, born / away), left = cruise * (away * (bornX ** 3 - bornX ** 4 / 2) + Math.max(0, born - away));
+    const back = (run - left) * 1.6 * (1 - Math.exp(-age * 1.6)) + age * 3, px = chimney - back * u + Math.sin(puff * 1.7 + age) * age * 2 * u;
+    const py = lip - (2.2 * (1 - Math.exp(-age * 1.1)) * 5 + age * 0.5 + hash(puff, 3)) * u, size = (0.9 + age * 1.5 + hash(puff, 2) * 0.6) * u, fade = clamp(1 - age / 6.5);
+    if (px < -size * 2 || fade <= 0) continue;
+    r.disc(px, py, size, (dist, _, y) => blend(blend(0xfff0e4, 0xc8a8b8, clamp((y - py) / size * 0.5 + 0.5)), 0x5a5068, clamp(age / 7 + dist * 0.2)), fade * (0.82 - 0.3 * hash(puff, 4)));
+  }
+  for (let hiss = 0; hiss < 14; hiss++) { const age = fract(t * 1.3 + hiss / 14), px = X(23.6) + age * 9 * u + Math.sin(hiss) * 2, py = Y(1.6) - age * 2.4 * u * (hiss % 3); r.mix(Math.round(px), Math.round(py), 0xffffff, 0.5 * (1 - age) * (1.2 - pace)); }
+}, (g, _, mono) => {
+  // The line's name on the tender, wherever there is room to letter it.
+  const u = trainScale(g.w * 2, g.h * 2);
+  if (u < 0.9) return;
+  const front = Math.round(g.w * 2 * 0.88), x = Math.round((front - 31 * u * 2 - 10.5 * u * 2) / 2), y = Math.floor((g.h * 2 - Math.max(1, Math.round(1.2 * u)) - 4.8 * u) / 2);
+  if (x >= 0) g.write(x, y, 'RADIO', mono ? '#e0e0e0' : '#e8b040');
+});
+
+const NUMERALS = [[14, 17, 19, 21, 25, 17, 14], [4, 12, 4, 4, 4, 4, 14], [14, 17, 1, 2, 4, 8, 31], [31, 2, 4, 2, 1, 17, 14], [2, 6, 10, 18, 31, 2, 2], [31, 16, 30, 1, 1, 17, 14], [6, 8, 16, 30, 17, 17, 14], [31, 1, 2, 4, 8, 8, 8], [14, 17, 17, 14, 17, 17, 14], [14, 17, 17, 15, 1, 2, 12]];
+// A mileage counter for minutes listened: the last wheel never stops, and each wheel to its left only turns while the one beside it passes nine.
+const odometer = fine(s => {
+  const {r, W, H, t, accent, data} = s;
+  const value = data?.listeningSeconds === undefined ? 123456 + t * 4.3 : Math.floor(data.listeningSeconds / 60);
+  // Numerals are seven dots tall. Pick the largest that fits six wheels; narrow panels use half-width dots before dropping wheels.
+  const tall = Math.floor((H - 2) / 9), size = Math.max(1, Math.min(tall, Math.floor(W / (6 * 14)))), dot = Math.floor(W / (6 * 14)) >= 1 ? size * 2 : 1;
+  const wheels = Math.max(2, Math.min(6, Math.floor(W / (7 * dot)))), cellW = 7 * dot, cellH = Math.min(H, 9 * size), left = Math.floor((W - wheels * cellW) / 2), top = Math.floor((H - cellH) / 2);
+  const drum = blend(0x0c0e14, accent, 0.1), ink = 0xf4f1e8, last = blend(accent, 0xffffff, 0.08), lastInk = 0x0a0b10;
+  fill(s, () => 0x05060a);
+  for (let wheel = 0; wheel < wheels; wheel++) {
+    const place = wheels - 1 - wheel, turns = value / 10 ** place, digit = Math.floor(turns) % 10;
+    // A wheel shows its whole digit until the wheel to its right is in the last tenth of a turn, then rolls with it.
+    const roll = place === 0 ? fract(turns) : smooth(clamp(fract(turns) * 10 - 9)), paper = place === 0 ? last : drum, mark = place === 0 ? lastInk : ink;
+    for (let y = 0; y < cellH; y++) for (let x = 0; x < cellW; x++) {
+      const fy = y + roll * cellH, which = fy >= cellH ? (digit + 1) % 10 : digit, gy = Math.floor((fy % cellH) / size) - 1, gx = Math.floor(x / dot) - 1;
+      const on = gx >= 0 && gx < 5 && gy >= 0 && gy < 7 && (NUMERALS[which]![gy]! >> (4 - gx) & 1) === 1, curve = Math.abs(y / Math.max(1, cellH - 1) - 0.5) * 2;
+      r.set(left + wheel * cellW + x, top + y, x === cellW - 1 && wheel < wheels - 1 ? 0x05060a : blend(on ? mark : paper, 0x000000, on ? curve ** 3 * 0.35 : curve ** 2 * 0.6));
+    }
+  }
+  const rule = blend(0x05060a, accent, 0.6);
+  for (let x = left - 2; x < left + wheels * cellW + 2; x++) { if (top > 0) r.set(x, top - 1, rule); if (top + cellH < H) r.set(x, top + cellH, rule); }
+}, (g, _, mono) => {
+  const tall = Math.floor((g.h * 2 - 2) / 9), size = Math.max(1, Math.min(tall, Math.floor(g.w * 2 / (6 * 14)))), below = Math.ceil((g.h * 2 + Math.min(g.h * 2, 9 * size)) / 4) + 1;
+  const label = g.w >= 22 ? 'MINUTES LISTENED' : 'MIN';
+  if (below < g.h) g.write(Math.floor((g.w - label.length) / 2), below, label, mono ? '#9a9a9a' : g.paint.ink(0.6));
+});
+
 export const fineReceiverBuilders = {
   'koi-pond': koiPond,
   'night-drive': nightDrive,
@@ -427,6 +594,8 @@ export const fineReceiverBuilders = {
   'pop-panels': popPanels,
   'pop-city': popCity,
   disco,
+  'steam-train': steamTrain,
+  odometer,
   'musical-colors': musicalColors,
   'xplod-ring': xplodRing
 };

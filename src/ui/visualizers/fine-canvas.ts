@@ -12,7 +12,7 @@ export const blend = (a: number, b: number, t: number): number => {
   return (ar + ((b >> 16) - ar) * t) << 16 | (ag + ((b >> 8 & 255) - ag) * t) << 8 | (ab + ((b & 255) - ab) * t);
 };
 /** Light added on top of a colour, clipped at white. */
-export const glowOn = (a: number, b: number, t: number): number => t <= 0 ? a :
+const glowOn = (a: number, b: number, t: number): number => t <= 0 ? a :
   Math.min(255, (a >> 16) + (b >> 16) * t) << 16 | Math.min(255, (a >> 8 & 255) + (b >> 8 & 255) * t) << 8 | Math.min(255, (a & 255) + (b & 255) * t);
 /** A colour along evenly spaced stops. */
 export const along = (stops: readonly number[], at: number): number => {

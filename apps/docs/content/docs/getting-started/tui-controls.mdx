@@ -88,7 +88,7 @@ not pass mouse events through.
 
 ## Alarms Workspace
 
-Open **Alarms** from Overview; it is the item immediately before Settings. The
+Open **Alarms** from Overview; it is item 8, just before Games. The
 list shows enabled state, schedule and timezone, station, next occurrence, and
 scheduler degradation. Choose the visible **Create alarm** row or
 press `n` for a blank alarm; press `a`
@@ -152,6 +152,44 @@ hibernate, shutdown, or OS policy. Full details are in
 Alarms are experimental beta functionality. Use a secondary device as the
 primary alarm whenever timing is critical. See the dedicated
 [Alarms guide](../alarms.mdx) for setup, verification, delivery, and repair.
+
+## Games
+
+Open **Games** from Overview (item 9, after Alarms) and press Enter on a game.
+The radio keeps playing, and volume, mute, help and `:` commands still work.
+
+| Keys | Action |
+| --- | --- |
+| Arrows, `WASD` or `hjkl` | Steer, move, or move the chess cursor |
+| `Space` | Act: jump, fire, flap, serve, slam a piece down, dig, pick up and place |
+| `Enter` | Same as Space; starts a new game once one has ended |
+| `f` or `x` | Second action: plant a flag in Mines |
+| `1`-`9` | Write a figure in Sudoku |
+| `p` | Pause or continue |
+| `r` | Restart |
+| `Esc` or `b` | Back to the list; the game waits, paused |
+
+There are eighteen: Snake, Falling Blocks, Maze Chase, Coin Runner, Invaders,
+Paddle Ball, Paddle Duel, Flap, Dino Run, Space Rocks, Road Crossing, Night
+Racer, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe and Chess. Each scales its board to fill the terminal, down to micro layouts, and
+switches to plain ASCII characters in ASCII-safe display mode. A game that
+cannot fit says how much room it needs. Board games (Snake, Falling Blocks,
+Maze Chase, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe and Chess) carry on when the terminal is resized; the
+others start again at the new size. Best scores last for the session.
+
+Movement lasts as long as the key does: hold `←` or `→` to run in Coin Runner,
+slide a paddle, or steer, and let go to stop. A key press is acted on at once
+rather than at the game's next step. Terminals that support the kitty keyboard
+protocol (kitty, Ghostty, WezTerm, foot, Alacritty and recent iTerm2) report
+when a key comes up, so holds are exact there and letting go of jump early
+makes a shorter hop. Other terminals only report presses and auto-repeat;
+RadioCLI treats a key as held for a moment after each one, so a quick tap moves
+a short step and every jump is a full one.
+
+Chess plays a searching computer opponent: it looks several moves ahead,
+follows captures and checks to their end, and takes a couple of seconds over a
+move. Tic-Tac-Toe's computer cannot be beaten; a draw is the best result there
+is.
 
 ## Command Palette
 

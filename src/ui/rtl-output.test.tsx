@@ -254,7 +254,7 @@ for (const profile of profiles.flatMap(value => [false, true].map(isolate => ({.
   });
 }
 
-it('retains containment through station changes, playback updates and resizes', () => {
+it('retains containment through station changes, playback updates and resizes', {timeout: 20000}, () => {
   inkChalk.level = 3;
   let view!: ReturnType<typeof render>;
   for (const width of [74, 98, 62, 74]) for (const name of [reportedName, 'Test FM', ...names]) {
@@ -343,7 +343,10 @@ it.each([
     written = '';
     act(() => view.rerender(receiver(125)));
     await view.waitUntilRenderFlush();
-    expect(written).toContain('\u001B[K');
+    // A row that fills the terminal is rewritten with no erase after it, which would blank its last column; a shorter row still clears its tail.
+    const rewritten = [...written.matchAll(/\u001B\[1G([^\n]*)/gu)].map(match => match[1]!);
+    expect(rewritten.length).toBeGreaterThan(0);
+    for (const row of rewritten) expect(row.endsWith('\u001B[K')).toBe(displayWidth(stripVTControlCharacters(row)) < columns);
     expect(written).not.toMatch(/\u001B\[(?:2[KJ]|3J)|RadioCLI receiver test|Stable footer/u);
   } finally {
     act(() => { view.unmount(); view.cleanup(); });

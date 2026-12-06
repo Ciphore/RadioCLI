@@ -597,7 +597,7 @@ describe('Persistence failure boundaries', () => {
     await settle();
     expect(app.lastFrame()).toContain('Library is read-only');
     expect(store.snapshot().settings).toEqual(settings);
-    app.stdin.write('9');
+    app.stdin.write('0');
     await settle();
     expect(app.lastFrame()).toContain('Choose a category');
     app.unmount();
@@ -679,7 +679,7 @@ describe('Settings TUI integration', () => {
     try {
       await settle();
       app.stdin.write('b'); await settle();
-      app.stdin.write('9'); await settle();
+      app.stdin.write('0'); await settle();
       await moveDown(app, 6);
       app.stdin.write('\r'); await settle();
       expect(app.lastFrame()).toContain('Settings › Updates');
@@ -744,7 +744,7 @@ describe('Settings TUI integration', () => {
     const app = render(<App store={store} alarmService={service} />);
     await settle();
 
-    app.stdin.write('9');
+    app.stdin.write('0');
     await settle();
     expect(app.lastFrame()).toContain('Choose a category');
     expect(app.lastFrame()).toContain('Updates');
@@ -783,7 +783,7 @@ describe('Settings TUI integration', () => {
     }]);
     const app = render(<App store={store} alarmService={service} mcpConfigurator={configure} />);
     await settle();
-    app.stdin.write('9');
+    app.stdin.write('0');
     await settle();
     await moveDown(app, 4);
     app.stdin.write('\r');
@@ -809,7 +809,7 @@ describe('Settings TUI integration', () => {
     }));
     const app = render(<App store={store} alarmService={service} mcpConfigurator={configure} />);
     await settle();
-    app.stdin.write('9');
+    app.stdin.write('0');
     await settle();
     await moveDown(app, 4);
     app.stdin.write('\r');
@@ -916,7 +916,7 @@ describe('alarm TUI integration', () => {
     const {store, service, calls} = fixture();
     const app = render(<App store={store} alarmService={service} />);
     await settle();
-    app.stdin.write('9');
+    app.stdin.write('0');
     await settle();
     await moveDown(app, 4);
     const selectedLine = app.lastFrame()?.split('\n').find(line => line.trimStart().startsWith('> '));
@@ -1118,5 +1118,60 @@ describe('alarm TUI integration', () => {
     const providers = {nearby: vi.fn(async () => []), health: vi.fn(async () => ({}))};
     const app = render(<App store={store} alarmService={service} alarmPreview={preview} providers={providers as never} />); await settle(); app.stdin.write('b'); await settle(); expect(app.lastFrame()).toContain('Overview'); app.stdin.write('3'); await settle(); expect(app.lastFrame()).toContain('Explore');
     app.stdin.write('!'); await settle(); expect(app.lastFrame()).toContain('Alarm ringing'); app.stdin.write('b'); await settle(); app.stdin.write('b'); await settle(); app.stdin.write('8'); await settle(); app.stdin.write('t'); await settle(); expect(preview).toHaveBeenCalledWith(station); app.unmount();
+  });
+});
+
+describe('Games', () => {
+  it('opens Games from Overview item 9, plays with the keyboard, and returns without losing the game', async () => {
+    const {store, service} = fixture();
+    const app = render(<App store={store} alarmService={service} />);
+    await settle();
+    expect(app.lastFrame()).toMatch(/9 Games[\s\S]*0 Settings/);
+    app.stdin.write('9');
+    await settle();
+    expect(app.lastFrame()).toMatch(/Games[\s\S]*> Snake[\s\S]*Maze Chase[\s\S]*Coin Runner/);
+    expect(app.lastFrame()).toContain('Enter play');
+    // Snake is first in the list.
+    app.stdin.write('\r');
+    await settle();
+    expect(app.lastFrame()).toMatch(/Snake[\s\S]*score 0/);
+    expect(app.lastFrame()).toContain('p pause');
+    const before = app.lastFrame();
+    await settle(600);
+    expect(app.lastFrame()).not.toBe(before);
+    // Arrow keys steer the game instead of changing tab, and Space does not pause the radio.
+    app.stdin.write('\u001B[A');
+    await settle(300);
+    expect(app.lastFrame()).toContain('Snake');
+    app.stdin.write('p');
+    await settle();
+    expect(app.lastFrame()).toContain('PAUSED');
+    const paused = app.lastFrame();
+    await settle(600);
+    expect(app.lastFrame()).toBe(paused);
+    app.stdin.write('\u001B');
+    await settle(50);
+    expect(app.lastFrame()).toMatch(/> Snake[\s\S]*in progress/);
+    app.stdin.write('b');
+    await settle();
+    expect(app.lastFrame()).toContain('9 Games');
+    app.unmount();
+  });
+
+  it('runs a game to its end and offers another', async () => {
+    const {store, service} = fixture();
+    const app = render(<App store={store} alarmService={service} />);
+    await settle();
+    app.stdin.write('9');
+    await settle();
+    app.stdin.write('\r');
+    // Left untouched, the snake runs into the wall.
+    await settle(8000);
+    expect(app.lastFrame()).toContain('GAME OVER - Enter to play again');
+    app.stdin.write('\r');
+    await settle(200);
+    expect(app.lastFrame()).not.toContain('GAME OVER');
+    expect(app.lastFrame()).toMatch(/Snake[\s\S]*score 0/);
+    app.unmount();
   });
 });

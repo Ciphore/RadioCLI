@@ -12,7 +12,7 @@ const glyphs = (style: (typeof styles)[number], pulse = 30): string =>
 
 describe('playroom receivers', () => {
   it('registers distinct, animated scenes', () => {
-    expect(styles).toHaveLength(6);
+    expect(styles).toHaveLength(5);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -24,7 +24,6 @@ describe('playroom receivers', () => {
   });
 
   it('draws what each scene is named for', () => {
-    expect(glyphs('steam-train', 60)).toMatch(/RADIO/);
     expect(glyphs('abacus')).toMatch(/═/);
     expect(glyphs('dominoes', 60)).toMatch(/_ ([/\\] )+\||\| ([/\\] )+_/);
     for (const style of ['boing-ball', 'lcd-pet', 'newtons-cradle'] as const) expect(glyphs(style), style).toMatch(/[▀▄]/);

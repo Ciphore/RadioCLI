@@ -1,5 +1,5 @@
 import type {ThemeName} from '../../types.js';
-import {band, braille, clamp, fract, grid, hash, kick, mix, pixels, seconds, smooth, stroke, type Builder, type Pixels} from './cell-canvas.js';
+import {band, fract, grid, hash, kick, mix, pixels, seconds, stroke, type Builder, type Pixels} from './cell-canvas.js';
 const safe = (theme: ThemeName) => (hex: string): string => {
   if (theme !== 'mono') return hex;
   const [r, g, b] = [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16));
@@ -137,56 +137,6 @@ const oelDancers: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Nighttime twin analog-digital car dashboard cluster: braille RPM tachometer + speed/boost gauge & gear indicator.
-const carTachometer: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const b = braille(g);
-  const t = seconds(pulse);
-  const c = safe(theme);
-  const bg = c('#07090e'), lit = mix(g.paint.accent, '#ffffff', 0.3), mid = g.paint.accent, red = c('#ff3b30'), dim = mix(bg, mid, 0.25);
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) g.set(x, y, ' ', mid, bg);
-  const dual = g.w >= 38;
-  const dials = dual ? [0.27, 0.73] : [0.5];
-  const r = Math.max(4, Math.min(b.dh * 0.44, b.dw * (dual ? 0.21 : 0.42)));
-  const cy = b.dh * 0.54;
-  // Engine cycle revs smoothly through gears with crisp shift drops.
-  const cycle = fract(t * 0.28);
-  const rpm = clamp(0.22 + (cycle < 0.78 ? cycle / 0.78 * 0.68 : 0.9 - (cycle - 0.78) * 3.1) + 0.08 * band(2, t) + 0.06 * kick(t));
-  const mph = clamp(0.28 + 0.45 * smooth(0.5 + 0.5 * Math.sin(t * 0.45)) + 0.2 * band(7, t));
-  dials.forEach((pos, idx) => {
-    const cx = b.dw * pos;
-    const start = Math.PI * 0.75, sweep = Math.PI * 1.5;
-    for (let i = 0; i <= 96; i++) {
-      const f = i / 96, a = start + f * sweep;
-      const col = idx === 0 && f > 0.78 ? red : dim;
-      b.dot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, col);
-      if (idx === 0 && f > 0.78) b.dot(cx + Math.cos(a) * (r - 1.5), cy + Math.sin(a) * (r - 1.5), red);
-    }
-    const ticks = 8;
-    for (let k = 0; k <= ticks; k++) {
-      const f = k / ticks, a = start + f * sweep;
-      b.line(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(a) * (r - 3.5), cy + Math.sin(a) * (r - 3.5), idx === 0 && f > 0.74 ? red : mid);
-    }
-    const val = idx === 0 ? rpm : mph;
-    const na = start + val * sweep;
-    b.line(cx - Math.cos(na) * r * 0.18, cy - Math.sin(na) * r * 0.18, cx + Math.cos(na) * (r - 2), cy + Math.sin(na) * (r - 2), idx === 0 && val > 0.78 ? red : lit);
-    b.dot(cx, cy, lit);
-  });
-  b.flush(bg);
-  if (g.h >= 5 && g.w >= 16) {
-    const gx = Math.floor(g.w * dials[0]!);
-    g.write(gx - 1, Math.min(g.h - 1, Math.floor(g.h * 0.78)), 'RPM', dim, bg);
-    if (dual) {
-      g.write(Math.floor(g.w * dials[1]!) - 1, Math.min(g.h - 1, Math.floor(g.h * 0.78)), 'MPH', dim, bg);
-      const midX = Math.floor(g.w / 2);
-      const gear = 1 + Math.floor(cycle * 5);
-      g.write(midX - 2, Math.max(0, Math.floor(g.h * 0.35)), `[ ${gear} ]`, lit, bg);
-      g.write(midX - 3, Math.min(g.h - 1, Math.floor(g.h * 0.62)), String(84210 + Math.floor(t * 3)).padStart(6, '0'), mid, bg);
-      g.write(midX - 4, g.h - 1, 'FM ST DSP', kick(t) > 0.4 ? lit : dim, bg);
-    }
-  }
-  return g.finish();
-};
 
 // Open-reel studio tape deck: twin machined 3-spoke aluminum reels, routed magnetic tape, head block & twin VU strips.
 const reelToReel: Builder = (pulse, width, height, theme) => {
@@ -243,6 +193,5 @@ const reelToReel: Builder = (pulse, width, height, theme) => {
 export const oelReceiverBuilders = {
   'oel-city-cruise': oelCityCruise,
   'oel-dancers': oelDancers,
-  'car-tachometer': carTachometer,
   'reel-to-reel': reelToReel,
 };

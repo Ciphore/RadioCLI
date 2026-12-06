@@ -7,6 +7,7 @@ import {cleanup, render} from 'ink-testing-library';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {LibraryState, Screen, Station} from '../types.js';
 import {AppContent} from './AppContent.js';
+import {createGameController} from './games/controller.js';
 import {defaultExploreCursor} from './app-state.js';
 import {defaultAlarmDraft} from './alarm-editor.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
@@ -161,6 +162,7 @@ function contentProps(screen: Screen, size: {columns: number; rows: number}): Co
     playback: {backend: 'mpv', state: 'playing', volume: 70, muted: false, ready: true}, playingStation: station, providerHealth: {},
     searchQuery: '東京', screen, settingsPage: 'root', selected: 0, showDiagnostics: false, sleepLabel: 'Sleep off',
     stationContext: {title: 'Library', subtitle: 'Saved stations', stations: [station]}, stationFavorite: true, stationTime: '12:00', storePath: '/fixture/radiocli.json', theme: 'green',
+    gameController: createGameController(),
     alarmTui: {
       draft: defaultAlarmDraft(station), editorField: 'label', editingField: false, editorControl: null, timeSegment: 'hour', weekdayIndex: 0,
       validationError: null, saving: false, pickerChoices: [], pickerFallback: false, runtime: null, verification: null, activeAlarms: [], activeSelected: 0,

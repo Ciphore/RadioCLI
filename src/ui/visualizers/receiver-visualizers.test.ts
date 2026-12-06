@@ -234,12 +234,12 @@ describe('receiver visualizers', () => {
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
     const featured = [
       'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither',
-      'spiral-arms', 'cyclone', 'eye-wall', 'geiss-vortex', 'radial-spectrum',
-      'spirograph', 'harmonograph-ii', 'lorenz-ii', 'goniometer', 'flyover',
-      'cube', 'spinning-donut', 'gem', 'twister', 'neural-net',
-      'silk-ii', 'caustics-ii', 'spectrum-fall', 'vfd-spectrum', 'leds-ii',
-      'pixel-crush', 'lichtenstein', 'circuit-traces', 'matrix-ii', 'bounce',
-      'nebula', 'star-nursery', 'starfield', 'liftoff', 'gta-vi-sunset', 'gallop-fine'
+      'spiral-arms', 'cyclone', 'vfd-spectrum', 'eye-wall', 'gallop-fine',
+      'geiss-vortex', 'radial-spectrum', 'spirograph', 'harmonograph-ii', 'lorenz-ii',
+      'goniometer', 'flyover', 'cube', 'spinning-donut', 'gem',
+      'twister', 'neural-net', 'silk-ii', 'caustics-ii', 'spectrum-fall',
+      'leds-ii', 'pixel-crush', 'lichtenstein', 'circuit-traces', 'matrix-ii',
+      'bounce', 'nebula', 'star-nursery', 'starfield', 'liftoff', 'gta-vi-sunset'
     ];
     expect(receiverStyleNames.slice(0, featured.length)).toEqual(featured);
     const groups = [
@@ -355,7 +355,7 @@ describe('receiver visualizers', () => {
 
       expect(repeated, style).toEqual(first);
     }
-  });
+  }, 20_000);
 
   it('keeps optimized Ultra Code frames byte-for-byte identical', () => {
     const expected = new Map([

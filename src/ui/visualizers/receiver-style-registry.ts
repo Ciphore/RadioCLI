@@ -1,14 +1,16 @@
 /** Canonical receiver-style metadata used by rendering, sizing, UI cycling, and migration. */
 export const receiverStyleRegistry = [
   // Featured receivers
-  {id: 'ultracode', maxRows: 14, minRows: 7, resetPulse: true},
+  {id: 'ultracode', maxRows: 14, minRows: 7, resetPulse: true, restartOnResume: true},
   {id: 'pulse-grid', maxRows: 12, minRows: 7},
   {id: 'hex-pulse', maxRows: 12, minRows: 7},
   {id: 'moire', maxRows: 14, minRows: 7},
   {id: 'ordered-dither', maxRows: 14, minRows: 7},
   {id: 'spiral-arms', maxRows: 14, minRows: 7},
   {id: 'cyclone', maxRows: 14, minRows: 7},
+  {id: 'vfd-spectrum', maxRows: 14, minRows: 7},
   {id: 'eye-wall', maxRows: 14, minRows: 7},
+  {id: 'gallop-fine', maxRows: 18, minRows: 7},
   {id: 'geiss-vortex', maxRows: 14, minRows: 7},
   {id: 'radial-spectrum', maxRows: 14, minRows: 7},
   {id: 'spirograph', maxRows: 14, minRows: 7},
@@ -24,7 +26,6 @@ export const receiverStyleRegistry = [
   {id: 'silk-ii', maxRows: 14, minRows: 7},
   {id: 'caustics-ii', maxRows: 14, minRows: 7},
   {id: 'spectrum-fall', maxRows: 14, minRows: 7},
-  {id: 'vfd-spectrum', maxRows: 14, minRows: 7},
   {id: 'leds-ii', maxRows: 14, minRows: 7},
   {id: 'pixel-crush', maxRows: 14, minRows: 7},
   {id: 'lichtenstein', maxRows: 14, minRows: 7},
@@ -36,7 +37,6 @@ export const receiverStyleRegistry = [
   {id: 'starfield', maxRows: 14, minRows: 7},
   {id: 'liftoff', maxRows: 14, minRows: 8, resetPulse: true},
   {id: 'gta-vi-sunset', maxRows: 14, minRows: 7},
-  {id: 'gallop-fine', maxRows: 18, minRows: 7},
 
   // Pulses, dot fields, and optical patterns
   {id: 'hive-pulse', maxRows: 14, minRows: 7},
@@ -113,7 +113,7 @@ export const receiverStyleRegistry = [
   {id: 'laser-show', maxRows: 14, minRows: 7},
 
   // Dials, clocks, and media players
-  {id: 'car-tachometer', maxRows: 14, minRows: 7},
+  {id: 'car-tachometer', maxRows: 14, minRows: 7, resetPulse: true, restartOnResume: true},
   {id: 'tourbillon', maxRows: 14, minRows: 7},
   {id: 'odometer', maxRows: 14, minRows: 7},
   {id: 'segment-clock', maxRows: 14, minRows: 7},
@@ -155,7 +155,7 @@ export const receiverStyleRegistry = [
   // Travel and landscapes
   {id: 'wind-turbines', maxRows: 14, minRows: 7},
   {id: 'train-window', maxRows: 14, minRows: 7},
-  {id: 'steam-train', maxRows: 14, minRows: 7},
+  {id: 'steam-train', maxRows: 18, minRows: 7, resetPulse: true},
   {id: 'oel-city-cruise', maxRows: 14, minRows: 7},
   {id: 'night-drive', maxRows: 14, minRows: 7},
   {id: 'alpine', maxRows: 14, minRows: 7},

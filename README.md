@@ -27,6 +27,13 @@ world without leaving your terminal. No account. No cloud library.
   volume, fade-in, fallback stations, snooze, and auto-stop. Native OS scheduling
   allows alarms to run after the terminal closes. See the
   [alarm guide](apps/docs/content/docs/alarms.mdx) for setup and power requirements.
+- **Games:** Eighteen keyboard games in Overview to play while you listen:
+  Snake, Falling Blocks, Maze Chase, Coin Runner (a side-scrolling platformer),
+  Invaders, Paddle Ball, Paddle Duel, Flap, Dino Run, Space Rocks, Road
+  Crossing, Night Racer, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe, and
+  Chess against a computer that thinks several moves ahead. Each fills the
+  terminal it is given, from micro layouts to full screen, answers a key press
+  at once, and falls back to plain ASCII where needed.
 - **Agent control:** An optional Model Context Protocol (MCP) server exposes
   typed tools for discovery, playback, favorites, stats, alarms, AirPlay, and
   appearance. Coding assistants can operate RadioCLI directly; `radiocli agent`
@@ -149,6 +156,15 @@ network requests and data flow.
 
 Want to contribute? [CONTRIBUTING.md](CONTRIBUTING.md) covers development and
 checks. RadioCLI is [MIT licensed](LICENSE).
+
+## Sponsors
+
+Huge thanks to [Cognition](https://cognition.ai), the makers of
+[Devin](https://devin.ai/), for supporting the development of RadioCLI in
+November and December 2026.
+
+Want to support the development of RadioCLI? Reach out to me personally at
+[neal@ciphore.com](mailto:neal@ciphore.com).
 
 ---
 

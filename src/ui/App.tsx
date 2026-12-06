@@ -11,8 +11,11 @@ import {RadioEngine} from '../player/radio-engine.js';
 import {TuiPlayer, TuiRadioEngine, type TuiSession} from '../agent/tui-session.js';
 import {defaultAgentControlSettings, type AirPlayDevice, type AppSettings, type Country, type IcyNowPlaying, type LibraryState, type LocationGuess, type PlaybackState, type DiscoveryPage, type Screen, type Station} from '../types.js';
 import {nextReceiverStyle, nextTheme, textDim, textMuted, themeAccent} from './theme.js';
+import {wallClockReceiverStyles} from './visualizers/receiver-style-registry.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
 import {homeItems, settingsItemsForPage, type SettingsPage} from './screen-items.js';
+import {games} from './games/index.js';
+import {createGameController, handleGameInput} from './games/controller.js';
 import {AppContent} from './AppContent.js';
 import {TopTabs} from './components/TopTabs.js';
 import {computeTerminalLayout, type TerminalLayout} from './layout.js';
@@ -314,6 +317,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     'alarm-editor': 0,
     'alarm-picker': 0,
     'alarm-ringing': 0,
+    games: games.length,
+    game: 0,
     'airplay-settings': 0,
     'airplay-code': 1,
     settings: settingsItemsForPage(settingsPage, airPlaySupported).length,
@@ -334,6 +339,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     'alarm-editor': 0,
     'alarm-picker': 0,
     'alarm-ringing': 0,
+    games: games.length,
+    game: 0,
     'airplay-settings': availableAirPlayDevices.length,
     'airplay-code': 1,
     settings: settingsItemsForPage(settingsPage, airPlaySupported).length,
@@ -1457,7 +1464,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
 
   const cycleReceiverStyle = useCallback(() => {
     void updateSettings(current => ({receiverStyle: nextReceiverStyle(current.receiverStyle)}))
-      .then(saved => showTransientMessage(`Receiver style: ${saved.settings.receiverStyle}`)).catch(() => undefined);
+      .then(saved => showTransientMessage(`Receiver style: ${saved.settings.receiverStyle}${wallClockReceiverStyles.has(saved.settings.receiverStyle) ? ' · live, follows the time of day there' : ''}`)).catch(() => undefined);
   }, [showTransientMessage, updateSettings]);
 
   const toggleRadioGarden = useCallback(() => {
@@ -1717,6 +1724,9 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     [filters]
   );
 
+  const gameController = useMemo(createGameController, []);
+  const handleGameKeys = useCallback((input: string, key: Parameters<typeof handleGameInput>[2]) =>
+    handleGameInput(screenRef.current, input, key, gameController, selectedRef.current, go), [gameController, go]);
   const alarmTui = useAlarmTui({
     service: alarmService,
     store,
@@ -2157,6 +2167,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     closeSettingsPage,
     openScreen,
     handleAlarmInput: alarmTui.handleInput,
+    handleGameInput: handleGameKeys,
     openAlarmForStation: alarmTui.openForStation,
     openActiveAlarms: alarmTui.openActive,
     playAdjacent,
@@ -2235,7 +2246,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     editingSearch,
     playbackBackend: playback.backend,
     screen,
-    settingsPage
+    settingsPage,
+    gameKeys: gameController.current.keys
   });
   const pageFooter = alarmTui.activeAlarms.length > 0 && screen !== 'alarm-ringing'
     ? `ALARM PLAYING · ! controls · ${basePageFooter}`
@@ -2345,6 +2357,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
           theme={theme}
           updateCheck={library.updateCheck}
           alarmTui={alarmTui}
+          gameController={gameController}
         />
       </Box>
       <Box height={layout.footerRows} width={frameWidth} flexDirection="column" flexShrink={0} backgroundColor={displayMode.app}>
@@ -2554,6 +2567,7 @@ function mouseVisibleRows(screen: Screen, layout: TerminalLayout): number {
   if (screen === 'alarms' || screen === 'alarm-editor') return Math.max(1, layout.contentRows - 7);
   if (screen === 'alarm-picker') return Math.max(1, layout.contentRows - 5);
   if (screen === 'alarm-ringing') return Math.max(1, layout.contentRows - 7);
+  if (screen === 'games') return Math.max(1, layout.contentRows - 3);
   if (layout.compact) return Math.max(1, layout.contentRows - 3);
 
   if (screen === 'countries') return layout.countryRows;

@@ -210,7 +210,7 @@ describe('App terminal integration', () => {
 
   it.each([{platform: 'linux' as const, message: 'Experimental Linux AirPlay is disabled'}, {platform: 'win32' as const, message: 'not supported in this environment'}])('hides unavailable AirPlay while retaining explicit guidance on $platform', async ({platform, message}) => {
     const {input, lastFrame} = await openApp(false, false, platform);
-    await input('9');
+    await input('0');
     expect(lastFrame()).not.toContain('a AirPlay');
     expect(lastFrame()).not.toContain('volume, AirPlay');
     expect(lastFrame()).toContain('6 settings');
@@ -246,14 +246,14 @@ describe('App terminal integration', () => {
       expect(result.message).not.toContain('No AirPlay receivers');
     }
     expect(airplayDiscovery.discoverAirPlayDevices).not.toHaveBeenCalled();
-    await input('9'); await input('a');
+    await input('0'); await input('a');
     expect(lastFrame()).toContain('Setup required');
     expect(lastFrame()).toContain('setup --airplay');
   });
 
   it('retains Linux Setup required controls when opted in without prerequisites', async () => {
     const {input, lastFrame} = await openApp(false, false, 'linux', {linuxAirPlayEnabled: true});
-    await input('9');
+    await input('0');
     expect(lastFrame()).toContain('a AirPlay');
     await input('\r');
     expect(lastFrame()).toContain('AirPlay receiver');
@@ -267,7 +267,7 @@ describe('App terminal integration', () => {
   it.each([{columns: 100, rows: 30}, {columns: 60, rows: 18}, {columns: 26, rows: 10}])('keeps hidden playback rows and keyboard selection aligned at $columns × $rows', async size => {
     const volume = vi.spyOn(PlayerController.prototype, 'setVolume').mockResolvedValue({ok: true});
     const {input, lastFrame} = await openApp(false, false, 'linux', {}, size);
-    await input('9'); await input('\r');
+    await input('0'); await input('\r');
     expect(lastFrame()).not.toContain('AirPlay receiver');
     await input('\u001B[B'); await input('\r');
     expect(volume).toHaveBeenCalled();
@@ -281,7 +281,7 @@ describe('App terminal integration', () => {
 
   it('keeps AirPlay navigation available on macOS', async () => {
     const {input, lastFrame} = await openApp(false, false, 'darwin');
-    await input('9');
+    await input('0');
     expect(lastFrame()).toContain('a AirPlay');
     await input('a');
     expect(lastFrame()).toContain('Choose where AirPlay playback should go');
@@ -296,7 +296,7 @@ describe('App terminal integration', () => {
     const {store, input, lastFrame} = await openApp(false, false, 'linux', {linuxAirPlayEnabled: true, preferredBackend: 'airplay', preferredAirPlayDevice: receiver.id});
     expect(airplayDiscovery.discoverAirPlayDevices).not.toHaveBeenCalled();
     expect(choose).not.toHaveBeenCalled();
-    await input('9');
+    await input('0');
     await input('a');
     expect(airplayDiscovery.discoverAirPlayDevices).toHaveBeenCalledTimes(1);
     expect(lastFrame()).toContain('Automatic');
@@ -318,7 +318,7 @@ describe('App terminal integration', () => {
     vi.mocked(backendInstall.detectPlaybackBackends).mockReturnValue(['mpv', 'airplay']);
     vi.mocked(airplayDiscovery.discoverAirPlayDevices).mockRejectedValue(new Error('The Avahi service is not ready.'));
     const {input, lastFrame} = await openApp(false, false, 'linux', {linuxAirPlayEnabled: true});
-    await input('9');
+    await input('0');
     await input('a');
     expect(lastFrame()).toContain('The Avahi service is not ready.');
     await input('b');
