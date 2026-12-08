@@ -7,7 +7,7 @@ export type GameKey = GameDirection | 'action' | 'alt' | '1' | '2' | '3' | '4' |
  * Keys held down. Terminals with the kitty keyboard protocol report releases, so `exact` is true and `held` is the
  * truth; elsewhere a key counts as held for a moment after each press or auto-repeat, and `exact` is false.
  */
-export type GameInput = {held: ReadonlySet<GameKey>; exact: boolean};
+export type GameInput = {held: ReadonlySet<GameKey>; exact: boolean; inputOnly?: boolean};
 type GameStatus = {
   score: number;
   over: boolean;
@@ -33,6 +33,8 @@ export type Game<State> = {
   /** Control hint for the footer. */
   keys: string;
   tickMs: number;
+  /** Accept each press between ticks without advancing clocks or computer turns. */
+  immediateInput?: boolean;
   /** The game takes the number keys 1-9 (to write a figure, say). */
   digits?: boolean;
   minCols: number;

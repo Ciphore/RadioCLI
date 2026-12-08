@@ -29,6 +29,7 @@ export const sudoku: Game<State> = {
   name: 'Sudoku',
   blurb: 'Fill the grid so every row, column and box holds 1 to 9 once',
   keys: 'Arrows move · 1-9 write · Space next figure · f clear',
+  immediateInput: true,
   tickMs: 100,
   digits: true,
   minCols: 20,
@@ -48,9 +49,9 @@ export const sudoku: Game<State> = {
     return {given: cells.map(value => value ? 1 : 0), cells, cursor: cells.indexOf(0), clock: 0, over: false};
   },
   fits: () => true,
-  step(state, keys) {
+  step(state, keys, _random, input) {
     if (state.over) return;
-    state.clock++;
+    if (!input?.inputOnly) state.clock++;
     for (const key of keys) {
       const x = state.cursor % 9, y = Math.floor(state.cursor / 9);
       if (key === 'left') state.cursor = y * 9 + (x + 8) % 9;

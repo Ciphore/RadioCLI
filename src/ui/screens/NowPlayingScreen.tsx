@@ -57,7 +57,7 @@ export function NowPlayingScreen({
   height
 }: NowPlayingProps): React.ReactElement {
   const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
-  const {panel: panelBackground, ascii, screenReader} = useDisplay();
+  const {panel: panelBackground, ascii, screenReader, colorLevel} = useDisplay();
   // In ASCII mode route every rendered string through the glyph mapper so no
   // braille, block, box-drawing, or punctuation (·, ★) leaks to the terminal.
   const a = (value: string): string => (ascii ? toAsciiSafe(value) : value);
@@ -75,7 +75,7 @@ export function NowPlayingScreen({
     panelHeight - (showDiagnostics ? 10 : 5) - visualizerGutterRows,
     innerWidth
   );
-  const visualRows = screenReader ? [] : buildVisualizer(receiverStyle, pulse, innerWidth, visualHeight, station, playback, theme, 'standard', data);
+  const visualRows = screenReader ? [] : buildVisualizer(receiverStyle, pulse, innerWidth, visualHeight, station, playback, theme, 'standard', data, colorLevel);
   const receiverState = playback.state.toUpperCase();
   const identityWidth = Math.max(8, innerWidth - displayWidth(receiverState) - 2);
   const stationIdentity = receiverStationIdentity(station, identityWidth);

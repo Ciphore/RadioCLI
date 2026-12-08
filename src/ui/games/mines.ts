@@ -35,6 +35,7 @@ export const mines: Game<State> = {
   name: 'Mines',
   blurb: 'Clear the field by logic: each number counts the mines around it',
   keys: 'Arrows move · Space dig · f flag',
+  immediateInput: true,
   tickMs: 100,
   minCols: 16,
   minRows: 6,
@@ -44,9 +45,9 @@ export const mines: Game<State> = {
     return {w, h, count, mines: new Uint8Array(w * h), shown: new Uint8Array(w * h), flags: new Uint8Array(w * h), laid: false, cursor: Math.floor(h / 2) * w + Math.floor(w / 2), left: w * h - count, clock: 0, over: false, won: false, blown: -1};
   },
   fits: (state, cols, rows) => scale(state, cols, rows) >= 1,
-  step(state, keys, random) {
+  step(state, keys, random, input) {
     if (state.over) return;
-    if (state.laid) state.clock++;
+    if (state.laid && !input?.inputOnly) state.clock++;
     for (const key of keys) {
       const x = state.cursor % state.w, y = Math.floor(state.cursor / state.w);
       if (key === 'left') state.cursor = y * state.w + (x + state.w - 1) % state.w;

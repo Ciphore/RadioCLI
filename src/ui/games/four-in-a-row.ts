@@ -63,6 +63,7 @@ export const fourInARow: Game<State> = {
   name: 'Four in a Row',
   blurb: 'Drop discs against the computer; first to line up four wins',
   keys: '←/→ choose a column · Space drop',
+  immediateInput: true,
   tickMs: 100,
   minCols: 16,
   minRows: 7,
@@ -70,9 +71,10 @@ export const fourInARow: Game<State> = {
     return {cells: new Int8Array(ACROSS * DOWN), column: 3, mine: true, thinking: 0, winner: 0, line: [], over: false, moves: 0, falling: -1};
   },
   fits: () => true,
-  step(state, keys, random) {
+  step(state, keys, random, input) {
     if (state.over) return;
     if (!state.mine) {
+      if (input?.inputOnly) return;
       // A beat before the reply, so the player sees their own disc land first.
       if (++state.thinking < 4) return;
       state.thinking = 0;

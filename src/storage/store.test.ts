@@ -1200,6 +1200,19 @@ describe('JsonLibraryStore', () => {
     expect(store.settings().receiverStyle).toBe('ultracode');
   });
 
+  it('moves holiday preferences from the preview namespace before a released client reads them', () => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-preview-'));
+    roots.push(root);
+    const file = join(root, 'library.json');
+    const store = new JsonLibraryStore(file);
+    store.updateSettings({volume: 45});
+    writeFileSync(`${file}.receiver-v2.json`, JSON.stringify({version: 1, receiverStyle: 'christmas-tree', libraryReceiverStyle: 'ultracode'}));
+    expect(new JsonLibraryStore(file).settings()).toMatchObject({receiverStyle: 'christmas-tree', volume: 45});
+    expect(existsSync(`${file}.receiver-v2.json`)).toBe(false);
+    expect(JSON.parse(readFileSync(`${file}.receiver-v3.json`, 'utf8')).receiverStyle).toBe('christmas-tree');
+    expect(store.settings().receiverStyle).toBe('christmas-tree');
+  });
+
   it('refreshes receiver-only changes and exports and restores the actual selection', () => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
@@ -1265,7 +1278,7 @@ describe('JsonLibraryStore', () => {
     expect(store.settings().receiverStyle).toBe('mesh');
   });
 
-  it.each(['receiver.json', 'receiver-v2.json'])('preserves the library when %s contains an unsupported receiver', suffix => {
+  it.each(['receiver.json', 'receiver-v2.json', 'receiver-v3.json'])('preserves the library when %s contains an unsupported receiver', suffix => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');

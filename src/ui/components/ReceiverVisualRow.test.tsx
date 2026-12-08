@@ -57,6 +57,30 @@ describe('receiver output boundary', () => {
     }
   }, 30_000);
 
+  it.each(['ultracode', 'mondrian', 'crossfade'] as const)('draws %s with visible plain characters at zero color depth', style => {
+    for (const {width, height, viewport} of sizes) {
+      const rows = buildVisualizer(style, 37, width, height, null, playback, 'green', viewport, undefined, 0);
+      expect(rows.some(row => row.text.trim())).toBe(true);
+      expect(rows.every(row => /^[ -~]+$/.test(row.text) && row.text.length === width)).toBe(true);
+    }
+  });
+
+  it('keeps receiver foregrounds and backgrounds achromatic in Mono', () => {
+    const colors = new Set<string>();
+    for (const style of receiverStyleNames) {
+      for (const {width, height, viewport} of sizes) {
+        for (const row of buildVisualizer(style, 37, width, height, null, playback, 'mono', viewport)) {
+          colors.add(row.color);
+          for (const segment of row.segments ?? []) {
+            colors.add(segment.color);
+            if (segment.backgroundColor) colors.add(segment.backgroundColor);
+          }
+        }
+      }
+    }
+    for (const color of colors) expect(color).toMatch(/^#([0-9a-f]{2})\1\1$/i);
+  });
+
   it('respects a narrower parent clip without overwriting its neighbor', async () => {
     await configureTerminalRenderer({FORCE_COLOR: '0'});
     const display = resolveDisplayMode({}, {FORCE_COLOR: '0'});

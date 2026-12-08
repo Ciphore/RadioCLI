@@ -11,7 +11,8 @@ export function buildAirPlayNative({platform = process.platform, env = process.e
   const setting = name => Object.entries(env).find(([key]) => key.toLowerCase() === name)?.[1] ?? '';
   if (platform !== 'linux' || setting('npm_config_omit').split(/[\s,]+/).includes('optional') || setting('radiocli_skip_native_build') === '1') return 'skipped';
   let entry;
-  try { entry = resolve('node-gyp/bin/node-gyp.js'); } catch { return 'unavailable'; }
+  // npm supplies its own build tool to lifecycle scripts. Other installers can provide one locally.
+  try { entry = setting('npm_config_node_gyp') || resolve('node-gyp/bin/node-gyp.js'); } catch { return 'unavailable'; }
   if (setting('npm_config_offline') === 'true' || !hasTool('make') || !['c++', 'g++', 'clang++'].some(hasTool)) return 'fallback';
   try {
     const result = execute(process.execPath, [entry, 'rebuild'], {

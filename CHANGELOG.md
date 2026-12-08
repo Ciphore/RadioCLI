@@ -125,6 +125,12 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
 
 ### Fixed
 
+- Rapid presses in board and puzzle games now take effect immediately. Arcade
+  games process a buffered press at the next simulation tick.
+- New receiver selections and alarm listening history survive settings saves
+  from an older client. Receivers drawn with colored backgrounds also have a
+  plain-text rendering for terminals with color disabled.
+
 - The right-hand edge of the window could lose its background colour after a
   repaint, leaving a strip of the terminal's own colour down the side. It
   stays put now.

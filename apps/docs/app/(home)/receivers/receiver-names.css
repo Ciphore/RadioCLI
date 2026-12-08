@@ -42,7 +42,7 @@
   min-width: 0;
 }
 
-.rc-review-search, .rc-review-color select, .rc-review-motion, .rc-review-copy {
+.rc-review-search, .rc-review-color select, .rc-review-motion {
   min-height: 44px;
   border: 1px solid var(--rc-line-bright);
   border-radius: 5px;
@@ -67,79 +67,17 @@
 .rc-review-motion { display: grid; place-items: center; cursor: pointer; }
 .rc-review-motion svg { width: 14px; height: 14px; }
 
-.rc-review-actions {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem;
-}
-.rc-review-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; }
-.rc-review-filters button {
-  min-height: 44px;
-  padding: 0 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: var(--rc-muted);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.rc-review-filters button span {
-  margin-left: 0.15rem;
-  font-family: var(--rc-mono);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-.rc-review-filters button[aria-pressed="true"] {
-  border-color: var(--rc-line-bright);
-  background: var(--rc-panel-2);
-  color: var(--rc-strong);
-  font-weight: 600;
-}
-.rc-review-copy { padding: 0 0.7rem; white-space: nowrap; cursor: pointer; }
-.rc-review-copy:disabled { opacity: 0.48; cursor: default; }
 .rc-review-toolbar button:not(:disabled):hover { background: var(--rc-accent-tint-hover); color: var(--rc-strong); }
-.rc-review-export { display: grid; flex: 1 0 100%; gap: 0.35rem; color: var(--rc-muted); }
-.rc-review-export textarea {
-  padding: 0.5rem;
-  border: 1px solid var(--rc-line-bright);
-  border-radius: 5px;
-  background: var(--rc-bg);
-  color: var(--rc-strong);
-  font-family: var(--rc-mono);
-}
 .rc-review-empty { margin: 2.5rem 0; color: var(--rc-muted); }
 
-.rc-gallery-page .rc-receiver { position: relative; border-radius: 8px; }
-.rc-gallery-page :is(.rc-review-toolbar button, .rc-review-toolbar input, .rc-review-toolbar select, .rc-review-toolbar textarea, .rc-receiver):focus-visible {
+.rc-gallery-page .rc-receiver { margin: 0; border-radius: 8px; cursor: default; }
+.rc-gallery-page :is(.rc-review-toolbar button, .rc-review-toolbar input, .rc-review-toolbar select, .rc-receiver):focus-visible {
   outline: 2px solid var(--rc-accent);
   outline-offset: 3px;
 }
-.rc-gallery-page .rc-receiver[aria-pressed="true"] .rc-receiver-visual {
-  outline: 2px solid #f5bc68;
-  outline-offset: -2px;
-}
-.rc-review-mark {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  display: grid;
-  place-items: center;
-  width: 1.45rem;
-  height: 1.45rem;
-  border: 1px solid #aeb5bf;
-  border-radius: 4px;
-  background: rgba(7, 10, 15, 0.85);
-  font-size: 1rem;
-  font-weight: 700;
-}
-.rc-receiver[aria-pressed="true"] .rc-review-mark { border-color: #f5bc68; background: #f5bc68; color: #181009; }
-
 @media (forced-colors: active) {
   .rc-gallery-page .rc-heading #receiver-heading {
     text-shadow: none;
     mask-image: none;
   }
-  .rc-gallery-page .rc-receiver[aria-pressed="true"] .rc-receiver-visual { outline-color: Highlight; }
 }

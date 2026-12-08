@@ -632,7 +632,7 @@ function AdaptiveNowPlaying({
   reduceMotion: boolean;
 }): React.ReactElement {
   const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
-  const {screenReader, app: appBackground} = useDisplay();
+  const {screenReader, colorLevel, app: appBackground} = useDisplay();
   const accent = themeAccent(theme);
   const stationName = station?.name ?? 'No station tuned';
   const showMetadata = Boolean(metadata?.title) && (screenReader || height >= (mode === 'compact' ? 9 : 8));
@@ -656,7 +656,7 @@ function AdaptiveNowPlaying({
     playback,
     theme,
     mode === 'micro' ? 'micro' : 'standard',
-    data
+    data, colorLevel
   );
   const header = mode === 'micro'
     ? `${stationName} · ${summary}`

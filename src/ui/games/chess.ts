@@ -254,6 +254,7 @@ export const chess: Game<State> = {
   name: 'Chess',
   blurb: 'A full game against a computer that thinks several moves ahead; you have White',
   keys: 'Arrows move · Space or Enter pick up and place',
+  immediateInput: true,
   tickMs: 40,
   minCols: 24,
   minRows: 8,
@@ -261,9 +262,10 @@ export const chess: Game<State> = {
   create() {
     return {...startPosition(), cursor: 52, picked: -1, targets: [], seen: new Map(), log: [], taken: [], result: '', winner: 0, quiet: 0};
   },
-  step(state, keys, random) {
+  step(state, keys, random, input) {
     if (state.result) return;
     if (!state.white) {
+      if (input?.inputOnly) return;
       if (!state.think) {
         // Equal moves are tried in a different order each game, so the computer does not always open the same way.
         const moves = legalMoves(state).map(move => [random(), move] as const).sort((a, b) => a[0] - b[0]).map(([, move]) => move);

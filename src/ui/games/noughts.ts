@@ -23,6 +23,7 @@ export const noughts: Game<State> = {
   name: 'Tic-Tac-Toe',
   blurb: 'Noughts and crosses against a computer that never makes a mistake',
   keys: 'Arrows move · Space place',
+  immediateInput: true,
   tickMs: 80,
   minCols: 12,
   minRows: 5,
@@ -31,9 +32,10 @@ export const noughts: Game<State> = {
     return {cells: new Int8Array(9), cursor: 4, mine: random() < 0.5, wait: 0, winner: 0, line: [], over: false};
   },
   fits: () => true,
-  step(state, keys, random) {
+  step(state, keys, random, input) {
     if (state.over) return;
     if (!state.mine) {
+      if (input?.inputOnly) return;
       // A beat before the reply, so the player sees their own mark land first.
       if (++state.wait < 5) return;
       state.wait = 0;

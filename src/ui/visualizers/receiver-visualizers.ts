@@ -31,7 +31,7 @@ import {constellation, rippleTank, starfield, tesseract} from './revised-receive
 import {fineReceiverBuilders} from './fine-receivers.js';
 import {goldenGateFog, goldenGateSunset, goldenGateNight, goldenGateLive, skylineDawn, skylineRain} from './scene-receivers.js';
 import {receiverStyleMetadata} from './receiver-style-registry.js';
-import type {ReceiverData} from './cell-canvas.js';
+import {sceneColors, type ReceiverData} from './cell-canvas.js';
 
 type VisualLine = {
   text: string;
@@ -154,17 +154,43 @@ export function buildVisualizer(
   playback: PlaybackState,
   theme: ThemeName,
   viewport: 'standard' | 'micro' = 'standard',
-  data?: ReceiverData
+  data?: ReceiverData,
+  colorLevel = 3
 ): VisualLine[] {
-  if (!playbackHasVisualSignal(style, playback)) {
-    return buildZeroSignalVisualizer(width, height, theme);
+  const rows = !playbackHasVisualSignal(style, playback) ? buildZeroSignalVisualizer(width, height, theme)
+    : viewport === 'micro' ? buildMicroVisualizer(style, pulse, width, height, theme, data)
+    : receiverStyleBuilders[style](pulse, width, height, theme, data);
+  if (colorLevel === 0 && rows.every(row => !row.text.trim())) {
+    // Some receivers paint exclusively with backgrounds on spaces. Keep those pixels visible on a plain terminal.
+    const ramp = ' .:-=+*#%@';
+    return rows.map(row => {
+      const text = row.segments?.map(segment => {
+        if (!segment.backgroundColor) return segment.text;
+        const [r, g, b] = hexToRgb(segment.backgroundColor);
+        const level = Math.round((0.3 * r + 0.59 * g + 0.11 * b) * (ramp.length - 1) / 255);
+        return segment.text.replaceAll(' ', ramp[level]!);
+      }).join('') ?? row.text;
+      return {text, color: themeAccent(theme)};
+    });
   }
-
-  if (viewport === 'micro') {
-    return buildMicroVisualizer(style, pulse, width, height, theme, data);
-  }
-
-  return receiverStyleBuilders[style](pulse, width, height, theme, data);
+  if (theme !== 'mono') return rows;
+  // Frame-local cache also handles hard-coded highlights and resampled backgrounds.
+  const palette = new Map<string, string>();
+  const grey = sceneColors(theme);
+  const tone = (color: string): string => {
+    const cached = palette.get(color);
+    if (cached) return cached;
+    const value = grey(color);
+    palette.set(color, value);
+    return value;
+  };
+  return rows.map(row => ({
+    ...row, color: tone(row.color),
+    ...(row.segments && {segments: row.segments.map(segment => ({
+      ...segment, color: tone(segment.color),
+      ...(segment.backgroundColor && {backgroundColor: tone(segment.backgroundColor)})
+    }))})
+  }));
 }
 
 function buildMicroVisualizer(

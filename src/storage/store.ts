@@ -313,7 +313,7 @@ export class JsonLibraryStore {
     // Normalize libraries saved by an earlier preview before any legacy
     // background reader encounters its new enum value again.
     if (
-      (!sharedLibraryReceiverStyles.has(this.state.settings.receiverStyle) && !existsSync(this.receiverPreferenceV2Path())) ||
+      (!sharedLibraryReceiverStyles.has(this.state.settings.receiverStyle) && !existsSync(this.receiverSidecar(this.state.settings.receiverStyle))) ||
       (!sharedLibraryThemes.has(this.state.settings.theme) && !existsSync(this.themePreferencePath()))
       || this.preferenceRepairNeeded
     ) this.commit(this.state);
@@ -344,7 +344,7 @@ export class JsonLibraryStore {
   }
 
   private diskRevision(): string {
-    return [this.filePath, this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.themePreferencePath()].map(file => {
+    return [this.filePath, this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path(), this.themePreferencePath()].map(file => {
       try {
         const info = statSync(file, {bigint: true});
         return `${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
@@ -762,9 +762,9 @@ export class JsonLibraryStore {
     }
     // A legacy writer can still change ordinary preferences and favorites. Its
     // fallback style must not erase the selection saved by an updated process.
-    // The newer namespace wins over a leftover preview preference. Continue
-    // reading the old namespace when no newer selection has been saved.
-    for (const path of [this.receiverPreferenceV2Path(), this.receiverPreferencePath()]) {
+    // A 0.2.6 client can explicitly select Boat Lake while an older V3 selection still exists.
+    // Current writers keep V2 and V3 mutually exclusive and clean up the preview namespace.
+    for (const path of [this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path(), this.receiverPreferencePath()]) {
       let preference: string;
       try { preference = readFileSync(path, 'utf8'); }
       catch (error) {
@@ -775,6 +775,8 @@ export class JsonLibraryStore {
       if (missingPreferenceField(value, 'libraryReceiverStyle', 'ultracode')) { this.preferenceRepairNeeded = true; continue; }
       const parsed = receiverPreferenceSchema.safeParse(value);
       if (!parsed.success) throw new Error('The RadioCLI receiver preference is unsupported or invalid. Restart RadioCLI and its MCP clients with the latest version. Your library has been preserved.');
+      // Move preview-only selections out of the namespace read by 0.2.6.
+      if (path === this.receiverPreferenceV2Path() && parsed.data.receiverStyle !== 'boat-lake') this.preferenceRepairNeeded = true;
       if (state.settings.receiverStyle === parsed.data.libraryReceiverStyle) state.settings.receiverStyle = parsed.data.receiverStyle;
       break;
     }
@@ -783,6 +785,10 @@ export class JsonLibraryStore {
 
   private receiverPreferencePath(): string { return `${this.filePath}.receiver.json`; }
   private receiverPreferenceV2Path(): string { return `${this.filePath}.receiver-v2.json`; }
+  private receiverPreferenceV3Path(): string { return `${this.filePath}.receiver-v3.json`; }
+  private receiverSidecar(style: AppSettings['receiverStyle']): string {
+    return style === 'boat-lake' ? this.receiverPreferenceV2Path() : this.receiverPreferenceV3Path();
+  }
   private themePreferencePath(): string { return `${this.filePath}.theme.json`; }
   private preferenceRepairNeeded = false;
 
@@ -833,12 +839,12 @@ export class JsonLibraryStore {
       const separateReceiver = !sharedLibraryReceiverStyles.has(state.settings.receiverStyle);
       const separateTheme = !sharedLibraryThemes.has(state.settings.theme);
       const preferences = [
-        {
-          path: this.receiverPreferenceV2Path(),
-          next: separateReceiver
+        ...[this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path()].map(path => ({
+          path,
+          next: separateReceiver && path === this.receiverSidecar(state.settings.receiverStyle)
             ? `${JSON.stringify({version: 1, receiverStyle: state.settings.receiverStyle, libraryReceiverStyle: 'ultracode'}, null, 2)}\n`
             : undefined
-        },
+        })),
         {path: this.receiverPreferencePath(), next: undefined},
         {
           path: this.themePreferencePath(),
@@ -1012,7 +1018,13 @@ function migrateLibraryState(state: LibraryState): LibraryState {
   const favorites = state.favorites.map(migrate);
   const imported = state.imported.map(migrate);
   const presets = state.presets?.map(item => ({...item, station: migrate(item.station)}));
-  const sessions = state.activity.sessions.map(item => ({...item, station: migrate(item.station)}));
+  const sessions = state.activity.sessions.map(item => {
+    const station = migrate(item.station);
+    // Older schemas preserve the complete ID, but strip the optional owner field on save.
+    const prefix = `${item.startedAt}-${station.provider}:${station.id}-`;
+    const owner = item.owner ?? (item.id.startsWith(prefix) ? item.id.slice(prefix.length) : undefined);
+    return {...item, station, ...(owner ? {owner} : {})};
+  });
   const alarms = state.alarms.map(alarm => normalizeAlarm({...alarm, station: migrate(alarm.station),
     playback: {...alarm.playback, ...(alarm.playback.fallbackStation ? {fallbackStation: migrate(alarm.playback.fallbackStation)} : {})}}));
   return {

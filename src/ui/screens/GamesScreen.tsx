@@ -70,38 +70,43 @@ export function GameScreen({controller, theme, width, height}: {
       Object.assign(session, {state: game.create(session.cols, session.rows, random), random, paused: false, keys: [], failed: false});
     };
     const live = (): boolean => !session.paused && !session.failed && !game.status(session.state).over;
-    const tick = (): void => {
+    const tick = (inputOnly = false): void => {
       // A fault inside a game ends that game, never the radio around it.
-      try { game.step(session.state, session.keys.splice(0), session.random, controller.input(Date.now())); } catch { session.failed = true; }
+      try { game.step(session.state, session.keys.splice(0), session.random, {...controller.input(Date.now()), inputOnly}); } catch { session.failed = true; }
       const status = game.status(session.state);
       if (status.over && status.score > (controller.bests.get(game.id) ?? 0)) controller.bests.set(game.id, status.score);
     };
     // Ticks fall due at a steady rate. A key press brings the next one forward to now, so the game answers at once,
     // and the one after keeps its place: the pace is the same however much is typed.
-    let due = Date.now() + game.tickMs, early = false, timer: ReturnType<typeof setTimeout>;
+    let due = performance.now() + game.tickMs, early = false, timer: ReturnType<typeof setTimeout>;
     const arm = (): void => {
       timer = setTimeout(() => {
-        if (Date.now() - due > 4 * game.tickMs) due = Date.now();
-        due += game.tickMs; early = false;
-        if (live()) { tick(); redraw(); }
+        if (performance.now() - due > 4 * game.tickMs) due = performance.now();
+        due += game.tickMs;
+        // An early tick has already spent this slot. Buffered presses may now borrow the next one.
+        const buffered = session.keys.length > 0;
+        if (live() && (!early || buffered)) { tick(); redraw(); }
+        early = early && buffered;
         arm();
-      }, Math.max(0, due - Date.now()));
+      }, Math.max(0, due - performance.now()));
     };
     arm();
     const stop = controller.listen(command => {
       const over = session.failed || game.status(session.state).over;
-      if (command === 'restart' || (over && (command === 'confirm' || command === 'action'))) { restart(); controller.letGo(); }
-      else if (command === 'pause') { session.paused = !session.paused; controller.letGo(); }
+      if (command === 'restart' || (over && (command === 'confirm' || command === 'action'))) { restart(); early = false; controller.letGo(); }
+      else if (command === 'pause') { session.paused = !session.paused; session.keys.length = 0; controller.letGo(); }
       else if (session.paused) session.paused = false;
       else if (!over && session.keys.length < 8) {
         session.keys.push(command === 'confirm' ? 'action' : command);
-        if (!early) { early = true; clearTimeout(timer); due = Math.max(due, Date.now()) + game.tickMs; tick(); arm(); }
+        if (game.immediateInput) tick(true);
+        else if (!early) { early = true; tick(); }
       }
       redraw();
     });
     return () => {
       // Leaving the screen pauses the game; it is still there to come back to.
       session.paused = true;
+      session.keys.length = 0;
       controller.letGo();
       clearTimeout(timer);
       stop();
@@ -131,7 +136,7 @@ export function GameScreen({controller, theme, width, height}: {
       {header ? (
         <Box flexShrink={0}>
           <Text color={accent} bold>{truncate(game.name, Math.max(4, width - 8))}</Text>
-          <Text color={status.lives === 1 ? '#ff5d73' : accent}>{lives}</Text>
+          <Text color={status.lives === 1 ? sceneColors(theme)('#ff5d73') : accent}>{lives}</Text>
           <Text color={textMuted}>{'  ' + truncate(ascii ? toAsciiSafe(facts) : facts, Math.max(0, width - displayWidth(game.name) - displayWidth(lives) - 2))}</Text>
         </Box>
       ) : null}

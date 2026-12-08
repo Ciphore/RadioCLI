@@ -33,6 +33,7 @@ export const twentyFortyEight: Game<State> = {
   name: '2048',
   blurb: 'Slide the tiles; equal numbers merge. Can you build 2048?',
   keys: 'Arrows or WASD slide',
+  immediateInput: true,
   tickMs: 80,
   minCols: 24,
   minRows: 4,

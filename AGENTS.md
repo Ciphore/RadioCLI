@@ -24,7 +24,7 @@
 - Shared drawing lives in `games/draw.ts`: `slab` (solid colour or a character), `paint` + `picture` (pixel art in half blocks, with an ASCII/no-colour fallback), `frame`, `figures`. Pass palette colours through `look.tone` so Mono stays grey.
 - A game whose state does not depend on the area (or can be redrawn at another scale) implements `fits` so it survives a resize.
 - Keys: `up`/`down`/`left`/`right`, `action` (Space/Enter), `alt` (`f`/`x`), and `1`-`9` for a game that sets `digits`. `step` also gets `input.held` (keys down now) and `input.exact` (true when the terminal reports releases). Use `held` for movement and treat a key in `keys` as held for that tick, so a game plays from `keys` alone in tests.
-- `GameScreen` runs a tick the moment a key arrives and keeps the following tick in its place, so input is immediate and the pace is unchanged. Write motion in units per second with a `DT` constant so the tick length can change.
+- `GameScreen` applies turn-based input immediately with `input.inputOnly`, keeping clocks and computer turns on their scheduled ticks. Real-time games can bring a physics tick forward on the first press. Write motion in units per second with a `DT` constant so the tick length can change.
 - A long computation (chess search) must be spread over ticks and bounded by a count of work done, never by the clock.
 - Preview without a terminal: `npx tsx scripts/preview-games.mts <id,id> <cols> <rows> <ticks> [text|ascii|plain|mono|json]`.
 - Overview has ten entries; digits 1-9 and 0 jump to them.
