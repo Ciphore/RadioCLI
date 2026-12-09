@@ -422,6 +422,18 @@ describe('games', () => {
     expect(state.over).toBe(true);
   });
 
+  it('leaves room for a full flap on the shortest playable board', () => {
+    for (const margin of [0.3, 0.5, 0.7]) {
+      const random = mulberry(7), state = flap.create(flap.minCols, flap.minRows, random);
+      flap.step(state, ['action'], random);
+      for (let tick = 0; tick < 900 && !state.over && state.score < 8; tick++) {
+        const next = state.pipes.find(each => each.x + 2.4 > 4.25)!;
+        flap.step(state, state.y + 1.5 > next.gap + state.open - margin ? ['action'] : [], random);
+      }
+      expect(state.score).toBe(8);
+    }
+  });
+
   it('merges equal tiles once per slide in 2048 and ends when nothing can move', () => {
     const random = mulberry(4), state = twentyFortyEight.create(60, 20, random);
     state.cells = [2, 2, 4, 4, 0, 0, 0, 0, 2, 0, 2, 2, 0, 0, 0, 0];

@@ -27,7 +27,7 @@ export const flap: Game<State> = {
   create(cols, rows, random) {
     // Measured in square tiles; the bottom tile is the ground.
     const size = Math.max(1, Math.min(Math.floor(rows / 12), Math.floor(cols / 24))), state: State = {w: cols / (size * 2), h: rows / size, size, y: rows / size * 0.4, vy: 0, pipes: [], open: 0, travel: 0, started: false, score: 0, over: false, fall: 0};
-    state.open = Math.max(3.6, Math.min(5.4, state.h * 0.44));
+    state.open = Math.max(4.2, Math.min(5.4, state.h * 0.44));
     for (let n = 0; n < Math.ceil(state.w / SPACING) + 2; n++) state.pipes.push(pipe(state, Math.max(state.w * 0.8, 12) + n * SPACING, random));
     return state;
   },

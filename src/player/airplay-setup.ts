@@ -20,7 +20,7 @@ export function linuxAirPlaySetupPlan({manager, elevation, hasCommand, systemd, 
   const commands: SetupCommand[] = [];
   const notes = ['Experimental Linux AirPlay is optional. Avahi supplies shared local-network discovery; enabling its system service affects the whole machine.'];
   if (!hasCommand('ffmpeg') && !existingCommands.some(command => command.component === 'ffmpeg')) {
-    const command = manager ? packageInstallCommand(manager, 'ffmpeg', {elevation}) : null;
+    const command = manager ? packageInstallCommand(manager, 'ffmpeg', {elevation, includeFfplay: false}) : null;
     if (command) commands.push({...command, component: null, label: 'AirPlay FFmpeg'});
     else notes.push('Install FFmpeg manually for AirPlay, then rerun radiocli setup --airplay.');
   }

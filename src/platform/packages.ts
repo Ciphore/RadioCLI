@@ -71,7 +71,7 @@ export function detectPackageManager(
 export function packageInstallCommand(
   manager: SetupPackageManager,
   component: SetupComponent,
-  {elevation = 'sudo'}: {elevation?: 'sudo' | 'doas' | null} = {}
+  {elevation = 'sudo', includeFfplay = true}: {elevation?: 'sudo' | 'doas' | null; includeFfplay?: boolean} = {}
 ): SetupCommand | null {
   const packages: Partial<Record<SetupPackageManager, Partial<Record<SetupComponent, string>>>> = {
     winget: {mpv: 'shinchiro.mpv', ffmpeg: 'Gyan.FFmpeg', vlc: 'VideoLAN.VLC'},
@@ -96,7 +96,10 @@ export function packageInstallCommand(
   else if (manager === 'choco') args = ['install', packageName, '-y'];
   else if (manager === 'apt') { program = 'apt-get'; args = ['install', '-y', packageName]; }
   else if (manager === 'pacman') args = ['-S', '--needed', '--noconfirm', packageName];
-  else if (manager === 'apk') args = ['add', packageName];
+  else if (manager === 'apk') {
+    // Alpine releases can bundle ffplay with ffmpeg or ship a separate provider.
+    args = ['add', packageName, ...(component === 'ffmpeg' && includeFfplay ? ['cmd:ffplay'] : [])];
+  }
   else if (manager === 'zypper') args = ['--non-interactive', 'install', packageName];
   else if (manager === 'dnf' || manager === 'pkg' || manager === 'termux-pkg' || manager === 'pkgman') args = ['install', '-y', packageName];
   else if (manager === 'pkg_add') args = ['-I', packageName];
