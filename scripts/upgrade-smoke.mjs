@@ -176,8 +176,13 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     assert.equal(readdirSync(home).some(name => name.includes('.bad-')), false, 'An old process quarantined the shared library.');
     await candidate.call('updateSettings', {receiverStyle: 'ultracode'});
     assert.equal((await candidate.call('snapshot')).settings.receiverStyle, 'ultracode');
+    // Polling continues during preview migration. Publish the fixture atomically
+    // just as the preview did, including Windows sharing-violation retries.
+    const {replaceFileSync} = await import(pathToFileURL(join(packageRoot, 'dist', 'storage', 'replace-file.js')).href);
+    const preference = `${file}.receiver-v3.json`;
     for (const receiverStyle of ['minidisc', 'manhattan-snow', 'breathe']) {
-      writeFileSync(`${file}.receiver-v3.json`, JSON.stringify({version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'}));
+      writeFileSync(`${preference}.tmp`, JSON.stringify({version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'}));
+      replaceFileSync(`${preference}.tmp`, preference);
       const migrated = await candidate.call('snapshot');
       assert.equal(migrated.settings.receiverStyle, 'ultracode', `The retired receiver selection ${receiverStyle} did not migrate.`);
       for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(migrated[key], before[key], `Preview migration lost ${key}.`);
