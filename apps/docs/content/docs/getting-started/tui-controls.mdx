@@ -178,13 +178,15 @@ Maze Chase, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe and Chess) carry on 
 others start again at the new size. Best scores last for the session.
 
 Movement lasts as long as the key does: hold `←` or `→` to run in Coin Runner,
-slide a paddle, or steer, and let go to stop. A key press is acted on at once
-rather than at the game's next step. Terminals that support the kitty keyboard
+slide a paddle, or steer, and let go to stop. Board games apply presses immediately. Action games sample movement and actions together
+on a steady clock, so jumping or serving does not interrupt steering. Terminals that support the kitty keyboard
 protocol (kitty, Ghostty, WezTerm, foot, Alacritty and recent iTerm2) report
 when a key comes up, so holds are exact there and letting go of jump early
 makes a shorter hop. Other terminals only report presses and auto-repeat;
 RadioCLI treats a key as held for a moment after each one, so a quick tap moves
-a short step and every jump is a full one.
+a short step. Coin Runner carries takeoff momentum through a jump when key releases
+are unavailable. In Night Racer, hold Up to accelerate, release to coast to a stop,
+and press Down to brake faster.
 
 Chess plays a searching computer opponent: it looks several moves ahead,
 follows captures and checks to their end, and takes a couple of seconds over a

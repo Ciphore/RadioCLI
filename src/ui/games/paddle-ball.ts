@@ -1,4 +1,4 @@
-import {fill, slab} from './draw.js';
+import {drawBall, fill, slab} from './draw.js';
 import type {Game} from './types.js';
 
 type State = {
@@ -84,7 +84,7 @@ export const paddleBall: Game<State> = {
     }
     const bat = look.tone('#4aa8ff');
     for (let x = -state.reach; x <= state.reach; x++) g.set(left + Math.round(state.paddle) + x, top + state.h - 1, look.ascii ? '=' : '▀', bat, undefined, true);
-    g.set(left + Math.floor(state.x), top + Math.max(0, Math.min(state.h - 1, Math.floor(state.y))), look.ascii ? 'o' : '●', look.tone('#ffffff'), undefined, true);
+    drawBall(g, look, left + state.x, top + state.y);
     if (state.held) g.write(left + Math.max(0, Math.floor((state.w - 14) / 2)), top + Math.floor(state.h * 0.65), 'Space to serve', look.tone('#c8c8c8'));
   },
   status: state => ({score: state.score, over: state.over, lives: state.lives, level: state.level})

@@ -21,7 +21,7 @@ describe('RadioCLI setup', () => {
     await runSetup({...options, args: ['--dry-run', '--only=mpv']});
     expect(rehearsal).not.toHaveBeenCalled();
     rehearsal.mockResolvedValueOnce([{backend: 'mpv', status: 'failed', source: 'local-wav', output: 'null', physicalOutput: 'unverified', message: 'Native decoder failed.'}]);
-    await runSetup(options);
+    await expect(runSetup(options)).rejects.toThrow('Playback verification failed for mpv');
     expect(rehearsal).toHaveBeenCalledWith(['mpv'], expect.objectContaining({platform: process.platform}));
     expect(text).toContain('decoder_mpv=failed Native decoder failed.');
     expect(text).toContain('physical_output=unverified');
@@ -289,10 +289,21 @@ describe('RadioCLI setup', () => {
   ])('executes the $manager privilege plan', async ({platform, manager, uid, commands, expected}) => {
     const execute = vi.fn(async (_command: {display: string}) => undefined);
     await runSetup({platform, osRelease: 'ID=alpine', args: ['--yes', '--only=mpv', `--package-manager=${manager}`],
-      input: new PassThrough(), output: new PassThrough(), hasCommand: command => commands.includes(command),
+      input: new PassThrough(), output: new PassThrough(), hasCommand: command => commands.includes(command) || (command === 'mpv' && execute.mock.calls.length > 0),
       getUid: () => uid, runCommand: execute});
     expect(execute).toHaveBeenCalledOnce();
     expect(execute.mock.calls[0]?.[0]).toMatchObject({display: expected});
+  });
+
+  it('rejects an installer that exits successfully without providing mpv', async () => {
+    const output = new PassThrough();
+    let text = '';
+    output.on('data', chunk => { text += chunk; });
+    await expect(runSetup({platform: 'linux', osRelease: 'ID=debian', args: ['--only=mpv', '--yes'],
+      input: new PassThrough(), output, hasCommand: name => name === 'apt', getUid: () => 0,
+      runCommand: async () => {}
+    })).rejects.toThrow('could not find mpv');
+    expect(text).not.toContain('Setup complete');
   });
 
   it('rejects installation when a privileged package tool has no usable privilege helper', async () => {
@@ -355,7 +366,7 @@ describe('RadioCLI setup', () => {
   ])('runs the explicitly approved $manager command with its native privilege model', async ({platform, env, manager, executable, uid, expected}) => {
     const execute = vi.fn(async (_command: {display: string}) => undefined);
     await runSetup({platform, env, args: ['--yes', '--only=mpv', `--package-manager=${manager}`], input: new PassThrough(), output: new PassThrough(),
-      hasCommand: command => command === executable, getUid: () => uid, runCommand: execute});
+      hasCommand: command => command === executable || (command === 'mpv' && execute.mock.calls.length > 0), getUid: () => uid, runCommand: execute});
     expect(execute).toHaveBeenCalledOnce();
     expect(execute.mock.calls[0]?.[0]).toMatchObject({display: expected});
   });
@@ -454,12 +465,13 @@ describe('RadioCLI setup', () => {
     output.on('data', chunk => { text += String(chunk); });
     const executed: string[] = [];
 
+    vi.mocked(verifyLocalPlayback).mockResolvedValueOnce([{backend: 'mpv', status: 'passed', source: 'local-wav', output: 'null', physicalOutput: 'unverified', message: 'Local WAV playback completed.'}]);
     await runSetup({
       platform: 'darwin',
       args: ['--yes', '--only=mpv,ffmpeg', '--package-manager=brew'],
       input: new PassThrough(),
       output,
-      hasCommand: command => command === 'brew' || (executed.length > 0 && command === 'mpv'),
+      hasCommand: command => command === 'brew' || (executed.length === 2 && ['mpv', 'ffmpeg', 'ffplay'].includes(command)),
       runCommand: async command => { executed.push(command.display); }
     });
 

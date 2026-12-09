@@ -32,6 +32,7 @@ export const roadCrossing: Game<State> = {
   name: 'Road Crossing',
   blurb: 'Walk a chicken across roads and railways, as far as you dare',
   keys: 'Arrows or WASD hop',
+  earlyInput: true,
   tickMs: 80,
   minCols: 12,
   minRows: 5,

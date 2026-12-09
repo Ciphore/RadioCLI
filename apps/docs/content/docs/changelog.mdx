@@ -23,8 +23,7 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
   - Each one is drawn to look like the game you remember, and scales to fill
     whatever terminal you give it, from a tiny pane to a full screen. On an
     ASCII-only terminal, or one with no colour, they still draw and still play.
-  - They answer a key the moment you press it. Movement lasts as long as you
-    hold the key: hold to run, steer or slide a paddle, let go to stop. In
+  - Hold a direction to run, steer or slide a paddle. In
     terminals that report key releases (kitty, Ghostty, WezTerm, foot,
     Alacritty, recent iTerm2) holds are exact, and a short tap of jump is a
     short hop.
@@ -125,6 +124,16 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
   explicitly.
 
 ### Fixed
+
+- Coin Runner carries horizontal movement through a jump. The paddle games
+  draw intermediate ball positions, and Flap has a stronger rising arc.
+- Dino Run starts faster and introduces new obstacle patterns as you progress.
+  Night Racer starts parked, coasts when you release the accelerator, and keeps
+  the road surface steady as the lane markings move.
+- Chess uses larger piece silhouettes where the terminal has room.
+- Setup reports a failed installation or decoder check. Profile exports can
+  create their destination folder, and rapid restores each keep a separate
+  copy of the previous library.
 
 - Rapid presses in board and puzzle games now take effect immediately. Arcade
   games process a buffered press at the next simulation tick.

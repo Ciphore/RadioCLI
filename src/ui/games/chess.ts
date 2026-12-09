@@ -32,6 +32,15 @@ const SMALL = [[],
   ['X.XX.X', 'X.XX.X', 'XXXXXX', '.XXXX.', '..XX..', '.XXXX.'],
   ['..XX..', '.XXXX.', '..XX..', 'XXXXXX', '.XXXX.', '.XXXX.']
 ];
+// Four pixel rows fit a typical 80-column terminal after the radio header and footer.
+const SHORT = [[],
+  ['..XX..', '..XX..', '..XX..', '.XXXX.'],
+  ['..XXX.', 'XXX.XX', '...XX.', '.XXXXX'],
+  ['...X..', '..X.X.', '..XX..', '.XXXX.'],
+  ['X.XX.X', 'XXXXXX', '.XXXX.', 'XXXXXX'],
+  ['X.XX.X', '.XXXX.', '..XX..', 'XXXXXX'],
+  ['..XX..', '.XXXX.', '..XX..', 'XXXXXX']
+];
 // Castling rights as bits: White king side, White queen side, Black king side, Black queen side.
 const RIGHTS: Record<number, number> = {60: 3, 63: 1, 56: 2, 4: 12, 7: 4, 0: 8};
 
@@ -297,10 +306,15 @@ export const chess: Game<State> = {
   },
   draw(state, g, look) {
     // Squares are an odd number of columns wide so a piece sits dead centre, and grow until the board fills the terminal.
-    const side = g.w >= 44, size = (marked: boolean): number => { let tall = 1; while (8 * (tall + 1) + (marked ? 1 : 0) <= g.h && 8 * (2 * tall + 3) + (marked ? 2 : 0) + (side ? 18 : 0) <= g.w) tall++; return tall; };
-    // The rank and file labels go when leaving them out buys a larger board.
+    const size = (labels: boolean): number => Math.max(1, Math.min(
+      Math.floor((g.h - Number(labels)) / 8), Math.floor(((g.w - (labels ? 2 : 0)) / 8 - 1) / 2)
+    ));
     const labels = g.w >= 28 && g.h >= 9 && size(true) === size(false), tall = size(labels);
-    const wide = 2 * tall + 1, left = Math.max(labels ? 2 : 0, Math.floor((g.w - 8 * wide - (side ? 18 : 0)) / 2)), top = Math.max(0, Math.floor((g.h - 8 * tall - (labels ? 1 : 0)) / 2)), mid = Math.floor((tall - 1) / 2);
+    const baseWidth = 2 * tall + 1, margin = labels ? 2 : 0;
+    const side = g.w >= 8 * baseWidth + margin + 18;
+    const wide = tall === 1 ? baseWidth : Math.min(baseWidth + 2, Math.floor((g.w - margin - (side ? 18 : 0)) / 8));
+    const left = Math.max(margin, Math.floor((g.w - 8 * wide - (side ? 18 : 0)) / 2));
+    const top = Math.max(0, Math.floor((g.h - 8 * tall - Number(labels)) / 2)), mid = Math.floor((tall - 1) / 2);
     const light = look.tone('#c9b184'), dark = look.tone('#7a6040'), cursor = g.paint.accent, check = inCheck(state) ? kingOf(state.board, state.white) : -1;
     // Without colour the board still has to read: letters for pieces, capitals for White, and brackets for the cursor.
     const plain = look.ascii || !look.colour;
@@ -310,17 +324,21 @@ export const chess: Game<State> = {
       const ground = square === check ? look.tone('#c0392b') : square === state.picked ? look.tone('#4f8f4a') : recent ? look.tone(shaded ? '#8a7a3a' : '#cfc070') : shaded ? dark : light;
       const here = square === state.cursor, ink = kind === 0 ? look.tone('#2c4a2a') : piece > 0 ? look.tone('#ffffff') : look.tone('#101014'), mark = here ? cursor : look.tone('#2c4a2a');
       fill(g, px, py, wide, tall, plain && shaded && tall > 1 ? '.' : ' ', look.tone('#2c4a2a'), ground);
-      if (kind && tall >= 3 && !plain) paint(g, look, px + (tall > 3 ? 1 : 0), py, 2 * tall, tall, picture((tall === 3 ? SMALL : PIECES)[kind]!, {X: ink}), LETTERS[kind]!, ground);
-      else g.set(px + tall, py + mid, kind === 0 ? (target ? (look.ascii ? '*' : '•') : plain && shaded ? '.' : ' ') : plain ? (piece > 0 ? LETTERS[kind]! : LETTERS[kind]!.toLowerCase()) : FIGURES[kind]!, ink, ground, true);
-      if (kind && tall >= 3 && !plain && target) { g.set(px, py, '(', mark, ground, true); g.set(px + wide - 1, py, ')', mark, ground, true); }
-      for (let row = 0; row < tall; row++) if (here || (target && kind && tall < 3 && row === mid)) {
+      if (kind && tall >= 2) {
+        const letter = piece > 0 ? LETTERS[kind]! : LETTERS[kind]!.toLowerCase();
+        const art = (tall === 2 ? SHORT : tall === 3 ? SMALL : PIECES)[kind]!;
+        paint(g, look, px, py, wide, tall, picture(art, {X: ink}), letter, ground);
+        if (plain) g.set(px + Math.floor(wide / 2), py + mid, letter, ink, ground, true);
+      } else g.set(px + Math.floor(wide / 2), py + mid, kind === 0 ? (target ? (look.ascii ? '*' : '•') : plain && shaded ? '.' : ' ') : plain ? (piece > 0 ? LETTERS[kind]! : LETTERS[kind]!.toLowerCase()) : FIGURES[kind]!, ink, ground, true);
+      if (kind && tall >= 2 && target) { g.set(px, py, '(', mark, ground, true); g.set(px + wide - 1, py, ')', mark, ground, true); }
+      for (let row = 0; row < tall; row++) if (here || (target && kind && tall === 1 && row === mid)) {
         g.set(px, py + row, here ? '[' : '(', mark, ground, true);
         g.set(px + wide - 1, py + row, here ? ']' : ')', mark, ground, true);
       }
     }
     if (labels) {
       for (let y = 0; y < 8; y++) g.write(left - 2, top + y * tall + mid, String(8 - y), g.paint.ink(0.45));
-      for (let x = 0; x < 8; x++) g.write(left + x * wide + tall, top + 8 * tall, 'abcdefgh'[x]!, g.paint.ink(0.45));
+      for (let x = 0; x < 8; x++) g.write(left + x * wide + Math.floor(wide / 2), top + 8 * tall, 'abcdefgh'[x]!, g.paint.ink(0.45));
     }
     if (side) {
       const px = left + 8 * wide + 3, turn = state.result ? '' : state.white ? 'Your move' : 'Thinking...';

@@ -120,12 +120,21 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   }
   for (const note of packageManagerNotes(packageManager, host)) output.write(`  Note: ${note}\n`);
 
-  const verify = async () => {
+  const verify = async (checkSelected = true) => {
     let linuxAirPlayEnabled = airplay === true;
     if (platform === 'linux' && airplay === null) {
       try { linuxAirPlayEnabled = readSettingsWithoutMigration(libraryPath())?.linuxAirPlayEnabled === true; } catch { /* Unreadable consent stays disabled. */ }
     }
-    await printVerification(output, {platform, osRelease, env, release: host.release, hasCommand, getUid: options.getUid, linuxAirPlayEnabled, verifyPlayback: options.verifyPlayback});
+    const rehearsals = await printVerification(output, {platform, osRelease, env, release: host.release, hasCommand, getUid: options.getUid, linuxAirPlayEnabled, verifyPlayback: options.verifyPlayback});
+    if (!checkSelected) return;
+    const available = detectInstalledComponents(hasCommand);
+    const unavailable = plan.selected.filter(component => !available[component]);
+    if (unavailable.length) {
+      throw new Error(`Setup could not find ${unavailable.map(componentLabel).join(', ')} after installation. Open a fresh terminal and run radiocli setup again. Run radiocli doctor for executable paths.`);
+    }
+    const failed = rehearsals.filter(item => item.status === 'failed' && plan.selected.includes(item.backend === 'ffplay' ? 'ffmpeg' : item.backend));
+    if (failed.length) throw new Error(`Playback verification failed for ${failed.map(item => item.backend).join(', ')}. Run radiocli doctor --playback for details.`);
+    if (rehearsals.some(item => item.status === 'passed')) output.write('\nRun radiocli to start listening.\n');
   };
 
   const missing = plan.selected.filter(component => !plan.installed[component]);
@@ -139,7 +148,7 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
 
   const finishWithout = async (error: Error, afterVerification?: () => void): Promise<never> => {
     await finishMcpSetup(mcp, agentUi, false, output);
-    await verify();
+    await verify(false);
     afterVerification?.();
     throw error;
   };
@@ -221,9 +230,9 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
       for (const line of airPlaySetupVerification(readiness)) output.write(`  ${line}\n`);
     }
   }
-  output.write('\nSetup complete.\n');
   await finishMcpSetup(mcp, agentUi, false, output);
   await verify();
+  output.write('\nSetup complete.\n');
 }
 
 export function createSetupPlan({
@@ -475,7 +484,7 @@ async function printVerification(output: Writable, {platform, osRelease, env, re
   getUid?: () => number | undefined;
   linuxAirPlayEnabled: boolean;
   verifyPlayback?: typeof verifyLocalPlayback;
-}): Promise<void> {
+}) {
   clearCommandCache();
   const backends = detectPlaybackBackends({platform, env, release, hasCommand, settings: {linuxAirPlayEnabled}});
   output.write('\nVerification\n');
@@ -486,9 +495,8 @@ async function printVerification(output: Writable, {platform, osRelease, env, re
   if (rehearsals.length === 0) output.write('  decoder=unverified No local playback backend is available for a rehearsal.\n');
   output.write('  physical_output=unverified Play a station on your intended speakers, headphones, or AirPlay receiver to verify that path.\n');
   if (rehearsals.some(item => item.status !== 'passed')) output.write('  Playback needs attention. Run radiocli doctor --playback for a repeatable local check.\n');
-  output.write(backends.length === 0
-    ? '\nNo player is installed, so RadioCLI cannot play stations yet.\n'
-    : '\nRun radiocli to start listening.\n');
+  if (!backends.length) output.write('\nNo player is installed, so RadioCLI cannot play stations yet.\n');
+  return rehearsals;
 }
 
 function writeHeader(output: Writable): void {

@@ -19,6 +19,7 @@ export const snake: Game<State> = {
   name: 'Snake',
   blurb: 'Eat, grow, and keep clear of the walls and your own tail',
   keys: 'Arrows or WASD steer',
+  earlyInput: true,
   tickMs: 110,
   minCols: 12,
   minRows: 5,

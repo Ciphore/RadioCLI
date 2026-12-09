@@ -47,10 +47,17 @@ export function createGameController(): GameController {
       if (event !== undefined) exact = true;
       if (event === 'release') { until.delete(key); last.delete(key); return; }
       const other = OPPOSITE[key];
-      if (other && !exact) until.delete(other);
+      if (other && event === undefined) until.delete(other);
+      // Classic terminals often transfer auto-repeat to the second key in a chord.
+      // Bridge that interruption once, only for movement that was already active.
+      if (event === undefined && !until.has(key)) {
+        for (const [direction, end] of until) {
+          if (OPPOSITE[direction] && end > now && Number.isFinite(end)) until.set(direction, Math.max(end, now + TAP_MS));
+        }
+      }
       // Auto-repeat arrives every few tens of milliseconds: hold on a little longer than the gap, so the key drops soon after the repeats stop.
       const gap = now - (last.get(key) ?? -Infinity);
-      until.set(key, exact ? Infinity : now + (gap < 200 ? Math.max(110, Math.min(250, gap * 2.5)) : TAP_MS));
+      until.set(key, event !== undefined ? Infinity : now + (gap < 200 ? Math.max(110, Math.min(250, gap * 2.5)) : TAP_MS));
       last.set(key, now);
     },
     input(now) {
@@ -58,7 +65,7 @@ export function createGameController(): GameController {
       for (const [key, end] of until) if (end > now) held.add(key); else until.delete(key);
       return {held, exact};
     },
-    letGo() { until.clear(); last.clear(); }
+    letGo() { until.clear(); last.clear(); exact = false; }
   };
 }
 
@@ -92,6 +99,8 @@ export function handleGameInput(
   if (held) controller.key(held, key.eventType, now);
   // A release only updates what is held; it is not a new command.
   if (key.eventType === 'release') return true;
+  if (key.eventType === 'repeat' && (command === 'pause' || command === 'restart'
+    || (controller.current.id === 'flap' && (held === 'action' || held === 'up')))) return true;
   if (key.escape || input === 'b') { controller.letGo(); go('games'); return true; }
   if (command) { controller.send(command); return true; }
   // A stray q beside WASD should not end the whole program.

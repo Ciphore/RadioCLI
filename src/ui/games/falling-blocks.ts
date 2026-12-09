@@ -46,6 +46,7 @@ export const fallingBlocks: Game<State> = {
   name: 'Falling Blocks',
   blurb: 'Turn and stack the pieces; full rows clear',
   keys: '←/→ move · ↑ turn · ↓ drop · Space slam',
+  earlyInput: true,
   tickMs: 50,
   minCols: 12,
   minRows: 8,

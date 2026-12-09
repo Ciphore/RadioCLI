@@ -452,7 +452,9 @@ describe('JsonLibraryStore', () => {
     store.finishActiveListeningSession(new Date('2026-07-20T20:05:00.000Z'));
     store.updateSettings({theme: 'ruby', receiverStyle: 'skyline', volume: 42});
 
+    expect(() => store.exportBackup(`${file}.lock`)).toThrow(/active RadioCLI library/);
     expect(store.exportBackup(backupFile)).toBe(backupFile);
+    expect(() => store.exportBackup(backupFile)).toThrow(/already exists/);
     expect(JSON.parse(readFileSync(backupFile, 'utf8'))).toMatchObject({
       format: 'radiocli-backup',
       version: 1,

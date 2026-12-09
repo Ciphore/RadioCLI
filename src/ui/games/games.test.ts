@@ -205,7 +205,7 @@ describe('games', () => {
 
   it('gathers speed in Night Racer, runs wide without steering, and loses a life in a collision', () => {
     const random = mulberry(9), state = nightRacer.create(80, 20, random);
-    for (let tick = 0; tick < 60; tick++) nightRacer.step(state, ['up'], random);
+    for (let tick = 0; tick < Math.ceil(2400 / nightRacer.tickMs); tick++) nightRacer.step(state, ['up'], random);
     expect(state.speed).toBeGreaterThan(0.8);
     expect(nightRacer.status(state).score).toBeGreaterThan(5);
     const car = state.cars[0]!;
@@ -213,6 +213,42 @@ describe('games', () => {
     nightRacer.step(state, [], random);
     expect(state.lives).toBe(2);
     expect(state.crash).toBeGreaterThan(0);
+  });
+
+  it('keeps the parked racer still, coasts to rest and brakes faster', () => {
+    const random = mulberry(42), state = nightRacer.create(80, 20, random);
+    for (let tick = 0; tick < 90; tick++) nightRacer.step(state, [], random);
+    expect([state.speed, state.travel, state.x]).toEqual([0, 0, 0]);
+    for (let tick = 0; tick < 20; tick++) nightRacer.step(state, ['up'], random);
+    const braking = structuredClone(state);
+    for (let tick = 0; tick < 8; tick++) {
+      nightRacer.step(state, [], random);
+      nightRacer.step(braking, ['down'], random);
+    }
+    expect(braking.speed).toBe(0);
+    expect(state.speed).toBeGreaterThan(0);
+    for (let tick = 0; tick < 50; tick++) nightRacer.step(state, [], random);
+    expect(state.speed).toBe(0);
+    const stoppedAt = state.travel;
+    nightRacer.step(state, [], random);
+    expect(state.travel).toBe(stoppedAt);
+  });
+
+  it('carries running speed through a jump after plain-terminal arrow repeats stop', () => {
+    const random = mulberry(17), state = coinRunner.create(80, 22, random);
+    const controller = createGameController();
+    for (let tick = 0; tick < 10; tick++) {
+      controller.key('right', undefined, tick * 30);
+      coinRunner.step(state, ['right'], random, controller.input(tick * 30));
+    }
+    const takeoffSpeed = state.vx;
+    controller.key('action', undefined, 300);
+    coinRunner.step(state, ['action'], random, controller.input(300));
+    for (let tick = 11; tick < 30; tick++) coinRunner.step(state, [], random, controller.input(tick * 30));
+    expect(state.grounded).toBe(false);
+    expect(state.vx).toBe(takeoffSpeed);
+    coinRunner.step(state, ['left'], random, controller.input(900));
+    expect(state.vx).toBeLessThan(takeoffSpeed);
   });
 
   it('knows the rules of chess', () => {
@@ -424,7 +460,7 @@ describe('games', () => {
     dinoRun.step(state, ['action'], random);
     // Jump whatever stands on the ground when it comes near; duck under a bird at head height.
     for (let tick = 0; tick < 4000 && !state.over && dinoRun.status(state).score < 400; tick++) {
-      const near = state.things.find(thing => thing.x + 2 > 3 && thing.x < 3 + 2.2 + state.pace * 6);
+      const near = state.things.find(thing => thing.x + 2 > 3 && thing.x < 3 + 1.5 + state.pace * 0.24);
       dinoRun.step(state, !near || near.high > 2 ? [] : near.kind === 'bird' && near.high > 1 ? ['down'] : state.y === 0 ? ['up'] : [], random);
     }
     expect(dinoRun.status(state)).toMatchObject({over: false});

@@ -33,6 +33,8 @@ export type Game<State> = {
   /** Control hint for the footer. */
   keys: string;
   tickMs: number;
+  /** Discrete movement may borrow the next tick. Continuous physics uses the fixed clock. */
+  earlyInput?: boolean;
   /** Accept each press between ticks without advancing clocks or computer turns. */
   immediateInput?: boolean;
   /** The game takes the number keys 1-9 (to write a figure, say). */

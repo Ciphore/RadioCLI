@@ -52,3 +52,23 @@ export const figures = (g: Grid, look: GameLook, x: number, y: number, value: nu
   [...text].forEach((digit, index) => paint(g, look, x + index * 4 * scale, y, 3 * scale, Math.ceil(5 * scale / 2), (u, v) => (DIGITS[Number(digit)]! >> (14 - Math.min(4, Math.floor(v * 5)) * 3 - Math.min(2, Math.floor(u * 3)))) & 1 ? color : undefined, '#'));
   return text.length * 4 * scale - scale;
 };
+
+/** Draw a round ball on a two-by-four dot grid per cell so slow diagonal motion has intermediate positions. */
+export function drawBall(g: Grid, look: GameLook, x: number, y: number): void {
+  const ink = look.tone('#ffffff');
+  if (look.ascii) {
+    g.set(Math.max(0, Math.min(g.w - 1, Math.floor(x))), Math.max(0, Math.min(g.h - 1, Math.floor(y))), 'o', ink, undefined, true);
+    return;
+  }
+  const cx = Math.round(x * 2), cy = Math.round(y * 4);
+  const bits = [[1, 8], [2, 16], [4, 32], [64, 128]] as const;
+  for (let row = Math.floor((cy - 1) / 4); row <= Math.floor((cy + 2) / 4); row++) {
+    for (let col = Math.floor((cx - 1) / 2); col <= Math.floor((cx + 2) / 2); col++) {
+      let mask = 0;
+      for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 2; dx++) {
+        if ((col * 2 + dx - cx - 0.5) ** 2 + (row * 4 + dy - cy - 0.5) ** 2 <= 2.5) mask |= bits[dy]![dx]!;
+      }
+      if (mask) g.set(col, row, String.fromCharCode(0x2800 + mask), ink, undefined, true);
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import {figures, fill} from './draw.js';
+import {drawBall, figures, fill} from './draw.js';
 import type {Game} from './types.js';
 
 type State = {
@@ -65,9 +65,7 @@ export const paddleDuel: Game<State> = {
       if (flat) fill(g, left + x, top + from, 1, state.reach * 2 + 1, look.ascii ? '|' : '█', white, undefined, true);
       else fill(g, left + x - (x === 1 ? 1 : 0), top + from, 2, state.reach * 2 + 1, ' ', white, white);
     }
-    const bx = left + Math.max(0, Math.min(state.w - 1, Math.floor(state.x))), by = top + Math.max(0, Math.min(state.h - 1, Math.floor(state.y)));
-    if (flat) g.set(bx, by, look.ascii ? 'o' : '■', white, undefined, true);
-    else { g.set(bx, by, ' ', white, white); g.set(Math.min(left + state.w - 1, bx + 1), by, ' ', white, white); }
+    drawBall(g, look, left + state.x, top + state.y);
   },
   status: state => ({score: state.score, over: state.over, won: state.score >= GOAL, note: `you ${state.score} · computer ${state.against}`})
 };

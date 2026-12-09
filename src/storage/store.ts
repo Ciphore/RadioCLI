@@ -375,21 +375,25 @@ export class JsonLibraryStore {
     this.refresh();
     const targetPath = requestedPath?.trim()
       ? resolveUserPath(requestedPath)
-      : resolve(process.cwd(), `radiocli-backup-${fileTimestamp(new Date())}.json`);
-    if (resolve(targetPath) === resolve(this.filePath)) {
+      : resolve(process.cwd(), `radiocli-backup-${fileTimestamp(new Date())}-${randomUUID()}.json`);
+    const reservedPaths = [this.filePath, `${this.filePath}.lock`, this.themePreferencePath(),
+      this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path()];
+    if (reservedPaths.some(path => resolve(path) === targetPath)) {
       throw new Error('Choose a backup path different from the active RadioCLI library.');
     }
-    if (existsSync(targetPath)) {
-      throw new Error(`Backup already exists: ${targetPath}`);
+    const release = acquireStoreLock(targetPath);
+    try {
+      if (existsSync(targetPath)) throw new Error(`Backup already exists: ${targetPath}`);
+      writeJsonAtomically(targetPath, {
+        format: 'radiocli-backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        library: libraryStateForDisk(this.state)
+      });
+      return targetPath;
+    } finally {
+      release();
     }
-
-    writeJsonAtomically(targetPath, {
-      format: 'radiocli-backup',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      library: libraryStateForDisk(this.state)
-    });
-    return targetPath;
   }
 
   importBackup(requestedPath: string): LibraryImportResult {
@@ -413,7 +417,7 @@ export class JsonLibraryStore {
     const release = acquireStoreLock(this.filePath);
     try {
       const safetyBackupPath = existsSync(this.filePath)
-        ? `${this.filePath}.before-import-${fileTimestamp(new Date())}.bak`
+        ? `${this.filePath}.before-import-${fileTimestamp(new Date())}-${randomUUID()}.bak`
         : undefined;
       if (safetyBackupPath) {
         // Another TUI or background player may have saved since this owner

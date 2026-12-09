@@ -92,7 +92,7 @@ export const coinRunner: Game<State> = {
   minRows: 8,
   create(cols, rows, random) {
     // Eight tiles of height on screen, so the hero and everything he meets are drawn as large as the terminal allows.
-    const state = {cols, rows, size: Math.max(1, Math.floor(rows / 8)), seed: Math.floor(random() * 100000), score: 0, coins: 0, lives: 3, level: 1, over: false, stride: 0} as State;
+    const state = {cols, rows, size: Math.max(1, Math.min(Math.floor(rows / 8), Math.floor(cols / 20))), seed: Math.floor(random() * 100000), score: 0, coins: 0, lives: 3, level: 1, over: false, stride: 0} as State;
     build(state);
     return state;
   },
@@ -105,7 +105,7 @@ export const coinRunner: Game<State> = {
     const run = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), jumping = down('up') || down('action');
     if (run) state.facing = run;
     if (keys.includes('up') || keys.includes('action')) state.wish = 0.13;
-    const pull = run ? (state.grounded ? PUSH : DRIFT) : state.grounded ? STOP : DRIFT * 0.3, target = run * RUN;
+    const pull = run ? (state.grounded ? PUSH : DRIFT) : state.grounded ? STOP : input?.exact ? DRIFT * 0.3 : 0, target = run * RUN;
     state.vx += Math.max(-pull * DT, Math.min(pull * DT, target - state.vx));
     if (Math.abs(state.vx) > 0.5) state.stride += Math.abs(state.vx) * DT;
     // A jump asked for just before landing, or just after stepping off an edge, still happens.

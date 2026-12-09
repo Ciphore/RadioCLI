@@ -65,6 +65,7 @@ export const mazeChase: Game<State> = {
   name: 'Maze Chase',
   blurb: 'Clear the maze; the big dots turn the tables',
   keys: 'Arrows or WASD steer',
+  earlyInput: true,
   tickMs: 130,
   minCols: 14,
   minRows: 6,

@@ -76,12 +76,11 @@ export function GameScreen({controller, theme, width, height}: {
       const status = game.status(session.state);
       if (status.over && status.score > (controller.bests.get(game.id) ?? 0)) controller.bests.set(game.id, status.score);
     };
-    // Ticks fall due at a steady rate. A key press brings the next one forward to now, so the game answers at once,
-    // and the one after keeps its place: the pace is the same however much is typed.
+    // Continuous physics advances on the clock. Discrete games can spend their next slot on a press.
     let due = performance.now() + game.tickMs, early = false, timer: ReturnType<typeof setTimeout>;
     const arm = (): void => {
       timer = setTimeout(() => {
-        if (performance.now() - due > 4 * game.tickMs) due = performance.now();
+        if (performance.now() - due >= game.tickMs) due = performance.now();
         due += game.tickMs;
         // An early tick has already spent this slot. Buffered presses may now borrow the next one.
         const buffered = session.keys.length > 0;
@@ -99,7 +98,8 @@ export function GameScreen({controller, theme, width, height}: {
       else if (!over && session.keys.length < 8) {
         session.keys.push(command === 'confirm' ? 'action' : command);
         if (game.immediateInput) tick(true);
-        else if (!early) { early = true; tick(); }
+        else if (game.earlyInput && !early) { early = true; tick(); }
+        else return; // The next scheduled frame will consume the queued input.
       }
       redraw();
     });

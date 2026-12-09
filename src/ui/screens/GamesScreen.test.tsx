@@ -3,6 +3,7 @@ import {render} from 'ink-testing-library';
 import {afterEach, expect, it, vi} from 'vitest';
 import {createGameController} from '../games/controller.js';
 import {mines} from '../games/mines.js';
+import {paddleDuel} from '../games/paddle-duel.js';
 import {snake} from '../games/snake.js';
 import {GameScreen} from './GamesScreen.js';
 
@@ -44,6 +45,24 @@ it('consumes buffered real-time inputs at the next boundary and preserves physic
     expect(step).toHaveBeenCalledTimes(2);
     expect(step.mock.calls[1]?.[1]).toEqual(['left']);
     await act(async () => vi.advanceTimersByTimeAsync(snake.tickMs));
+    expect(step).toHaveBeenCalledTimes(2);
+  } finally { view.unmount(); }
+});
+
+it('moves the ball on evenly spaced ticks while the paddle receives keyboard repeats', async () => {
+  vi.useFakeTimers();
+  const controller = createGameController();
+  const step = vi.fn(paddleDuel.step);
+  controller.current = {...paddleDuel, step};
+  const view = render(<GameScreen controller={controller} theme="green" width={44} height={20} />);
+  try {
+    await act(async () => {});
+    for (let i = 0; i < 3; i++) {
+      await act(async () => vi.advanceTimersByTimeAsync(10));
+      act(() => controller.send('down'));
+      expect(step).toHaveBeenCalledTimes(Math.floor((i + 1) / 3));
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(30));
     expect(step).toHaveBeenCalledTimes(2);
   } finally { view.unmount(); }
 });

@@ -86,7 +86,7 @@ export function useCommandExecutor({
       }
 
       const [name = '', ...rest] = trimmed.split(/\s+/);
-      const value = rest.join(' ');
+      const value = trimmed.slice(name.length).trimStart();
 
       if (name === 'search' || name === 's') {
         setSearchQuery(value);
