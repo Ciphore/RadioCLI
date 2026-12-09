@@ -65,6 +65,7 @@ describe('local decoder rehearsal', () => {
   ])('rejects $backend audio failures even when startup evidence is present', async ({backend, output}) => {
     const [result] = await verifyLocalPlayback([backend], {resolve: () => `/native/${backend}`, execute: async () => ({code: 0, output})});
     expect(result?.status).toBe('failed');
+    expect(result?.message).toContain(output.split('\n').find(line => /error|cannot/i.test(line))!);
   });
 
   it('forces termination after the playback deadline and cleans the fixture', async () => {
