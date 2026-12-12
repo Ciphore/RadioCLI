@@ -67,7 +67,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
-        <RootProvider theme={{ defaultTheme: 'system', enableSystem: true }}>
+        <RootProvider theme={{ defaultTheme: 'dark', enableSystem: true }}>
           {children}
         </RootProvider>
       </body>

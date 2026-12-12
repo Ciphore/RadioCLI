@@ -1,64 +1,37 @@
 ---
 title: Overview
-description: What RadioCLI is, what it does, and where to go next.
+description: Find your first station, automate playback, or explore how RadioCLI works.
 ---
 
-RadioCLI is a terminal-first world radio receiver for exploring live public stations,
-tuning real streams, and keeping listening history close to the command line.
+RadioCLI plays internet radio in your terminal. You can browse stations on a map,
+search by name or genre, and save favorites on your computer without an account.
 
-![RadioCLI full-screen Now Playing receiver](/demo/radiocli-fullscreen.png)
+## Listen to your first station
 
-It is built with Ink, React, Radio Browser, and local playback backends. The goal is
-not a thin wrapper around a station list; the goal is a polished TUI product with
-fast discovery, resilient stream handling, local-first library state, and a codebase
-that can grow without turning into terminal spaghetti.
+1. [Install RadioCLI](./getting-started/install.mdx) and set up your audio player.
+2. Open a terminal, type `radiocli`, and press Enter.
+3. Use the arrow keys to open Search. Search for a genre like `jazz`, select a station, and press Enter to play.
 
-## Start Here
+Press Space to pause or resume, `f` to save a favorite, and `?` for shortcuts.
+The [terminal controls guide](./getting-started/tui-controls.mdx) covers navigation and settings.
 
-- [Install RadioCLI](./getting-started/install.mdx) for requirements, macOS setup,
-  local checkout usage, and migration notes from the old Radio Atlas paths.
-- [Use the CLI](./getting-started/cli.mdx) for command-mode search, imports, exports,
-  health checks, and direct stream adds.
-- [Learn the TUI controls](./getting-started/tui-controls.mdx) for navigation,
-  playback, command palette, media keys, and settings.
-- [Set up Alarms (Beta)](./alarms.mdx) for scheduled radio, verification,
-  platform behavior, ringing controls, and safety limitations.
-- [Watch the demo flow](./demo.mdx) for the recommended terminal recording loop.
+![RadioCLI playing a station in the full-screen receiver](/demo/radiocli-fullscreen.png)
 
-## Product Surface
+## Use shell commands
 
-RadioCLI includes:
+You can also play a station in the background and keep using your terminal.
 
-- a braille Explore world map beside the station list, with click-to-place mouse
-  support and WASD movement backed by a cached geotagged station atlas, plus
-  country lists, global search, a station-density country map, and nearby
-  discovery
-- `mpv` playback first for full controls, with `ffplay` playback-only fallback
-  when available
-- a receiver-style Now Playing screen with selectable displays, stream
-  diagnostics, cleaned ICY metadata, `mpv`-backed volume, pause, mute, sleep
-  timer, favorite state, station skipping, and zero-signal graphics whenever
-  playback is inactive
-- previous/next queues based on the exact station list you tuned from
-- recents, favorites, imports, provider cache, playback settings, learned media keys,
-  and listening stats stored locally
-- one-time and recurring scheduled radio from an Alarms workspace under
-  Overview, backed by the native per-user scheduler on supported platforms
-- automatic direct-stream metadata import, `.m3u`, `.pls`, and `.xspf` playlist
-  import, and `.m3u` export
+```sh
+radiocli play jazz
+radiocli now
+radiocli stop
+```
 
-## Engineering Surface
+See the [CLI reference](./getting-started/cli.mdx) for filters, playlists, and JSON output.
+For scheduled playback, see [Alarms (beta)](./alarms.mdx).
 
-The project is intentionally small, but it is built like production software:
+## Explore the implementation
 
-- provider adapters instead of UI-coupled fetch calls
-- a cached geotagged station atlas for distance-first Explore and Nearby results
-- schemas at API and persistence boundaries
-- stale-cache fallback for directory outages
-- corrupt store/cache backups instead of silent overwrite
-- backend readiness checks before playback is reported active
-- deterministic tests for parsing, storage, layout, visualizers, and UI helpers
-- live smoke checks for provider data and playback before releases
-
-Read deeper in [Architecture](./architecture.mdx), [Reliability](./reliability.mdx),
-and [Privacy and Security](./privacy-security.mdx).
+- [Architecture](./architecture.mdx) follows station discovery, the terminal interface, and local playback.
+- [Reliability](./reliability.mdx) explains cached results, stream failures, and recovery.
+- [Privacy and security](./privacy-security.mdx) covers local storage and network requests.
