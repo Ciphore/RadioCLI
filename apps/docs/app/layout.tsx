@@ -4,6 +4,8 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import { getSiteUrl, siteDescription } from '@/lib/seo';
 import './global.css';
 
+const holidaysEnabled = process.env.RADIOCLI_HOLIDAYS === '1';
+
 export const metadata: Metadata = {
   title: {
     default: 'RadioCLI',
@@ -70,7 +72,26 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <RootProvider theme={{ defaultTheme: 'dark', enableSystem: true }}>
           {children}
         </RootProvider>
+        {holidaysEnabled && <HolidaySnow />}
       </body>
     </html>
+  );
+}
+
+function HolidaySnow() {
+  return (
+    <div className="rc-snow" aria-hidden="true">
+      {Array.from({ length: 56 }, (_, i) => (
+        // Stagger each flake mid-fall with stable positions across renders.
+        <i
+          key={i}
+          style={{
+            left: `${(i * 61.8) % 100}%`,
+            animationDuration: `${16 + (i % 9)}s`,
+            animationDelay: `-${(i * 7.3) % 23}s`,
+          }}
+        />
+      ))}
+    </div>
   );
 }
