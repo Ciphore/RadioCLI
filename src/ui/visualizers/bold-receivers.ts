@@ -1,5 +1,7 @@
+import {lumen, rgb} from './fine-canvas.js';
+import {fluidSurface} from './fluid-surface.js';
 import {panelBackground} from '../theme.js';
-import {TAU, braille, clamp, grid, hash, mix, noise, pixels, seconds, type Builder, type Grid} from './cell-canvas.js';
+import {TAU, clamp, grid, hash, mix, noise, pixels, seconds, type Builder, type Grid} from './cell-canvas.js';
 
 // Full-bleed graphics: every one fills the panel edge to edge and reads from across the room.
 /** Colour by hue position (-1..1) and brightness (0..1), built once per frame so per-pixel work is a table lookup. */
@@ -13,19 +15,21 @@ const palette = (g: Grid, hues = 25, levels = 13) => {
 
 // Old-school plasma: four sine fields summed and pushed through the palette, rolling for ever.
 const demoPlasma: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), p = pixels(g), t = seconds(pulse), ink = palette(g);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const u = x / p.ph, v = y / p.ph;
-    const value = Math.sin(u * 3.1 + t * 0.9) + Math.sin(v * 4.3 - t * 0.7) + Math.sin((u + v) * 2.6 + t * 0.5) + Math.sin(Math.hypot(u - 1.6 - Math.sin(t * 0.3), v - 0.5 - 0.4 * Math.cos(t * 0.4)) * 6 - t * 1.6);
-    p.px(x, y, ink(Math.sin(value * 1.2 + t * 0.3), 0.42 + 0.4 * Math.sin(value * 2.1)));
-  }
-  p.flush();
-  return g.finish();
+  const s = fluidSurface(width, height, theme), t = seconds(pulse);
+  const cx = Math.sin(t * 0.3), cy = 0.7 * Math.cos(t * 0.4);
+  s.shade((u, v, ink) => {
+    const wave = Math.sin(u * 2.4 + t * 0.9) + Math.sin(v * 3.1 - t * 0.7)
+      + Math.sin((u + v) * 1.8 + t * 0.5) + Math.sin(Math.hypot(u - cx, v - cy) * 4 - t * 1.6);
+    ink.tint = 0.5 + 0.5 * Math.sin(wave + t * 0.3);
+    return 0.62 + 0.54 * Math.sin(wave * 1.45);
+  });
+  return s.finish();
 };
 
 // Wind made visible: thousands of short streaks following an invisible field that slowly changes its mind.
 const flowField: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme), b = braille(g), t = seconds(pulse), ink = palette(g);
+  const g = grid(width, height, theme), b = lumen(g, theme === 'mono', 0.13), t = seconds(pulse);
+  const colors = Array.from({length: 25}, (_, i) => rgb(g.paint.fan((i - 12) / 18)));
   const angle = (x: number, y: number): number => (noise(x * 0.018, y * 0.04 + t * 0.03, 4) * 2 + noise(x * 0.05 + t * 0.05, y * 0.1, 7)) * TAU * 0.7;
   const count = Math.round(clamp(b.dw * b.dh / 9, 120, 2200));
   for (let i = 0; i < count; i++) {
@@ -35,7 +39,10 @@ const flowField: Builder = (pulse, width, height, theme) => {
     for (let s = 0; s < steps; s++) {
       const a = angle(x, y);
       x += Math.cos(a) * 1.4; y += Math.sin(a) * 0.9;
-      if (s >= from) b.dot(x, y, ink(Math.cos(a), 0.5 + 0.5 * (s - from) / 14 * Math.sin(age / life * Math.PI)));
+      if (s >= from) {
+        const strength = (s - from + 1) / (steps - from) * Math.sqrt(Math.sin(age / life * Math.PI));
+        b.dot(x, y, colors[Math.round(12 + 12 * Math.cos(a))]!, 0.36 + 0.64 * strength);
+      }
     }
   }
   b.flush();

@@ -1,108 +1,9 @@
-import type {ThemeName} from '../../types.js';
-import {themeAccent} from '../theme.js';
-import {clamp, kick, seconds, tri, type Builder} from './cell-canvas.js';
-
-type Cell = {text: string; color: string; backgroundColor?: string};
-type Line = {text: string; color: string; segments: Cell[]};
-type Ink = {tint: number};
-
-const TINTS = 64;
-const paletteCache = new Map<ThemeName, Float32Array>();
-const hex2 = Array.from({length: 32}, (_, i) => Math.min(255, i * 8 + (i >> 2)).toString(16).padStart(2, '0'));
-
-function palette(theme: ThemeName): Float32Array {
-  const cached = paletteCache.get(theme);
-  if (cached) return cached;
-  const [r, g, b] = [1, 3, 5].map(o => parseInt(themeAccent(theme).slice(o, o + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b), chroma = max - Math.min(r, g, b);
-  const hue = chroma === 0 ? 0 : max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
-  const sat = max === 0 ? 0 : chroma / max, val = clamp(max, 0.78, 1);
-  const lut = new Float32Array(TINTS * 3);
-  for (let i = 0; i < TINTS; i++) {
-    const h = (hue + (i / (TINTS - 1) - 0.5) * 2.8 + 6) % 6;
-    const ch = (n: number): number => { const k = (n + h) % 6; return val - val * sat * clamp(Math.min(k, 4 - k)); };
-    lut.set([ch(5), ch(3), ch(1)], i * 3);
-  }
-  paletteCache.set(theme, lut);
-  return lut;
-}
-
-/** Additive half-block light buffer for luminous media-player visualizations. */
-function surface(width: number, height: number, theme: ThemeName) {
-  const w = Math.max(1, Math.floor(width)), h = Math.max(1, Math.floor(height)), ph = h * 2;
-  const half = ph / 2, stretch = clamp(w / ph / 1.6, 1, 2), sx = half * stretch, U = w / (2 * sx);
-  const lut = palette(theme);
-  const light = new Float32Array(w * ph * 3);
-
-  const put = (x: number, y: number, tint: number, amount: number): void => {
-    if (x < 0 || x >= w || y < 0 || y >= ph) return;
-    const p = (y * w + x) * 3, c = Math.round(clamp(tint) * (TINTS - 1)) * 3;
-    light[p] = light[p]! + lut[c]! * amount;
-    light[p + 1] = light[p + 1]! + lut[c + 1]! * amount;
-    light[p + 2] = light[p + 2]! + lut[c + 2]! * amount;
-  };
-  const dot = (u: number, v: number, tint: number, amount: number): void => {
-    const fx = w / 2 - 0.5 + u * sx, fy = half - 0.5 + v * half;
-    const x = Math.floor(fx), y = Math.floor(fy), ax = fx - x, ay = fy - y;
-    put(x, y, tint, amount * (1 - ax) * (1 - ay));
-    put(x + 1, y, tint, amount * ax * (1 - ay));
-    put(x, y + 1, tint, amount * (1 - ax) * ay);
-    put(x + 1, y + 1, tint, amount * ax * ay);
-  };
-  const line = (u0: number, v0: number, u1: number, v1: number, tint: number, amount: number): void => {
-    const steps = Math.min(4 * (w + ph), Math.ceil(Math.max(Math.abs(u1 - u0) * sx, Math.abs(v1 - v0) * half))) + 1;
-    for (let i = 0; i <= steps; i++) dot(u0 + (u1 - u0) * i / steps, v0 + (v1 - v0) * i / steps, tint, amount);
-  };
-  const trace = (x: number, y: number, prev: number | undefined, tint: number, amount: number): void => {
-    const from = prev === undefined ? y : prev < y ? prev + 1 : prev > y ? prev - 1 : y;
-    for (let yy = Math.min(from, y); yy <= Math.max(from, y); yy++) put(x, yy, tint, amount);
-  };
-  const shade = (shader: (u: number, v: number, ink: Ink) => number): void => {
-    const ink: Ink = {tint: 0.5};
-    for (let y = 0; y < ph; y++) {
-      const v = (y + 0.5 - half) / half;
-      for (let x = 0; x < w; x++) {
-        const amount = shader((x + 0.5 - w / 2) / sx, v, ink);
-        if (amount > 0) put(x, y, ink.tint, amount);
-      }
-    }
-  };
-  const colorAt = (x: number, y: number): string | undefined => {
-    const p = (y * w + x) * 3;
-    let r = light[p]!, g = light[p + 1]!, b = light[p + 2]!;
-    const spill = Math.max(0, Math.max(r, g, b) - 1) * 0.6;
-    r = Math.round(clamp(r + spill) * 31);
-    g = Math.round(clamp(g + spill) * 31);
-    b = Math.round(clamp(b + spill) * 31);
-    return Math.max(r, g, b) < 3 ? undefined : `#${hex2[r]}${hex2[g]}${hex2[b]}`;
-  };
-  const finish = (): Line[] => {
-    const accent = themeAccent(theme);
-    return Array.from({length: h}, (_, row) => {
-      const segments: Cell[] = [];
-      let text = '';
-      for (let x = 0; x < w; x++) {
-        const top = colorAt(x, row * 2), bot = colorAt(x, row * 2 + 1);
-        const cell: Cell = top === bot
-          ? top ? {text: ' ', color: top, backgroundColor: top} : {text: ' ', color: accent}
-          : !bot ? {text: '▀', color: top!}
-            : !top ? {text: '▄', color: bot}
-              : {text: '▀', color: top, backgroundColor: bot};
-        text += cell.text;
-        const last = segments.at(-1);
-        if (last && last.color === cell.color && last.backgroundColor === cell.backgroundColor) last.text += cell.text;
-        else segments.push(cell);
-      }
-      return {text, color: accent, segments};
-    });
-  };
-  const gain = clamp(half / 14, 0.32, 1);
-  return {w, ph, half, stretch, U, gain, put, dot, line, trace, shade, finish};
-}
+import {kick, seconds, tri, type Builder} from './cell-canvas.js';
+import {fluidSurface} from './fluid-surface.js';
 
 // Classic WMP "Blazing Colors": fluid iridescent interference bands folding outward from shifting focal points.
 const blazingColors: Builder = (pulse, width, height, theme) => {
-  const s = surface(width, height, theme);
+  const s = fluidSurface(width, height, theme);
   const t = seconds(pulse);
   const f1u = Math.sin(t * 0.63) * 0.65 * s.U, f1v = Math.cos(t * 0.47) * 0.55;
   const f2u = Math.cos(t * 0.51 + 1.2) * 0.65 * s.U, f2v = Math.sin(t * 0.72 + 0.8) * 0.55;
@@ -110,11 +11,11 @@ const blazingColors: Builder = (pulse, width, height, theme) => {
   s.shade((u, v, ink) => {
     const r1 = Math.hypot(u - f1u, v - f1v), r2 = Math.hypot(u - f2u, v - f2v);
     const warp = Math.sin(u * 2.1 - t * 0.9) * Math.cos(v * 2.3 + t * 0.7) * 0.7;
-    const field = Math.sin(r1 * 8.5 - t * 3.4 + warp) + Math.sin(r2 * 7.8 - t * 2.9 - warp);
-    const crest = Math.abs(Math.sin(field * 1.65)) ** 2.4;
+    const field = Math.sin(r1 * 5.4 - t * 2.1 + warp) + Math.sin(r2 * 4.7 - t * 1.9 - warp);
+    const crest = Math.abs(Math.sin(field * 1.2)) ** 2.4;
     const flare = Math.exp(-r1 * r1 * 2.5) * 0.55 + Math.exp(-r2 * r2 * 2.5) * 0.55;
     ink.tint = tri(field * 0.24 + (r1 - r2) * 0.2 + t * 0.08);
-    return (0.16 + crest * 0.82 + flare) * boost;
+    return (0.12 + crest * 0.98 + flare) * boost;
   });
   return s.finish();
 };

@@ -69,10 +69,10 @@ describe('ReceiverAnimationProvider', () => {
     act(() => view.unmount());
   });
 
-  it('keeps the heartbeat clock advancing and resumes the current phase after a pause or tab switch', async () => {
+  it('keeps the bounce clock advancing and resumes the current phase after a pause or tab switch', async () => {
     vi.useFakeTimers();
     const receiver = (screen: Screen, playback = playing) => (
-      <ReceiverAnimationProvider screen={screen} playback={playback} receiverStyle="heartbeat" reduceMotion={false}>
+      <ReceiverAnimationProvider screen={screen} playback={playback} receiverStyle="bounce" reduceMotion={false}>
         <Pulse />
       </ReceiverAnimationProvider>
     );

@@ -80,10 +80,15 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   output.write(`Manager ${packageManager ?? 'not detected'}\n\n`);
 
   let selected = parsed.only ?? defaultComponents(platform, parsed.all);
+  // A standalone macOS mpv bundle is sufficient to start listening.
+  if (!packageManager && platform === 'darwin' && installed.mpv && !installed.ffmpeg && !parsed.only && !parsed.all) {
+    selected = ['mpv'];
+    output.write('Optional FFmpeg / ffplay skipped. Install FFmpeg for AirPlay or fallback playback.\n');
+  }
   if (!packageManager && selected.some(component => !installed[component])) {
     // Say so before any question: answering yes below cannot install anything.
     output.write(`Setup installs players through a package manager, and none was found, so it cannot install ${selected.filter(component => !installed[component]).map(componentLabel).join(' or ')} here.\n\n`);
-  } else if (!parsed.yes && !parsed.only && isInteractive(input, output)) {
+  } else if (packageManager && !parsed.yes && !parsed.only && !parsed.all && isInteractive(input, output)) {
     selected = await promptForComponents({platform, installed, output, prompt});
   }
   let airplay = parsed.airplay;
@@ -95,7 +100,9 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   }
   let mcp = parsed.mcp;
   if (mcp === null && !parsed.yes && isInteractive(input, output)) {
-    mcp = await prompt('  Agent control via MCP (adds RadioCLI to detected Codex, Claude Code, Cursor, Gemini CLI, OpenCode, and Copilot configs)', false);
+    // Declining an opt-in must leave existing client registrations untouched.
+    const enable = await prompt('  Agent control via MCP (adds RadioCLI to detected Codex, Claude Code, Cursor, Gemini CLI, OpenCode, and Copilot configs)', false);
+    if (enable) mcp = true;
   }
   let agentUi = parsed.agentUi;
   if (mcp === true && agentUi === null && !parsed.yes && isInteractive(input, output)) {

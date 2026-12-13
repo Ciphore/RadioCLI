@@ -50,6 +50,13 @@ external terminal windows or app-control prompts.
 
 ## Privacy Notes
 
+- The `online:` search prefix sends the query and optional country filter to
+  [Online Radios](https://www.onlineradios.app/radio-api). The `icecast:` prefix
+  downloads the [Xiph directory](https://dir.xiph.org/) and searches it locally.
+  Neither directory receives ordinary searches. The Icecast cache refreshes
+  after six hours on demand. Offline and low-bandwidth modes use a cached copy
+  up to seven days old and skip the download.
+
 - Nearby location is enabled by default for new libraries, but no location
   request is made until you open Nearby; offline mode blocks that request.
 - Location lookup uses approximate IP-based location from `ipapi.co`. If that

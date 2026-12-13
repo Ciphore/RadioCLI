@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = new URL('../apps/docs/.generated/', import.meta.url);
 const exports = [
   "export {buildVisualizer} from './src/ui/visualizers/receiver-visualizers.js';",
-  "export {wallClockReceiverStyles} from './src/ui/visualizers/receiver-style-registry.js';",
+  "export {receiverEdition, receiverName, receiverNumber, wallClockReceiverStyles} from './src/ui/visualizers/receiver-style-registry.js';",
   "export {receiverStyleNames, themeNames} from './src/types.js';",
   "export {themeAccent} from './src/ui/theme.js';",
 ];
@@ -46,6 +46,8 @@ for (const style of engine.receiverStyleNames) {
   let original = false;
   let themed = false;
   for (const pulse of [0, 10, 20, 40, 60, 80, 100, 124]) {
+    // Once both behaviours are visible, later frames cannot change the classification.
+    if (original && themed) break;
     const frames = colorThemes.map(theme => visibleColors(engine.buildVisualizer(
       style, pulse, 120, 30, null, {state: 'playing', ready: true}, theme
     )));

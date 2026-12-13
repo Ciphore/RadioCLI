@@ -109,6 +109,24 @@ async function selectSetting(app: Awaited<ReturnType<typeof open>>, page: Exclud
 }
 
 describe('Ordered critical settings', () => {
+  it.each(['linux', 'win32', 'darwin'] as const)('jumps to gallery numbers and names on %s', async platform => {
+    const app = await open({platform, settings: {asciiMode: true}});
+    await app.input(':v 6\r');
+    expect(app.store.snapshot().settings.receiverStyle).toBe('starfield');
+    await app.input(':receiver Contour Stack\r');
+    expect(app.store.snapshot().settings.receiverStyle).toBe('contour-stack');
+    await app.input(':v Candy Cane Lane\r');
+    expect(app.store.snapshot().settings.receiverStyle).toBe('candy-cane');
+    await app.input(':v Happy New Year\r');
+    expect(app.store.snapshot().settings.receiverStyle).toBe('new-year');
+    await app.input(':v #159\r');
+    expect(app.store.snapshot().settings.receiverStyle).toBe('fireworks-ii');
+    for (const invalid of ['0', '160', '-1', '6.5', 'hourglass']) {
+      await app.input(':v ' + invalid + '\r');
+      expect(app.store.snapshot().settings.receiverStyle).toBe('fireworks-ii');
+    }
+  });
+
   it.each([{input: 't', field: 'theme', message: 'Display color:'}, {input: 'v', field: 'receiverStyle', message: 'Receiver style:'}] as const)(
     'retains two rapid $field changes while the first save is pending', async ({input, field, message}) => {
       const {gate, updates} = delayFirstSettingsSave();

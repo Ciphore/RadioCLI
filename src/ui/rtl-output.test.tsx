@@ -322,7 +322,7 @@ it.each([
     <DisplayContext.Provider value={display}>
       <Box flexDirection="column" width={columns} height={rows} backgroundColor={display.app}>
         <Text>RadioCLI receiver test</Text>
-        {buildVisualizer('heartbeat', pulse, columns, rows - 2, null, props.playback, 'green').map((row, index) =>
+        {buildVisualizer('bounce', pulse, columns, rows - 2, null, props.playback, 'green').map((row, index) =>
           <ReceiverVisualRow key={index} row={row} width={columns} ascii={ascii} backgroundColor={display.panel} />
         )}
         <Text>Stable footer</Text>

@@ -5,10 +5,9 @@ description: Release history for RadioCLI.
 
 ## 0.2.7 - 2026-12-05
 
-The holiday update, and the biggest RadioCLI release so far. There are a
-hundred and twenty new receiver styles, including a shelf of Christmas and New
-Year ones and eleven scenes that follow the real time of day in the cities they
-show. There are games now, eighteen of them, for when you want something to do
+The holiday update brings the gallery to 159 receiver styles. Eight limited
+editions for Christmas and New Year start at #10. Eleven scenes follow the
+real time of day at their locations. There are games now, eighteen of them, for when you want something to do
 with your hands while the radio plays. And a long list of things that were
 quietly wrong are fixed. Happy holidays, and thank you for listening.
 
@@ -34,24 +33,27 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
     Board games carry on if you resize the window. `p` pauses, `r` restarts,
     `Esc` goes back to the list. Volume, mute, help and `:` commands keep
     working while you play.
-- **120 new receiver styles**, for 172 in all. A few places to start:
+- Use `:v 6` to jump directly to Starfield. The gallery and terminal share
+  the same receiver numbers. You can also use names such as `:v ribbon`.
+- Search Online Radios with `:search online:jazz` or the Xiph Icecast
+  directory with `:search icecast:ambient`.
+- **159 receiver styles**. A few places to start:
   - *For the season:* Merry Christmas, Santa Claus, Santa Sleigh, Christmas
-    Tree, Christmas Lights, Wreath, Candy Cane, Fireside, New Year, Fireworks
+    Tree, Christmas Lights, Wreath, Candy Cane Lane, Fireside, Happy New Year, Fireworks
     Skyline, Menorah and Eid Night. These keep their own colours whatever
     display colour you have chosen.
   - *Cities and coasts:* Tokyo Rain, Kyoto Lanterns, Sydney Harbor, Hong Kong
     Harbor, Manhattan Harbor, Santorini, Cairo, Istanbul Dusk, Seattle Drizzle,
-    Chicago Snow, Pier Lights, City Windows, three Golden Gate scenes and two
-    more Skylines.
+    Chicago Snow, Pier Lights, City Windows and Golden Gate Live.
   - *Hi-fi and machines:* VFD Spectrum, Turntable, Reel to Reel, Compact Disc,
     Car Tachometer, Tourbillon, Odometer, Segment Clock and Xplod Ring. Odometer
     counts your total listening minutes, Segment Clock times the session, and
-    Steam Train pulls out of the station when playback starts.
+    Steam Train looks down the tracks from the cab as the engine gathers speed.
   - *Classic visualisers:* Geiss Vortex, AVS Superscope, Ambience, Blazing
     Colors, Demo Plasma, Laser Show, Musical Colors, Ridgeline and Afterglow.
   - *Art, toys and games:* Mondrian, Lichtenstein, Haring, Pop Panels, Quilt,
     Tartan, Fair Isle, Knotwork, Newton's Cradle, Galton Board, Sand,
-    Hourglass, Dominoes, Boing Ball, LCD Pet, Maze 3D and Chess Match.
+    Dominoes, Boing Ball, LCD Pet and Maze 3D.
   - *Sky, water and travel:* Moon Jellies, Koi Pond, Paper Lanterns, Balloon
     Fiesta, Kites, Night Drive, Train Window, Steam Train, Wind Turbines and
     GTA VI Sunset.
@@ -89,13 +91,12 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
 - Receivers are grouped by what they look like, both in the terminal and in
   the website gallery, so `v` moves through neighbours rather than jumping
   about. VFD Spectrum and Gallop sit near the front.
-- Twelve of the old styles were retired in favour of their redrawn versions:
-  Braille Wave, Caustics, Equalizer, Fireworks, Golden Gate, Harmonograph,
-  Kaleidoscope, Lorenz, Matrix, Motion Contour, Phyllotaxis and Torus Knot. If
-  one of those was your saved style, you will start on Ultra Code; most have a
-  successor with `II` in its name, and Golden Gate became four scenes. Storm
-  Lighthouse is now Lighthouse and Cairo Dusk is now Cairo, and saved
-  selections follow.
+- Saved Golden Gate variants now open Golden Gate Live. Manhattan, Skyline
+  and Skyline Dawn open Manhattan Harbor. Skyline Rain opens Seattle Drizzle.
+  Storm Lighthouse is now Lighthouse and Cairo Dusk is now Cairo.
+- Saved selections of Braille Wave, Caustics, Equalizer, Fireworks, Harmonograph,
+  Kaleidoscope, Lorenz, Matrix, Motion Contour, Phyllotaxis and Torus Knot
+  now open Ultra Code.
 - Animation repaints only the rows that changed, which is easier on slow
   terminals and remote sessions.
 - Overview has ten entries. Alarms is 8, Games is 9, and Settings moved from 9
@@ -126,10 +127,11 @@ quietly wrong are fixed. Happy holidays, and thank you for listening.
 ### Fixed
 
 - Coin Runner carries horizontal movement through a jump. The paddle games
-  draw intermediate ball positions, and Flap has a stronger rising arc.
+  draw intermediate ball positions, and Flap starts with a gentler arc
+  and picks up speed as you clear pipes.
 - Dino Run starts faster and introduces new obstacle patterns as you progress.
-  Night Racer starts parked, coasts when you release the accelerator, and keeps
-  the road surface steady as the lane markings move.
+  Holding Down keeps the dinosaur crouched, including on landing.
+  Night Racer accelerates automatically. Hold Up to boost or Down to brake.
 - Chess uses larger piece silhouettes where the terminal has room.
 - Setup reports a failed installation or decoder check. Profile exports can
   create their destination folder, and rapid restores each keep a separate

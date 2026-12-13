@@ -59,8 +59,9 @@ const locationSchema = z
     country: z.string().optional(),
     success: z.boolean().optional(),
     country_code: z.string().optional(),
-    latitude: z.number().optional(),
-    longitude: z.number().optional()
+    error: z.boolean().optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional()
   })
   .passthrough();
 
@@ -429,7 +430,7 @@ export class RadioBrowserProvider {
         }, async response => {
           if (!response.ok) return null;
           const parsed = locationSchema.parse(await response.json());
-          if (parsed.success === false || typeof parsed.latitude !== 'number' || typeof parsed.longitude !== 'number') return null;
+          if (parsed.error || parsed.success === false || typeof parsed.latitude !== 'number' || typeof parsed.longitude !== 'number') return null;
           return {
             city: parsed.city,
             region: parsed.region,

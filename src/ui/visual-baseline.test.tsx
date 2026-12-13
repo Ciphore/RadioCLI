@@ -150,7 +150,7 @@ describe('receiver baseline / full / unicode', () => {
   it.each(receiverStyleNames)('%s', receiverStyle => capture({name: receiverStyle, screen: 'now-playing', receiverStyle}, sizes[0], profiles[0]));
 });
 
-const representativeReceivers = ['gallop-fine', 'pulse-grid', 'ultracode', 'manhattan'] as const;
+const representativeReceivers = ['gallop-fine', 'pulse-grid', 'ultracode', 'manhattan-harbor'] as const;
 for (const size of sizes) {
   for (const profile of profiles.filter(profile => !profile.noColor && (size.name !== 'full' || profile.ascii))) {
     describe(`receiver baseline / ${size.name} / ${profile.name}`, () => {
@@ -171,8 +171,8 @@ describe('palette baseline', () => {
     {name: 'alarm selection', screen: 'alarms', props: {selected: 1}},
     {name: 'settings selection', screen: 'settings', props: {settingsPage: 'appearance'}},
     {name: 'default receiver', screen: 'now-playing', receiverStyle: 'gallop-fine'},
-    {name: 'scene', screen: 'now-playing', receiverStyle: 'manhattan'},
-    {name: 'mono scene', screen: 'now-playing', receiverStyle: 'manhattan', props: {theme: 'mono'}}
+    {name: 'scene', screen: 'now-playing', receiverStyle: 'manhattan-harbor'},
+    {name: 'mono scene', screen: 'now-playing', receiverStyle: 'manhattan-harbor', props: {theme: 'mono'}}
   ])('$name', baseline => capture(baseline, sizes[0], profiles[0], true));
 });
 

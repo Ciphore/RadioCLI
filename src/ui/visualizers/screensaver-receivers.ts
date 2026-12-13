@@ -4,23 +4,22 @@ import {TAU, clamp, fract, grid, hash, kick, pixels, seconds, textPixel, tri, ty
 const bounce: Builder = (pulse, width, height, theme) => {
   const g = grid(width, height, theme);
   const p = pixels(g);
-  const t = seconds(pulse);
-  const label = p.pw >= 44 && p.ph >= 14 ? 'RADIO' : p.pw >= 16 && p.ph >= 6 ? 'FM' : '*';
-  const disc = p.ph >= 12;
-  const sw = label.length * 6 - 1, sh = disc ? 9 : 5;
-  const rangeX = Math.max(0, p.pw - sw), rangeY = Math.max(0, p.ph - sh);
-  const fold = (distance: number, range: number): number => range ? Math.round(range - Math.abs(distance % (2 * range) - range)) : 0;
-  {
-    const travelX = t * 9 + 3, travelY = t * 5.5 + 2;
-    const hits = (rangeX ? Math.floor(travelX / rangeX) : 0) + (rangeY ? Math.floor(travelY / rangeY) : 0);
-    const color = g.paint.fan(hash(hits, 5) * 2 - 1);
-    const left = fold(travelX, rangeX), top = fold(travelY, rangeY);
-    for (let y = 0; y < 5; y++) for (let x = 0; x < sw; x++) if (textPixel(label, x, y)) p.px(left + x, top + y, color);
-    for (let y = 0; y < 3 && disc; y++) {
-      for (let x = y === 1 ? 0 : 3; x < (y === 1 ? sw : sw - 3); x++) {
-        if (y !== 1 || Math.abs(x - (sw - 1) / 2) > 2.5) p.px(left + x, top + 6 + y, color);
-      }
-    }
+  const label = p.pw >= 44 && p.ph >= 14 ? 'RADIO' : p.pw >= 16 ? 'FM' : '*';
+  const scale = p.pw >= 100 && p.ph >= 36 ? 2 : 1;
+  const sw = label.length * 6 - 1, sh = p.ph >= 12 ? 9 : 5;
+  const rangeX = Math.max(0, p.pw - sw * scale), rangeY = Math.max(0, p.ph - sh * scale);
+  // Both axes advance one square pixel per frame, including the frames
+  // on either side of a collision. Only the origin moves, never the mask.
+  const fold = (d: number, range: number): number => range ? range - Math.abs(d % (2 * range) - range) : 0;
+  const x = Math.floor(pulse) + 3, y = Math.floor(pulse) + 2;
+  const left = fold(x, rangeX), top = fold(y, rangeY);
+  const hits = (rangeX ? Math.floor(x / rangeX) : 0) + (rangeY ? Math.floor(y / rangeY) : 0);
+  const color = g.paint.fan(hash(hits, 5) * 2 - 1);
+  for (let dy = 0; dy < sh * scale; dy++) for (let dx = 0; dx < sw * scale; dx++) {
+    const col = Math.floor(dx / scale), row = Math.floor(dy / scale);
+    const radius = Math.abs(col - (sw - 1) / 2);
+    const disc = row === 7 ? radius > 2.5 : (row === 6 || row === 8) && radius < sw / 2 - 3;
+    if (disc || textPixel(label, col, row)) p.px(left + dx, top + dy, color);
   }
   p.flush();
   return g.finish();

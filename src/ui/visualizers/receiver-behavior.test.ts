@@ -11,7 +11,7 @@ const text = (rows: ReturnType<typeof frame>) => rows.map(row => row.text).join(
 describe('receiver clocks and continuous scenes', () => {
   it('uses San Francisco daylight across midnight and the seasons', () => {
     const live = (iso: string) => frame('golden-gate-live', 19, {nowMs: Date.parse(iso)});
-    const night = frame('golden-gate-night', 19);
+    const night = live('2026-01-01T09:00:00Z');
     expect(live('2026-01-01T07:59:59Z')).toEqual(night);
     expect(live('2026-01-01T08:00:00Z')).toEqual(night);
     expect(live('2026-07-01T06:59:59Z')).toEqual(night);

@@ -23,6 +23,21 @@ describe('screensaver receivers', () => {
     expect(signatures.size).toBe(styles.length);
   });
 
+  it('moves the Bounce logo one pixel on both axes through every reflection', () => {
+    let previous: [number, number] | undefined;
+    for (let pulse = 0; pulse < 120; pulse++) {
+      const rows = screensaverReceiverBuilders.bounce(pulse, 80, 14, 'violet');
+      const row = rows.findIndex(line => /[▀▄]/.test(line.text));
+      const left = Math.min(...rows.map(line => line.text.search(/[▀▄]/)).filter(x => x >= 0));
+      const top = row * 2 + Number(!rows[row]!.text.includes('▀'));
+      if (previous) {
+        expect(Math.abs(left - previous[0])).toBe(1);
+        expect(Math.abs(top - previous[1])).toBe(1);
+      }
+      previous = [left, top];
+    }
+  });
+
   it('draws each scene with its own kind of mark', () => {
     expect(glyphs('bounce')).toMatch(/[▀▄]/);
     expect(glyphs('gem')).toMatch(/[:=+*#%@]/);

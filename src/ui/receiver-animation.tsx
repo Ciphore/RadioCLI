@@ -3,7 +3,6 @@ import type {AppSettings, PlaybackState, Screen} from '../types.js';
 import {shouldAnimateReceiver, shouldResetReceiverPulse, type ReceiverPulseSnapshot} from './app-state.js';
 
 const LIVE_RECEIVER_PULSE_MS = 80;
-const SKYLINE_RECEIVER_PULSE_MS = 120;
 
 const ReceiverPulseContext = createContext(0);
 
@@ -69,7 +68,7 @@ export function ReceiverAnimationProvider({
       return;
     }
 
-    const intervalMs = receiverStyle === 'skyline' ? SKYLINE_RECEIVER_PULSE_MS : LIVE_RECEIVER_PULSE_MS;
+    const intervalMs = LIVE_RECEIVER_PULSE_MS;
     const tickMs = reduceMotion ? 1000 : intervalMs;
     const startedAt = performance.now();
     const startingPulse = pulseRef.current;

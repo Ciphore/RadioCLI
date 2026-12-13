@@ -1,5 +1,5 @@
 import {statSync} from 'node:fs';
-import {packageInstallCommand, type SetupCommand, type SetupPackageManager} from '../platform/packages.js';
+import {aptIndexRefresh, packageInstallCommand, type SetupCommand, type SetupPackageManager} from '../platform/packages.js';
 import type {AirPlayReadiness} from './airplay-readiness.js';
 
 const airPlaySenderInstallGuidance = 'Reinstall RadioCLI with optional dependencies enabled (npm install -g @ciphore/radiocli --include=optional), then rerun radiocli doctor. Use the same installation method and prefix as the current install.';
@@ -29,6 +29,9 @@ export function linuxAirPlaySetupPlan({manager, elevation, hasCommand, systemd, 
       : manager === 'pacman' ? ['pacman', '-S', '--needed', '--noconfirm', 'avahi'] : null;
     if (recipe) commands.push(setupAction('Avahi discovery', recipe, elevation));
     else notes.push('Install Avahi daemon and avahi-browse with your distribution package manager; no verified automatic Avahi recipe is available for this manager.');
+  }
+  if (manager === 'apt' && commands.length && !existingCommands.length) {
+    commands.unshift(aptIndexRefresh(elevation));
   }
   if (!serviceReady) {
     if (systemd && hasCommand('systemctl') && (hasCommand('avahi-daemon') || manager === 'apt' || manager === 'pacman')) {

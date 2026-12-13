@@ -5,9 +5,10 @@ export type GameDirection = 'up' | 'down' | 'left' | 'right';
 export type GameKey = GameDirection | 'action' | 'alt' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 /**
  * Keys held down. Terminals with the kitty keyboard protocol report releases, so `exact` is true and `held` is the
- * truth; elsewhere a key counts as held for a moment after each press or auto-repeat, and `exact` is false.
+ * truth. Elsewhere a key counts as held briefly after each press or repeat. Mixed terminals may report
+ * releases for movement but not Space, so a platformer can check `exactJump` separately.
  */
-export type GameInput = {held: ReadonlySet<GameKey>; exact: boolean; inputOnly?: boolean};
+export type GameInput = {held: ReadonlySet<GameKey>; exact: boolean; exactJump?: boolean; inputOnly?: boolean};
 type GameStatus = {
   score: number;
   over: boolean;

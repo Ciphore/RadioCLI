@@ -22,7 +22,7 @@ const letters = (s: Stage, text: string, left: number, top: number, size: number
 };
 const BLACK = 0x05060a;
 
-// A pond from above: two or three koi turning lazily under the lily pads, each a tapering body that bends along the path its head has taken.
+// A pair of koi between floating lilies.
 const koiPond = fine(s => {
   const {r, W, H, t} = s;
   fill(s, (x, y) => {
@@ -31,55 +31,60 @@ const koiPond = fine(s => {
     const seam = Math.abs(noise(x * 0.05 + t * 0.1, y * 0.2, 4) - noise(x * 0.04 - t * 0.08, y * 0.17 + t * 0.06, 5));
     return blend(blend(0x07242a, 0x12504c, depth), 0x6fc8b8, seam < 0.022 ? 0.22 * (1 - seam / 0.022) : 0);
   });
-  // Markings are patches along the back: [base, patch, second patch] with how much of the fish each covers.
-  const coats = [[0xf7f2e8, 0xe8401c, 0xe8401c, 0.5], [0xf58a1c, 0xf58a1c, 0xfbb040, 0.3], [0xf7f2e8, 0x1a1614, 0xe8401c, 0.42], [0xfdc830, 0xf58a1c, 0xfdc830, 0.3]] as const;
-  const shoal = Math.max(2, Math.min(4, Math.round(W * H / 2400))), joints = 14;
-  const fishes = Array.from({length: shoal}, (_, fish) => {
-    const pace = 0.085 + 0.03 * hash(fish, 1), size = Math.max(1.1, H * (0.075 + 0.02 * hash(fish, 2)));
-    // Each fish keeps to its own slow loop, so paths cross without the fish ever bunching.
-    const at = (when: number): [number, number] => [
-      W * (0.5 + 0.4 * Math.sin(when * pace + fish * 2.4) + 0.08 * Math.sin(when * pace * 2.3 + fish)),
-      H * (0.5 + 0.32 * Math.sin(when * pace * 1.37 + fish * 1.9 + 0.6) + 0.06 * Math.cos(when * pace * 2.9))
-    ];
-    const spine: {x: number; y: number; heading: number}[] = [], gap = size * 0.6;
-    let [lastX, lastY] = at(t), swum = gap;
-    // Joints are spaced by distance swum, not by time, so a fish keeps its length through a slow turn.
-    for (let back = 1; back < 1200 && spine.length < joints + 2; back++) {
-      const [x, y] = at(t - back * 0.04);
-      swum += Math.hypot((x - lastX) / 2, y - lastY);
-      if (swum >= gap) {
-        swum -= gap;
-        const joint = spine.length, heading = Math.atan2(lastY - y, (lastX - x) / 2), wag = Math.sin(t * 2.2 + fish * 2 - joint * 0.4) * size * 0.42 * (joint / joints) ** 1.6;
-        spine.push({x: x - Math.sin(heading) * wag * 2, y: y + Math.cos(heading) * wag, heading});
-      }
-      lastX = x; lastY = y;
+  // Two little koi in profile. As each turns, the tail passes behind the
+  // body and the second cheek comes into view before the fish swims away.
+  const size = Math.min(H * 0.164, W / 18);
+  for (const fish of [0, 1]) {
+    const phase = t * 0.34 + fish * Math.PI - 0.9;
+    const facing = Math.tanh(3 * Math.cos(phase)), wag = Math.sin(t * 3.7 + fish);
+    const cx = W / 2 + (W * 0.43 - 3.6 * size) * Math.sin(phase);
+    const cy = H * (fish ? 0.73 : 0.27) + size * 0.16 * Math.sin(phase * 3);
+    const orange = fish ? 0xffaa28 : 0xff6338, cream = fish ? 0xffedac : 0xfff8e7;
+    const spot = (x: number, y: number, rx: number, ry: number, color: number, alpha = 1) =>
+      r.disc(cx + 2 * size * x, cy + size * y, ry * size, () => color, alpha, rx * 2 * size);
+    spot(0.13, 0.38, 1.55, 0.98, 0x001c2d, 0.44);
+    // Lobed, fluttering veil tail and a small folded dorsal fin.
+    for (const side of [-1, 1]) for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      spot(-facing * (1.05 + u * 1.35), u * (side * 0.55 + wag * 0.34),
+        0.32, 0.14 + 0.27 * u, blend(orange, cream, u ** 3), 0.85);
     }
-    return {fish, size, spine, coat: coats[fish % coats.length]!};
-  }).filter(koi => koi.spine.length >= joints + 2);
-  // A fin is a fan of fine rays from one root, brightest along its leading edge.
-  const fin = (x: number, y: number, toward: number, spread: number, long: number, tone: number, opacity: number): void => {
-    const rays = Math.max(5, Math.round(spread * long * 3));
-    for (let ray = 0; ray <= rays; ray++) {
-      const a = toward + (ray / rays - 0.5) * spread, reach = long * (0.75 + 0.25 * Math.sin(ray / rays * Math.PI));
-      for (let step = 0.5; step < reach; step += 0.5) r.plot(Math.round(x + Math.cos(a) * step * 2), y + Math.sin(a) * step, tone, opacity * (1 - step / reach * 0.6) * (ray % 2 ? 0.7 : 1));
+    spot(-0.46 * facing, -0.84, 0.55, 0.36, orange);
+    const front = 1 - smooth(Math.abs(facing) * 1.4);
+    for (const side of [-1, 1]) {
+      spot(side * 1.06, 0.32 + wag * 0.14, 0.49, 0.23, orange, front);
+      spot(side * 1.35, 0.38 + wag * 0.14, 0.2, 0.15, cream, front);
     }
-  };
-  for (const {size, spine} of fishes) for (let joint = joints; joint >= 0; joint -= 2) r.disc(spine[joint]!.x + size * 2.2, spine[joint]!.y + size, size * (1 - joint / joints * 0.7), () => 0x021014, 0.28);
-  for (const {fish, size, spine, coat} of fishes) {
-    const pale = blend(coat[0], 0xffffff, 0.35), tail = spine[joints]!, sweep = Math.sin(t * 2.2 + fish * 2 - joints * 0.4) * 0.5;
-    fin(tail.x, tail.y, tail.heading + Math.PI + sweep, 0.95, size * 1.9, pale, 0.5);
-    for (const side of [-1, 1]) { const root = spine[4]!; fin(root.x - Math.sin(root.heading) * size * 1.5 * side, root.y + Math.cos(root.heading) * size * 0.75 * side, root.heading + Math.PI + side * (1.25 + 0.15 * Math.sin(t * 1.7 + fish)), 0.9, size * 1.5, pale, 0.5); }
-    for (let joint = joints; joint >= 0; joint--) {
-      const u = joint / joints, girth = size * (u < 0.22 ? 0.66 + 1.55 * u : 1 - ((u - 0.22) / 0.78) ** 1.3 * 0.8), p = spine[joint]!;
-      const mark = noise(u * 3.6 + fish * 7.7, fish * 3.1, 7), tint = u < 0.12 && fish % 2 === 0 ? coat[1] : mark < coat[3] ? coat[1] : mark > 0.8 ? coat[2] : coat[0];
-      // Flat colour with a darker rim and a lighter ridge along the back keeps the body crisp.
-      r.disc(p.x, p.y, Math.max(0.6, girth), dist => dist > 0.72 ? blend(tint, 0x0a1a1c, 0.38) : dist < 0.3 ? blend(tint, 0xffffff, 0.18) : tint);
+    const girth = 1 + 0.55 * Math.abs(facing);
+    r.disc(cx, cy, size, (d, x, y) => {
+      const u = (x + 0.5 - cx) / (2 * size), v = (y + 0.5 - cy) / size;
+      const cap = (u - 0.32 * facing) ** 2 + (v + 0.92) ** 2 < 0.47;
+      const saddle = (u + 0.94 * facing + v * 0.2) ** 2 + (v + 0.3) ** 2 * 0.38 < 0.22 && Math.abs(facing) > 0.55;
+      return blend(cap || saddle ? orange : cream, 0xd8704e, clamp(v * 0.22 + d ** 4 * 0.12));
+    }, 1, 2 * size * girth);
+    spot(-0.46 * facing, 0.52 + wag * 0.09, 0.47 * Math.abs(facing) + 0.01, 0.25, orange, Math.abs(facing));
+    const face = 0.78 * facing;
+    for (const side of [-1, 1]) {
+      const visible = smooth((0.64 - side * facing) * 5);
+      if (!visible) continue;
+      const x = face + side * 0.47;
+      spot(x, 0.29, 0.24, 0.15, 0xff8585, visible);
+      spot(x, -0.08, 0.19 * visible, 0.23, 0x241c32);
+      if (size >= 6) spot(x - 0.055, -0.16, 0.065, 0.07, 0xffffff, visible);
     }
-    const head = spine[0]!;
-    for (const side of [-1, 1]) r.set(Math.round(head.x - Math.sin(head.heading) * size * 1.15 * side + Math.cos(head.heading) * size * 0.5), Math.round(head.y + Math.cos(head.heading) * size * 0.58 * side + Math.sin(head.heading) * size * 0.25), 0x14110f);
+    const smile = Math.max(1, Math.round(size * 0.34));
+    for (let dx = -smile; dx <= smile; dx++) {
+      r.plot(cx + size * face * 2 + dx - 0.5, cy + size * (0.39 - 0.16 * (dx / smile) ** 2) - 0.5, 0x612534);
+    }
+    // Bubbles rise from the snout and fade at the surface.
+    for (let i = 0; i < 3; i++) {
+      const age = fract(t * 0.53 + i / 3 + fish * 0.32);
+      const x = (1.96 + age * 0.54) * facing + 0.12 * Math.sin(age * 9);
+      spot(x, 0.26 - age * 2.1, 0.09 + age * 0.11, 0.09 + age * 0.11, 0xb3fffb, 0.9 * (1 - age) * smooth(Math.abs(facing)));
+    }
   }
-  for (let pad = 0; pad < Math.max(2, Math.round(W / 34)); pad++) {
-    const x = (0.08 + 0.84 * hash(pad, 5)) * W + Math.sin(t * 0.1 + pad) * 3, y = (pad % 2 ? 0.78 : 0.2) * H + (hash(pad, 6) - 0.5) * H * 0.2 + Math.cos(t * 0.08 + pad * 2) * 0.6, ry = Math.max(1.6, H * (0.08 + 0.04 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
+  for (let pad = 0; pad < Math.max(4, Math.round(W / 40)); pad++) {
+    const x = (pad % 2 ? 0.95 : 0.05) * W + (Math.floor(pad / 2) % 2 ? 1 : -1) * W * 0.042 + Math.sin(t * 0.1 + pad) * 3, y = (0.12 + 0.76 * fract(Math.floor(pad / 2) * 0.47 + 0.13 * (pad % 2))) * H + Math.cos(t * 0.08 + pad * 2) * 0.6, ry = Math.max(1.6, H * (0.08 + 0.04 * hash(pad, 7))), notch = hash(pad, 8) * TAU;
     r.disc(x + 2, y + 1, ry, () => 0x021014, 0.3);
     r.disc(x, y, ry, (dist, px, py) => {
       const a = Math.atan2(py + 0.5 - y, (px + 0.5 - x) / 2), gap = Math.abs(((a - notch + Math.PI * 3) % TAU) - Math.PI);
@@ -87,7 +92,57 @@ const koiPond = fine(s => {
       const vein = Math.abs(((a - notch) * 7 / TAU % 1 + 1) % 1 - 0.5) < 0.08 && dist > 0.2;
       return blend(blend(0x3a9a48, 0x1c5c2c, dist), 0x8fd87a, vein ? 0.35 : dist > 0.86 ? 0.3 : 0);
     });
-    if (hash(pad, 9) > 0.45) { for (let petal = 0; petal < 6; petal++) { const a = petal / 6 * TAU + pad; r.disc(x + Math.cos(a) * ry * 0.7, y + Math.sin(a) * ry * 0.35, Math.max(0.7, ry * 0.3), dist => blend(0xfff0f6, 0xff7ab0, dist)); } r.disc(x, y, Math.max(0.5, ry * 0.2), () => 0xffd23a); }
+    if (pad === 1 || pad === 2) { for (let petal = 0; petal < 6; petal++) { const a = petal / 6 * TAU + pad; r.disc(x + Math.cos(a) * ry * 0.7, y + Math.sin(a) * ry * 0.35, Math.max(0.7, ry * 0.3), dist => blend(0xfff0f6, 0xff7ab0, dist)); } r.disc(x, y, Math.max(0.5, ry * 0.2), () => 0xffd23a); }
+  }
+});
+
+// A coastal wind farm. The foreground ridge hides the far towers' feet.
+const windTurbines = fine(s => {
+  const {r, W, H, t} = s;
+  const sky = [0x17488a, 0x3586be, 0x80bcd4, 0xffe1a8];
+  fill(s, (x, y) => {
+    const cloud = noise(x / H * 1.6 - t * 0.12, y / H * 10, 3) + 0.25 * noise(x / H * 5 - t * 0.36, y / H * 20, 9);
+    return blend(along(sky, y / H * 1.45), 0xfff9e8, smooth((cloud - 0.75) * 3) * 0.54);
+  });
+  r.disc(W * 0.56, H * 0.18, H * 0.19, d => blend(0xffeea0, 0xffdea3, d), 0.16);
+  r.disc(W * 0.56, H * 0.18, H * 0.088, () => 0xfff8cf);
+  const ridge = (x: number, layer: number) => H * (0.66 + layer * 0.115 + 0.055 * Math.sin(x / W * 7 + layer * 2.4) + 0.022 * Math.cos(x / W * 14));
+  for (let layer = 0; layer < 3; layer++) {
+    for (let x = 0; x < W; x++) {
+      const top = ridge(x, layer), shade = noise(x / H - t * 0.17, layer, 5);
+      const turf = [0x72ac99, 0xa5c963, 0x5b9b47][layer]!;
+      for (let y = Math.floor(top); y < H; y++) {
+        const d = (y - top) / H;
+        const color = blend(turf, 0x103e42, clamp(2.5 * d + 0.36 * shade));
+        r.mix(x, y, layer === 2 && hash(x, y) > 0.964 ? 0xffde73 : color, clamp(y + 1 - top));
+      }
+    }
+    if (layer === 2) break;
+    const count = Math.max(1, Math.round(W / H / 2.6));
+    for (let n = 0; n < count; n++) {
+      const x = (n + (layer ? 0.38 : 0.85)) * W / count, base = ridge(x, layer);
+      const tower = Math.min(base * 0.56, H * (layer ? 0.43 : 0.245)), hub = base - tower, radius = Math.min(tower * 0.64, W / count * 0.23);
+      const light = layer ? 0xfffcf2 : 0xe1eded;
+      for (let y = Math.round(hub); y <= base; y++) {
+        const w = 0.6 + (y - hub) * 0.095;
+        for (let dx = -Math.ceil(w); dx <= w; dx++) r.mix(x + dx, y, dx < 0 ? 0x7191aa : light, clamp(w + 0.5 - Math.abs(dx)));
+      }
+      const phase = (1.32 * t + 1.7 * Math.sin(t * 0.19)) * (layer ? 1 : 1.16) + n * 1.3 + layer;
+      for (let blade = 0; blade < 3; blade++) {
+        const a = phase + blade * TAU / 3;
+        const dx = Math.cos(a), dy = Math.sin(a);
+        // Project each sample onto the blade axis for a tapered, antialiased edge.
+        for (let py = Math.floor(hub - radius - 1); py <= hub + radius + 1; py++) {
+          for (let px = Math.floor(x - 2 * radius - 1); px <= x + 2 * radius + 1; px++) {
+            const u = (px - x) / 2, v = py - hub, f = clamp((u * dx + v * dy) / radius);
+            const dist = Math.hypot(u - dx * radius * f, v - dy * radius * f);
+            const width = 0.77 + radius * 0.046 * (1 - f) - 0.23 * f;
+            r.mix(px, py, light, clamp((width - dist) * 1.6));
+          }
+        }
+      }
+      r.disc(x + 0.5, hub + 0.5, Math.max(0.76, tower * 0.091), d => blend(light, 0x577894, d * d));
+    }
   }
 });
 
@@ -397,14 +452,15 @@ const disco = fine(s => {
 // Flat slabs of colour marching out of the centre, one polygon per bar of music, each ruled off from the next.
 const musicalColors = fine(s => {
   const {W, H, t, hue} = s;
+  const tones = [hue(-0.62), hue(-0.25), hue(0.15), hue(0.58), hue(0.15), hue(-0.25)];
   const sector = TAU / (3 + Math.floor(t / 6) % 4), rotation = t * 0.15 + Math.sin(t * 0.5) * 0.3, wide = clamp(W / H / 3.2, 1, 2);
   fill(s, (x, y) => {
     const u = (x + 0.5 - W / 2) / (H * wide), v = (y + 0.5 - H / 2) / (H / 2), a = Math.atan2(v, u) + rotation, folded = a - Math.floor(a / sector) * sector - sector / 2;
     const phase = Math.hypot(u, v) * Math.cos(folded) * 3.4 - t * 1.1, ring = Math.floor(phase), f = phase - ring;
     if (f > 0.9) return BLACK;
-    const level = 0.35 + 0.65 * band(((ring % 9) + 9) % 9 * 2.1, t), tint = hue(hash(ring, 7) * 2 - 1);
+    const level = 0.35 + 0.65 * band(((ring % 9) + 9) % 9 * 2.1, t), tint = tones[((ring % tones.length) + tones.length) % tones.length]!;
     // Each slab: a flat body shaded toward its corners, with a bright leading edge.
-    return f > 0.76 ? blend(tint, 0xffffff, 0.2 + 0.5 * level) : blend(BLACK, tint, level * (0.5 + 0.35 * f) * (1 - 0.35 * Math.abs(folded) / (sector / 2)));
+    return f > 0.76 ? blend(tint, 0xffffff, 0.08 + 0.26 * level) : blend(BLACK, tint, level * (0.68 + 0.32 * f) * (1 - 0.35 * Math.abs(folded) / (sector / 2)));
   });
 });
 
@@ -447,114 +503,128 @@ const xplodRing = fine(s => {
   g.write(g.w - 10, g.h - 1, '4x52W DSP', dim, bezel);
 });
 
-/** Rows per unit of the engine's own drawing: as large as the panel allows, so the train fills most of its height. */
-const trainScale = (W: number, H: number): number => Math.max(0.3, Math.min(H / 17, W / 95));
-// A locomotive at speed. It pulls out of the station once, then runs for as long as the music does: the engine holds its place in the
-// frame while the country, the poles and its own smoke stream past.
+// Looking out of the left cab window, past the boiler and down a winding
+// single track. Integrate the smooth start once so speed settles at cruise.
 const steamTrain = fine(s => {
-  const {r, W, H, t, accent} = s;
-  const cruise = 46, away = 9, x = Math.min(1, t / away), run = cruise * (away * (x ** 3 - x ** 4 / 2) + Math.max(0, t - away)), pace = t < away ? smooth(x) : 1;
-  const u = trainScale(W, H), rail = H - Math.max(1, Math.round(1.2 * u)), horizon = Math.round(rail - Math.min(9 * u, H * 0.42));
-  const sky = [0x1c2a66, 0x5a4a8c, 0xd8706a, 0xffc078] as const;
-  fill(s, (_, y) => y < rail ? along(sky, (y / Math.max(1, horizon)) ** 1.2) : 0x241c18);
-  const sx = W * 0.2, sy = horizon - 2 * u;
-  for (let y = 0; y < rail; y++) for (let px = 0; px < W; px++) { const dist = Math.hypot((px - sx) / 2, y - sy) / (H * 0.8); if (dist < 1) r.add(px, y, 0xff9a50, 0.4 * (1 - dist) ** 2); }
-  r.disc(sx, sy, Math.max(1.3, 2.4 * u), dist => blend(0xfff6d8, 0xffc060, dist));
-  // Country: two ranges of hills, a line of trees, then the fence and poles that flick past beside the track.
-  for (const [far, tall, tone, seed] of [[0.012, 7, 0x4a3c74, 3], [0.03, 4.5, 0x2c2850, 5]] as const) for (let px = 0; px < W; px++) {
-    const top = horizon + 1.5 * u - tall * u * (0.25 + 0.75 * noise((px + run * far * 40) * 0.012, seed));
-    r.column(px, top, rail, blend(tone, along(sky, 0.8), seed === 3 ? 0.3 : 0));
+  const {r, W, H, t} = s;
+  const start = clamp(t / 7), pace = smooth(start);
+  const miles = 1.15 * (7 * (start ** 3 - start ** 4 / 2) + Math.max(0, t - 7));
+  const horizon = Math.round(H * 0.46), sway = pace * Math.sin(miles * 7) * 0.004;
+  const bend = 0.13 * Math.sin(miles * 0.29 - 1.25);
+  const center = (depth: number) => W * (0.49 - 0.2 * depth + bend * (1 - depth) ** 2 + sway);
+  const sky = [0x24264d, 0x91547d, 0xff8861, 0xffdf97];
+  const sunX = W * (0.32 + bend * 0.45), sunY = H * 0.245;
+  fill(s, (x, y) => {
+    const cloud = noise(x * 1.5 / H + miles * 0.025, y * 14 / H, 2);
+    const glow = clamp(1 - Math.hypot((x - sunX) / 2, y - sunY) / (H * 0.46));
+    return blend(along(sky, y / Math.max(1, horizon)), 0xffdd8d, glow ** 2 + smooth((cloud - 0.57) * 3) * 0.36);
+  });
+  r.disc(sunX, sunY, H * 0.103, d => blend(0xfffee0, 0xffce63, d ** 3));
+  // Successive mountain passes open around the rails.
+  for (let layer = 0; layer < 3; layer++) for (let x = 0; x < W; x++) {
+    const u = (x - center(0)) / W;
+    const ridge = noise(u * 10 + miles * 0.04, layer, 9) + 0.32 * noise(u * 42, layer, 12);
+    const top = horizon - H * (0.31 - layer * 0.079) * (0.12 + ridge * smooth(Math.abs(u) * 5));
+    r.column(x, top, horizon, [0xa85563, 0x563854, 0x29223d][layer]!);
   }
-  for (let px = 0; px < W; px++) {
-    const wx = px + run * 0.9, tree = Math.floor(wx / (12 * u + 4)), within = wx / (12 * u + 4) - tree, tallness = hash(tree, 9) > 0.35 ? (3 + 3 * hash(tree, 8)) * u : 0;
-    r.column(px, rail - 1.2 * u - tallness * Math.max(0, 1 - Math.abs(within - 0.5) * (2.2 + hash(tree, 7))) ** 0.7, rail, 0x14182c);
+  // Ground depth is inverse distance. Sleepers, gravel, and trackside
+  // objects all move in the same world coordinate system.
+  for (let y = horizon; y < H; y++) {
+    const depth = (y - horizon + 0.5) / (H - horizon);
+    const z = 1 / depth + miles, gauge = W * depth * 0.175, middle = center(depth);
+    const tie = fract(z * 4) < 0.43;
+    for (let x = 0; x < W; x++) {
+      const a = Math.abs(x - middle) / gauge;
+      const grit = hash(Math.floor(a * 18), Math.floor(z * 30));
+      const base = a < 1.68 ? blend(0x292339, 0x70504b, grit * 0.74)
+        : blend(0x171933, 0xbc5934, noise(a * 3, z * 4, 4) * 0.79);
+      let c = a < 1.32 && tie ? 0x141321 : base;
+      // Cover a full row of travel even on short, wide panels.
+      const slope = -0.2 - 2 * bend * (1 - depth) + (x < middle ? -0.175 : 0.175);
+      const rail = Math.abs(a - 1) * gauge - Math.abs(slope) * W / (H - horizon) * 0.47;
+      c = blend(c, 0x0a0e1b, clamp(gauge * 0.105 + 0.9 - rail));
+      c = blend(c, x < middle ? 0xffdf9d : 0xffaf5b, clamp(gauge * 0.045 + 0.92 - rail));
+      r.set(x, y, blend(0xcc7760, c, smooth(depth * 7)));
+    }
   }
-  for (let px = 0; px < W; px++) {
-    const wx = px + run * 2, post = ((wx % (40 * u + 16)) + 40 * u + 16) % (40 * u + 16);
-    if (post < 2) for (let y = Math.round(rail - 8.5 * u); y < rail; y++) r.set(px, y, 0x0e0c14);
-    else r.plot(px, rail - 8 * u + 1.2 * u * (1 - (2 * post / (40 * u + 16) - 1) ** 2), 0x0e0c14, 0.7);
-    if (post < 6 && post >= 2) r.set(px, Math.round(rail - 7.6 * u), 0x0e0c14);
+  for (let i = 36; i >= 0; i--) {
+    const tree = Math.floor(miles * 3) + i;
+    const depth = 1 / (0.66 + tree / 3 - miles);
+    for (const side of [-1, 1]) {
+      const x = center(depth) + side * W * depth * (0.49 + hash(tree, side) * 0.57);
+      const foot = horizon + depth * (H - horizon), tall = H * depth * (0.76 + 1.2 * hash(tree, side + 8));
+      const color = blend(0x874253, 0x0b1323, smooth(depth * 2.8));
+      const half = tall * 0.4;
+      for (let px = Math.max(0, Math.floor(x - half)); px < Math.min(W, x + half); px++) {
+        const edge = Math.abs(px - x) / half;
+        for (let tier = 0; tier < 3; tier++) {
+          const spread = 0.56 + tier * 0.22;
+          if (edge > spread) continue;
+          const tip = foot - tall * (1 - tier * 0.21);
+          r.column(px, tip + tall * 0.48 * edge / spread, tip + tall * 0.55, color);
+        }
+      }
+    }
   }
-  // The platform it leaves behind: canopy, lamps and a sign, sliding off to the left in the first seconds.
-  const station = W * 0.98 - run * 2;
-  if (station > -W) for (let px = Math.max(0, Math.round(station - W * 1.1)); px < Math.min(W, station); px++) {
-    const along2 = station - px;
-    for (let y = Math.round(rail - 1.5 * u); y < rail; y++) r.set(px, y, 0x6a5a52);
-    for (let y = Math.round(rail - 10.5 * u); y < Math.round(rail - 9.4 * u) + 1; y++) r.set(px, y, 0x3a1c1c);
-    if (along2 % Math.round(22 * u + 6) < 2) for (let y = Math.round(rail - 9.4 * u); y < rail - 1.5 * u; y++) r.set(px, y, 0x1c1418);
-    if (along2 % Math.round(22 * u + 6) === Math.round(11 * u + 3)) { r.set(px, Math.round(rail - 8.6 * u), 0xfff0c0); for (let glow = -4; glow <= 4; glow++) r.add(px + glow, Math.round(rail - 8.6 * u), 0xffc878, 0.45 * (1 - Math.abs(glow) / 5)); }
+  // Telegraph poles and green signal lamps pass the window.
+  for (let i = 8; i >= 0; i--) {
+    const index = Math.floor(miles / 2) + i, depth = 1 / (2.08 + index * 2 - miles);
+    if (depth <= 0 || depth > 1.5) continue;
+    const signal = index % 3 === 1, side = signal ? 1 : -1;
+    const x = center(depth) + side * W * 0.356 * depth;
+    const foot = horizon + depth * (H - horizon), top = foot - depth * H * (signal ? 0.91 : 1.38);
+    const radius = Math.max(0.6, H * 0.05 * depth);
+    for (let dx = -Math.floor(radius); dx <= radius; dx++) r.column(x + dx, top, foot, 0x141222);
+    if (signal) {
+      r.disc(x, top, radius * 2.5, () => 0x131422, 1, radius * 3.4);
+      r.disc(x, top - radius, radius * 1.15, () => 0x6effad);
+    } else {
+      for (let dx = -radius * 6; dx <= radius * 6; dx++) r.set(x + dx, top + radius * 2, 0x191323);
+    }
   }
-  // Ballast, sleepers and the rail itself.
-  for (let px = 0; px < W; px++) {
-    const tie = (((px + run * 2) % (5 * u + 3)) + 5 * u + 3) % (5 * u + 3) < 2;
-    for (let y = rail; y < H; y++) r.set(px, y, y === rail ? 0xb0b4c0 : tie ? 0x16100c : blend(0x3a302a, 0x241c18, noise(px + run * 2, y, 4)));
+  // Foreshortened enamel boiler with brass bands and a flared chimney.
+  const stack = W * 0.66, lip = H * 0.355, scale = Math.min(H, W * 0.38);
+  for (let y = Math.floor(lip); y < H * 0.7; y++) {
+    const u = (y - lip) / H;
+    const rim = u < 0.045 || u > 0.22;
+    const radius = scale * (0.125 + (rim ? 0.07 : 0.04 * clamp(1 - u * 8)));
+    for (let x = Math.ceil(stack - radius); x <= stack + radius; x++) {
+      const d = (x - stack) / radius;
+      r.set(x, y, rim ? blend(0xe49348, 0x51262a, d * 0.5 + 0.5) : d < -0.66 ? 0x996452 : 0x171629);
+    }
   }
-  // Everything on the engine is placed in its own units: x from the back of the cab, y up from the rail.
-  const front = Math.round(W * 0.88), ox = front - 31 * u * 2;
-  const X = (v: number): number => Math.round(ox + v * u * 2), Y = (v: number): number => Math.round(rail - v * u);
-  const box = (x0: number, y0: number, x1: number, y1: number, paint: number | ((px: number, y: number) => number)): void => { for (let y = Y(y1); y < Math.max(Y(y1) + 1, Y(y0)); y++) for (let px = X(x0); px < Math.max(X(x0) + 1, X(x1)); px++) r.set(px, y, typeof paint === 'number' ? paint : paint(px, y)); };
-  const black = 0x14161c, iron = 0x2a2e38, brass = 0xe8b040, trim = blend(accent, 0x101018, 0.15), lit = 0xffd98a;
-  const wheel = (cx: number, radius: number, spokes: number, tone: number): void => {
-    const turn = run / (radius * u), ry = Math.max(0.8, radius * u);
-    r.disc(X(cx), Y(radius), ry, (dist, px, y) => {
-      const a = Math.atan2(y + 0.5 - Y(radius), (px + 0.5 - X(cx)) / 2) - turn;
-      return dist > 0.74 ? tone : dist < 0.26 ? brass : Math.abs(((a * spokes / TAU % 1) + 1) % 1 - 0.5) > 0.3 ? blend(tone, 0xffffff, 0.12) : 0x0a0a0e;
-    });
-  };
-  // Coaches and tender trail off the left edge.
-  for (let coach = 1; coach <= 3; coach++) {
-    const x0 = -15 - coach * 29;
-    if (X(x0 + 28) < 0) break;
-    box(x0, 2.4, x0 + 28, 8.4, (px, y) => y === Y(8.4) ? blend(trim, 0xffffff, 0.25) : y < Y(7.6) + 1 ? trim : (px - X(x0)) % Math.max(4, Math.round(8 * u)) < Math.max(2, Math.round(5 * u)) && y < Y(4.4) && y > Y(7.4) && px > X(x0 + 1.5) && px < X(x0 + 26.5) ? blend(lit, 0xffffff, 0.2 * noise(px * 0.2, coach, 3)) : blend(trim, 0x000000, y > Y(3.4) ? 0.45 : 0.2));
-    box(x0 - 0.5, 8.4, x0 + 28.5, 9.2, 0x1c1e26);
-    box(x0 + 28, 3, x0 + 29, 4, black);
-    for (const at of [4, 8, 20, 24]) wheel(x0 + at, 1.25, 4, iron);
+  for (let y = Math.floor(H * 0.57); y < H; y++) {
+    const u = (y / H - 0.57) / 0.43;
+    const axis = stack + W * 0.18 * u, radius = W * (0.099 + u * 0.23);
+    for (let x = Math.ceil(axis - radius); x <= Math.min(W - 1, axis + radius); x++) {
+      const d = (x - axis) / radius, v = u - d * d * 0.15;
+      if (v < 0) continue;
+      const band = v < 0.048 || Math.abs(v - 0.31) < 0.032 || Math.abs(v - 0.76) < 0.051;
+      const metal = band ? [0x462530, 0xffcf76, 0xa9542a, 0x371f2b] : [0x0c0e19, 0x92564b, 0x303048, 0x070d19];
+      r.set(x, y, along(metal, (d + 1) * 0.5));
+    }
+    r.set(axis - radius - 2, y, 0xffbc65);
   }
-  box(-14, 2.4, -1, 7.2, (_, y) => y === Y(7.2) ? brass : blend(black, trim, 0.35));
-  for (let px = X(-13.5); px < X(-1.5); px++) r.column(px, rail - (7.2 + 1.3 * noise(px * 0.3, 2, 6)) * u, Y(7.2), 0x0a0a0c);
-  box(-1, 2.8, 1, 3.6, black);
-  for (const at of [-11.5, -7.5, -3.5]) wheel(at, 1.3, 4, iron);
-  // The engine: cab, boiler in its bands, domes, chimney, smokebox and pilot.
-  box(1, 2.6, 30, 3.3, iron);
-  box(1.5, 3.3, 9, 10.2, (px, y) => px >= X(3.6) && px < X(7.4) && y >= Y(9.2) && y < Y(6.2) ? (px === X(5.4) ? black : blend(lit, 0xff9a40, 0.3 + 0.3 * noise(t * 3, y, 2))) : y > Y(4.4) ? blend(trim, 0x000000, 0.3) : trim);
-  box(0.6, 10.2, 10, 11, 0x1c1e26);
-  box(9, 3.6, 26, 8, (px, y) => { const up = (rail - y) / u, round = Math.abs(up - 5.8) / 2.2, band = (px - X(9)) % Math.max(5, Math.round(9 * u)) === 0; return band ? brass : blend(blend(black, 0x4a5262, clamp(1 - round) ** 0.6 * 0.7), 0x8a94a8, up > 6.6 && up < 7.3 ? 0.3 : 0); });
-  box(26, 3.4, 28.6, 8.2, (_, y) => blend(0x0a0a0e, 0x2a2e38, clamp(1 - Math.abs((rail - y) / u - 5.8) / 2.4)));
-  r.disc(X(28.6), Y(5.8), 2.4 * u, dist => blend(0x1c1e26, 0x08080c, dist), 1, Math.max(1, 1.2 * u));
-  r.disc(X(18), Y(8), 1.5 * u, dist => blend(0xffe0a0, brass, dist), 1, 2.6 * u); box(16.7, 7.4, 19.3, 8, brass);
-  r.disc(X(12.5), Y(8), 1.1 * u, () => iron, 1, 2.2 * u);
-  box(24, 8, 26, 10.6, black); box(23.5, 10.6, 26.5, 11.4, (_, y) => y === Y(11.4) ? brass : black);
-  box(28.4, 7.2, 29.6, 8.4, black); r.set(X(29.6), Y(7.9), 0xfff6d0);
-  for (let beam = 1; beam < 14 * u; beam++) for (let spread = -Math.floor(beam / 9); spread <= beam / 9; spread++) r.add(X(29.6) + beam, Y(7.9) + spread, 0xffe9a0, 0.2 * (1 - beam / (14 * u)));
-  for (let step = 0; step <= 3 * u * 2; step++) r.column(X(28.6) + step, rail - (2.8 - step / (3 * u * 2) * 2.4) * u, rail, step % 2 ? trim : blend(trim, 0x000000, 0.4));
-  box(21.6, 1.4, 25.6, 3.2, (_, y) => y === Y(3.2) ? brass : iron);
-  wheel(4.5, 1.4, 4, iron); wheel(27.2, 1.15, 4, iron); wheel(24.2, 1.15, 4, iron);
-  const drivers = [10.2, 15, 19.8], crank = run / (2.25 * u);
-  for (const at of drivers) wheel(at, 2.25, 8, 0x8a1c20);
-  // Side rods: one bar joining the three cranks, and the main rod running back from the crosshead.
-  const pin = (at: number): [number, number] => [X(at) + Math.cos(crank) * 1.25 * u * 2, Y(2.25) + Math.sin(crank) * 1.25 * u];
-  const rod = (x0: number, y0: number, x1: number, y1: number, tone: number): void => { const steps = Math.ceil(Math.abs(x1 - x0)) || 1; for (let step = 0; step <= steps; step++) r.plot(Math.round(x0 + (x1 - x0) * step / steps), y0 + (y1 - y0) * step / steps, tone); };
-  const [ax, ay] = pin(drivers[0]!), [bx2, by2] = pin(drivers[2]!), [mx, my] = pin(drivers[1]!);
-  rod(ax, ay, bx2, by2, 0xd8dce6); rod(mx, my, X(22) + Math.cos(crank) * u, Y(2.3), 0xb0b6c4);
-  for (const at of drivers) { const [px, py] = pin(at); r.set(Math.round(px), Math.round(py), brass); }
-  // Smoke: a chuff for every turn of the wheels, each one left behind in the air as the engine runs on.
-  const chimney = X(25), lip = Y(11.4), beat = 0.9 + pace * 5.6;
-  for (let puff = Math.floor(t * beat); puff > Math.floor(t * beat) - 46; puff--) {
-    const born = puff / beat, age = t - born;
-    if (born < 0 || age < 0) continue;
-    const bornX = Math.min(1, born / away), left = cruise * (away * (bornX ** 3 - bornX ** 4 / 2) + Math.max(0, born - away));
-    const back = (run - left) * 1.6 * (1 - Math.exp(-age * 1.6)) + age * 3, px = chimney - back * u + Math.sin(puff * 1.7 + age) * age * 2 * u;
-    const py = lip - (2.2 * (1 - Math.exp(-age * 1.1)) * 5 + age * 0.5 + hash(puff, 3)) * u, size = (0.9 + age * 1.5 + hash(puff, 2) * 0.6) * u, fade = clamp(1 - age / 6.5);
-    if (px < -size * 2 || fade <= 0) continue;
-    r.disc(px, py, size, (dist, _, y) => blend(blend(0xfff0e4, 0xc8a8b8, clamp((y - py) / size * 0.5 + 0.5)), 0x5a5068, clamp(age / 7 + dist * 0.2)), fade * (0.82 - 0.3 * hash(puff, 4)));
+  // Each puff expands and drifts back over the cab as the engine gathers speed.
+  const beats = t * 0.72 + miles * 1.8;
+  for (let i = 9; i >= 0; i--) {
+    const age = (fract(beats) + i) / 10, id = Math.floor(beats) - i;
+    const x = stack + W * age * (0.22 + 0.19 * pace) + scale * age * 0.35 * Math.sin(id);
+    const y = lip - H * (0.05 + age * 0.49);
+    r.disc(x, y, scale * (0.052 + age * 0.21), d => blend(0xffe5cb, 0xb49bb7, d), 0.82 * (1 - age));
   }
-  for (let hiss = 0; hiss < 14; hiss++) { const age = fract(t * 1.3 + hiss / 14), px = X(23.6) + age * 9 * u + Math.sin(hiss) * 2, py = Y(1.6) - age * 2.4 * u * (hiss % 3); r.mix(Math.round(px), Math.round(py), 0xffffff, 0.5 * (1 - age) * (1.2 - pace)); }
+  // Rounded cab frame, copper inner rim and rivets.
+  for (let x = 0; x < W; x++) {
+    const edge = Math.min(x, W - 1 - x) / W;
+    const top = H * (0.042 + 0.29 * clamp(1 - edge / 0.17) ** 3);
+    for (let y = 0; y < H; y++) {
+      const inset = Math.min(y - top, edge * H * 2 - H * 0.049, H * 0.92 - y);
+      if (inset < 0.65) r.set(x, y, inset > -0.32 ? 0xa45e34 : 0x100e1a);
+    }
+  }
+  for (let i = 1; i < 12; i++) r.set(i * W / 12, H - 1, 0x91533a);
 }, (g, _, mono) => {
-  // The line's name on the tender, wherever there is room to letter it.
-  const u = trainScale(g.w * 2, g.h * 2);
-  if (u < 0.9) return;
-  const front = Math.round(g.w * 2 * 0.88), x = Math.round((front - 31 * u * 2 - 10.5 * u * 2) / 2), y = Math.floor((g.h * 2 - Math.max(1, Math.round(1.2 * u)) - 4.8 * u) / 2);
-  if (x >= 0) g.write(x, y, 'RADIO', mono ? '#e0e0e0' : '#e8b040');
+  if (g.w >= 42 && g.h >= 12) g.write(Math.floor(g.w / 2) - 2, g.h - 1, 'RADIO', mono ? '#dddddd' : '#ffd68c', mono ? '#111111' : '#29171a');
 });
 
 const NUMERALS = [[14, 17, 19, 21, 25, 17, 14], [4, 12, 4, 4, 4, 4, 14], [14, 17, 1, 2, 4, 8, 31], [31, 2, 4, 2, 1, 17, 14], [2, 6, 10, 18, 31, 2, 2], [31, 16, 30, 1, 1, 17, 14], [6, 8, 16, 30, 17, 17, 14], [31, 1, 2, 4, 8, 8, 8], [14, 17, 17, 14, 17, 17, 14], [14, 17, 17, 15, 1, 2, 12]];
@@ -587,6 +657,7 @@ const odometer = fine(s => {
 
 export const fineReceiverBuilders = {
   'koi-pond': koiPond,
+  'wind-turbines': windTurbines,
   'night-drive': nightDrive,
   aurora,
   'balloon-fiesta': balloonFiesta,

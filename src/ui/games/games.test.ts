@@ -215,23 +215,78 @@ describe('games', () => {
     expect(state.crash).toBeGreaterThan(0);
   });
 
-  it('keeps the parked racer still, coasts to rest and brakes faster', () => {
+  it('accelerates automatically, boosts, brakes and restarts after a crash', () => {
     const random = mulberry(42), state = nightRacer.create(80, 20, random);
-    for (let tick = 0; tick < 90; tick++) nightRacer.step(state, [], random);
-    expect([state.speed, state.travel, state.x]).toEqual([0, 0, 0]);
-    for (let tick = 0; tick < 20; tick++) nightRacer.step(state, ['up'], random);
-    const braking = structuredClone(state);
-    for (let tick = 0; tick < 8; tick++) {
-      nightRacer.step(state, [], random);
-      nightRacer.step(braking, ['down'], random);
-    }
-    expect(braking.speed).toBe(0);
-    expect(state.speed).toBeGreaterThan(0);
-    for (let tick = 0; tick < 50; tick++) nightRacer.step(state, [], random);
+    for (let tick = 0; tick < 32; tick++) nightRacer.step(state, [], random);
+    expect(state.travel).toBeGreaterThan(10);
+    const cruise = state.speed;
+    for (let tick = 0; tick < 6; tick++) nightRacer.step(state, ['up'], random);
+    expect(state.speed).toBeGreaterThan(cruise);
+    for (let tick = 0; tick < 20; tick++) nightRacer.step(state, ['down'], random);
     expect(state.speed).toBe(0);
-    const stoppedAt = state.travel;
     nightRacer.step(state, [], random);
-    expect(state.travel).toBe(stoppedAt);
+    expect(state.speed).toBeGreaterThan(0);
+    Object.assign(state, {crash: 1, speed: 0});
+    for (let tick = 0; tick < 33; tick++) nightRacer.step(state, [], random);
+    expect(state.speed).toBeGreaterThan(0);
+  });
+
+  it('ducks on landing and stays low until Down is released', () => {
+    const random = mulberry(3), state = dinoRun.create(80, 20, random);
+    const controller = createGameController();
+    controller.current = dinoRun;
+    Object.assign(state, {started: true, y: 0.2, vy: -1});
+    controller.key('down', 'press', 0);
+    for (let ms = 0; ms < 1000; ms += dinoRun.tickMs) {
+      dinoRun.step(state, [], random, controller.input(ms));
+      expect(state.duck).toBe(true);
+    }
+    controller.key('down', 'release', 1000);
+    dinoRun.step(state, [], random, controller.input(1000));
+    expect(state.duck).toBe(false);
+    controller.key('down', undefined, 1100);
+    expect(controller.input(1650).held.has('down')).toBe(true);
+    controller.key('down', undefined, 1660);
+    controller.key('down', undefined, 1700);
+    expect(controller.input(1850).held.has('down')).toBe(false);
+  });
+
+  it('keeps the first pipe close on wide screens and the bird visible on rapid flaps', () => {
+    const random = mulberry(5), state = flap.create(240, 12, random);
+    expect(state.pipes[0]!.x).toBeLessThanOrEqual(15);
+    flap.step(state, ['action'], random);
+    const initial = state.vy;
+    flap.step(state, ['action'], random);
+    expect(state.vy).toBeGreaterThan(initial);
+    for (let tick = 0; tick < 40; tick++) {
+      flap.step(state, ['up'], random);
+      expect(state.y).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it.each(['d ', ' d', 'dw', 'wd'])('routes a combined run and jump chunk %j in either order', chunk => {
+    const controller = createGameController(), sent: string[] = [];
+    controller.current = coinRunner;
+    controller.listen(command => sent.push(command));
+    expect(handleGameInput('game', chunk, {}, controller, 0, () => undefined, 1000)).toBe(true);
+    expect(sent.sort()).toEqual(chunk.includes('w') ? ['right', 'up'] : ['action', 'right']);
+    expect(controller.input(1030).held).toEqual(new Set(sent));
+  });
+
+  it('bridges a repeat delay at takeoff and cancels it on reversal or release', () => {
+    const controller = createGameController();
+    controller.current = coinRunner;
+    controller.key('right', undefined, 0);
+    expect(controller.input(270).held.size).toBe(0);
+    controller.key('action', undefined, 280);
+    expect(controller.input(540).held.has('right')).toBe(true);
+    controller.key('left', undefined, 550);
+    expect([...controller.input(560).held]).toEqual(['left']);
+    controller.letGo();
+    controller.key('right', 'press', 600);
+    controller.key('right', 'release', 650);
+    controller.key('action', undefined, 665);
+    expect(controller.input(680)).toMatchObject({held: new Set(['action']), exactJump: false});
   });
 
   it('carries running speed through a jump after plain-terminal arrow repeats stop', () => {

@@ -102,9 +102,13 @@ export const coinRunner: Game<State> = {
     if (state.hurt > 0) state.hurt--;
     const down = (key: 'left' | 'right' | 'up' | 'action'): boolean => keys.includes(key) || input?.held.has(key) === true;
     // The hero runs only while a direction is held, and stops when it is let go.
-    const run = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), jumping = down('up') || down('action');
+    // The most recent direction wins when switching feet in one tick.
+    const direction = keys[Math.max(keys.lastIndexOf('left'), keys.lastIndexOf('right'))];
+    const run = direction ? (direction === 'right' ? 1 : -1)
+      : down('left') && down('right') ? state.facing : down('right') ? 1 : down('left') ? -1 : 0;
+    const jumping = down('up') || down('action');
     if (run) state.facing = run;
-    if (keys.includes('up') || keys.includes('action')) state.wish = 0.13;
+    if (keys.includes('up') || keys.includes('action')) state.wish = 0.18;
     const pull = run ? (state.grounded ? PUSH : DRIFT) : state.grounded ? STOP : input?.exact ? DRIFT * 0.3 : 0, target = run * RUN;
     state.vx += Math.max(-pull * DT, Math.min(pull * DT, target - state.vx));
     if (Math.abs(state.vx) > 0.5) state.stride += Math.abs(state.vx) * DT;
@@ -112,7 +116,7 @@ export const coinRunner: Game<State> = {
     if (state.wish > 0 && (state.grounded || state.coyote > 0)) { state.vy = -LEAP; state.grounded = false; state.coyote = 0; state.wish = 0; state.rising = true; }
     state.wish = Math.max(0, state.wish - DT); state.coyote = Math.max(0, state.coyote - DT);
     // Where the terminal says when a key comes up, letting go of jump cuts it short; elsewhere every jump is a full one.
-    if (state.rising && (state.vy >= 0 || (input?.exact === true && !jumping))) state.rising = false;
+    if (state.rising && (state.vy >= 0 || ((input?.exactJump ?? input?.exact) && !jumping))) state.rising = false;
     // The hero is a box a little narrower than a tile; move it along each axis in turn and stop it at anything solid.
     const half = 0.38;
     let x = state.x + state.vx * DT;
@@ -130,7 +134,7 @@ export const coinRunner: Game<State> = {
       for (const tx of [column, Math.floor(state.x - half), Math.floor(state.x + half)]) if (tileAt(state, tx, row) === PRIZE) { state.tiles[row * state.long + tx] = SPENT; state.coins++; state.score += 100; break; }
       y = Math.floor(y) + 1; state.vy = 0; state.rising = false;
     }
-    if (stood && !state.grounded && state.vy >= 0) state.coyote = 0.09;
+    if (stood && !state.grounded && state.vy >= 0) state.coyote = 0.12;
     state.y = y;
     for (const [tx, ty] of [[Math.floor(state.x - half), Math.floor(state.y + 0.2)], [Math.floor(state.x + half), Math.floor(state.y + 0.2)], [Math.floor(state.x - half), Math.floor(state.y + 0.8)], [Math.floor(state.x + half), Math.floor(state.y + 0.8)]] as const) {
       const tile = tileAt(state, tx, ty);

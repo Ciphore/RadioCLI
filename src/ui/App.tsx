@@ -11,7 +11,7 @@ import {RadioEngine} from '../player/radio-engine.js';
 import {TuiPlayer, TuiRadioEngine, type TuiSession} from '../agent/tui-session.js';
 import {defaultAgentControlSettings, type AirPlayDevice, type AppSettings, type Country, type IcyNowPlaying, type LibraryState, type LocationGuess, type PlaybackState, type DiscoveryPage, type Screen, type Station} from '../types.js';
 import {nextReceiverStyle, nextTheme, textDim, textMuted, themeAccent} from './theme.js';
-import {wallClockReceiverStyles} from './visualizers/receiver-style-registry.js';
+import {receiverDescription} from './visualizers/receiver-style-registry.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
 import {homeItems, settingsItemsForPage, type SettingsPage} from './screen-items.js';
 import {games} from './games/index.js';
@@ -1464,7 +1464,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
 
   const cycleReceiverStyle = useCallback(() => {
     void updateSettings(current => ({receiverStyle: nextReceiverStyle(current.receiverStyle)}))
-      .then(saved => showTransientMessage(`Receiver style: ${saved.settings.receiverStyle}${wallClockReceiverStyles.has(saved.settings.receiverStyle) ? ' · live, follows the time of day there' : ''}`)).catch(() => undefined);
+      .then(saved => showTransientMessage(`Receiver style: ${receiverDescription(saved.settings.receiverStyle)}`)).catch(() => undefined);
   }, [showTransientMessage, updateSettings]);
 
   const toggleRadioGarden = useCallback(() => {

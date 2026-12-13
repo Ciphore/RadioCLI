@@ -344,6 +344,11 @@ describe('RadioBrowserProvider', () => {
     expect(await provider.detectLocation()).toEqual({city: 'Lagos', region: 'Lagos', country: 'Nigeria', countryCode: 'NG', latitude: 6.45, longitude: 3.39, source: 'ipwho.is'});
     expect(fetch.mock.calls.map(([input]) => new URL(String(input)).hostname)).toEqual(['ipapi.co', 'ipwho.is']);
 
+    for (const invalid of [{latitude: 91}, {longitude: -181}, {error: true}]) {
+      answers['ipapi.co'] = () => jsonResponse({latitude: 0, longitude: 0, ...invalid});
+      expect(await provider.detectLocation()).toMatchObject({source: 'ipwho.is'});
+    }
+
     answers['ipapi.co'] = () => jsonResponse({city: 'Paris', country_name: 'France', country_code: 'FR', latitude: 48.85, longitude: 2.35});
     fetch.mockClear();
     expect(await provider.detectLocation()).toMatchObject({country: 'France', source: 'ipapi.co'});

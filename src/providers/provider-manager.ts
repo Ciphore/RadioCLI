@@ -1,3 +1,4 @@
+import {PublicDirectories} from './public-directories.js';
 import {RadioBrowserProvider} from './radio-browser.js';
 import {RadioGardenProvider} from './radio-garden.js';
 import {abortable, DiscoverySessions} from './discovery-session.js';
@@ -15,7 +16,13 @@ type FederatedSearch = {
   primaryTurn: boolean;
 };
 
+function directoryQuery(query: string) {
+  const match = /^(icecast|online):\s*(.*)$/i.exec(query.trim());
+  return match && {source: match[1]!.toLowerCase() as 'online' | 'icecast', text: match[2]!};
+}
+
 export class ProviderManager {
+  private readonly directories = new PublicDirectories();
   private readonly discovery = new DiscoverySessions<FederatedSearch>(state =>
     JSON.stringify([state.browser, state.garden, state.browserSources, state.gardenSource, [...state.seen]]).length * 2 + state.seen.size * 128
   );
@@ -40,7 +47,9 @@ export class ProviderManager {
     return this.radioBrowser.byCountryPage(countryCode, options);
   }
 
-  byId(provider: Station['provider'], id: string): Promise<Station | null> {
+  byId(provider: Station['provider'], id: string, enableRadioGarden = false): Promise<Station | null> {
+    if (provider === 'radio-garden' && enableRadioGarden) return this.radioGarden.byId(id);
+    if (provider === 'playlist') return this.directories.byId(id);
     if (provider !== 'radio-browser') return Promise.resolve(null);
     return this.radioBrowser.byId(id);
   }
@@ -55,7 +64,8 @@ export class ProviderManager {
 
   async search(query: string, settings: AppSettings, options: SearchOptions = {}): Promise<Station[]> {
     const includeGarden = settings.enableRadioGarden || options.includeExperimental;
-    if (!includeGarden) {
+    const directory = directoryQuery(query);
+    if (!includeGarden && !directory) {
       return this.radioBrowser.search(query, options);
     }
 
@@ -65,6 +75,9 @@ export class ProviderManager {
     let skip = Math.max(0, options.offset ?? 0);
     const limit = options.limit ?? 80;
     const items: Station[] = [];
+    // Bound automatic pagination for a sparse codec filter. Interactive
+    // callers can continue through the returned source cursor themselves.
+    let remaining = directory?.source === 'online' ? 5 : Infinity;
     let cursor: string | undefined;
     do {
       const page = await this.searchPage(query, settings, {...options, limit, cursor});
@@ -72,12 +85,14 @@ export class ProviderManager {
       skip -= start;
       items.push(...page.items.slice(start, start + limit - items.length));
       cursor = page.nextCursor;
-    } while (items.length < limit && cursor);
+    } while (items.length < limit && cursor && --remaining > 0);
     return items;
   }
 
   searchPage(query: string, settings: AppSettings, options: DiscoveryPageOptions = {}): Promise<DiscoveryPage> {
     const includeGarden = settings.enableRadioGarden || options.includeExperimental;
+    const directory = directoryQuery(query);
+    if (directory) return this.directories.searchPage(directory.source, directory.text, options);
     if (!includeGarden) return this.radioBrowser.searchPage(query, options);
     const limit = options.limit ?? 80;
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Discovery page size must be between 1 and 1000.');

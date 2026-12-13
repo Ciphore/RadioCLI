@@ -80,12 +80,12 @@ describe('PlayerController lifecycle', () => {
     finally { await controller.stop(); await mpv.close(); }
   });
 
-  it.each([{provider: 'radio-browser' as const}, {provider: 'radio-garden' as const, duration: 180}, {provider: 'playlist' as const, seekable: false}])('diagnoses live EOF as recoverable (%j)', async media => {
+  it.each([{provider: 'radio-browser' as const}, {provider: 'radio-garden' as const, duration: 180}, {provider: 'playlist' as const, seekable: false}, {provider: 'playlist' as const, id: 'online-42', duration: 180}])('diagnoses live EOF as recoverable (%j)', async media => {
     commandExistsMock.mockImplementation(command => command === 'mpv'); let mpv!: FakeMpvIpc;
     spawnMock.mockImplementation((_command, args) => { mpv = fakeMpvIpc(mpvIpcPath(args), media); return fakeChildProcess() as never; });
     const controller = new PlayerController(() => settings({preferredBackend: 'mpv'}));
     try {
-      await controller.play(station({provider: media.provider}), 'https://streams.example.com/live');
+      await controller.play(station({provider: media.provider, ...('id' in media ? {id: media.id} : {})}), 'https://streams.example.com/live');
       mpv.emitEvent({event: 'end-file', reason: 'eof'});
       await waitUntil(() => controller.getState().state === 'error');
       expect(controller.getState().ready).toBe(false);

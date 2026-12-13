@@ -260,7 +260,7 @@ export class PlayerController {
     await this.stopPlayback();
     assertCurrent();
     this.backend = backend;
-    this.stationIsRadio = station.provider !== 'playlist';
+    this.stationIsRadio = station.provider !== 'playlist' || /^(?:online-\d+|icecast-[a-f0-9]{64})$/.test(station.id);
     this.mpvMediaIsLive = false;
     this.mpvProgress = null;
     this.setState({

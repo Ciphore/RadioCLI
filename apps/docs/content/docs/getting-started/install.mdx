@@ -112,6 +112,8 @@ rehearsal does not verify a physical audio device, an AirPlay receiver, or a liv
 network stream. Repeat this check with `radiocli doctor --playback --json`.
 Dry runs do not launch playback. `mpv` is selected by default everywhere. FFmpeg is
 also selected by default on macOS because it enables experimental AirPlay.
+If standalone mpv is already installed on macOS and neither Homebrew nor MacPorts
+is available, default setup verifies mpv and skips missing FFmpeg tools.
 Native Linux additionally offers an optional experimental AirPlay setup choice.
 It is off by default; `--yes` and `--all` alone do not enable it or change an
 existing AirPlay opt-in. macOS keeps its existing FFmpeg default.
@@ -130,8 +132,9 @@ Choose components (installed items will be skipped):
   Open the RadioCLI TUI for agent playback (macOS will ask the agent app to control Terminal on first use) (Y/n)
 ```
 
-Agent control is off unless you answer yes or pass `--mcp`, because enabling it
-edits the configuration of other applications. That choice and the final
+Agent control is off on a fresh install. Answering no leaves existing MCP
+registrations and preferences unchanged. Answer yes or pass `--mcp` to enable
+agent control, or use `--no-mcp` to remove the registrations. That choice and the final
 playback check are applied even when a package step is declined, fails, or has
 no package manager to run; setup then exits with the package error. A failed
 package does not stop the remaining ones. On apt systems setup refreshes the
@@ -178,7 +181,7 @@ bun add -g @ciphore/radiocli
 The `radiocli` executable still runs on Node.js 22 or newer, even when installed
 with pnpm or Bun.
 
-On macOS with npm, install `mpv` first. Install FFmpeg too if you want AirPlay:
+To install the macOS playback tools manually with Homebrew, run:
 
 ```bash
 brew install mpv
@@ -278,15 +281,20 @@ substitute cron/at jobs with weaker occurrence or snooze guarantees.
 
 ## Windows
 
-Use Windows Terminal or PowerShell with a native Node 22/24 runtime and `mpv`:
+On Windows x64, install Node.js 22 or newer if needed, then open a fresh
+terminal so npm is on PATH. Setup can install mpv through WinGet:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS -e
-winget install --id shinchiro.mpv -e
-npm install -g @ciphore/radiocli
-radiocli setup
-radiocli
 ```
+
+```powershell
+npm.cmd install -g @ciphore/radiocli
+radiocli.cmd setup
+radiocli.cmd
+```
+
+The `.cmd` commands also work when PowerShell blocks script shims.
 
 The WinGet package currently installs `mpv.exe` under `Program Files\MPV Player`
 without adding it to `PATH`. RadioCLI checks that directory and Windows' registered
@@ -303,7 +311,8 @@ scoop install mpv
 
 Windows x86 has a Node 22 route; Node 24 no longer provides it. Windows ARM64
 needs matching native binaries: the WinGet mpv recipe above is x64-only, while
-the Node LTS recipe and Scoop's mpv package have ARM64 routes. These catalogs do not establish
+the Node LTS recipe and Scoop's mpv package have ARM64 routes. Install Scoop
+before running setup on ARM64 so RadioCLI can prefer it over WinGet. These catalogs do not establish
 runtime or audio verification on their own. Windows XP and older Windows
 versions below the standard runtime minimum have no legacy client.
 

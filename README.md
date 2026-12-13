@@ -16,9 +16,10 @@ world without leaving your terminal. No account. No cloud library.
   codec, and bitrate, or browse country lists. The interactive world map uses a
   cached station atlas to find broadcasts around the map cursor and sort them by
   distance. Cached directory results remain available during provider outages.
-- **172 receiver styles:** Switch between braille animation, ASCII geometry,
+- **159 receiver styles:** Switch between braille animation, ASCII geometry,
   waves, fire, cityscapes, and the Gallop display without interrupting
-  playback. Choose from 48 color themes independently. Receivers animate during
+  playback. Type `:v 6` for Starfield or `:receiver ribbon` for Ribbon.
+  Choose from 48 color themes independently. Receivers animate during
   active playback and return to a zero-signal display when audio is inactive.
 - **Listening stats:** A 52-week activity graph, listening time, session counts,
   active days, streaks, and your most-listened station. Stats are recorded locally
@@ -61,6 +62,17 @@ world without leaving your terminal. No account. No cloud library.
 - **Shell commands:** Start background playback by station name, save named
   presets, and watch the current track from your prompt. Shell completion and
   JSON or plain output support interactive use and scripting.
+
+## Search directories
+
+Radio Browser is the default. Radio Garden is experimental and can be enabled in Settings.
+Use a prefix to search a single additional directory in the terminal, CLI or MCP `radio_search`.
+
+- `:search online:jazz` or `radiocli search online:jazz` queries HTTPS stations.
+  [Radio data by Online Radios](https://www.onlineradios.app/radio-api).
+- `:search icecast:ambient` or `radiocli search icecast:ambient` searches the
+  [Xiph Icecast directory](https://dir.xiph.org/) locally. The first download is
+  about 10 MB. Offline and low-bandwidth modes require a cached copy.
 
 ## Quick start
 

@@ -5,7 +5,7 @@ import {TAU, band, clamp, fract, grid, hash, kick, mix, noise, seconds, type Bui
 // shading done by dot density, so nothing is hair-thin and nothing is blocky.
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const BITS = [[1, 8], [2, 16], [4, 32], [64, 128]] as const;
-type Palette = 'fan' | 'accent';
+type Palette = 'fan' | 'accent' | 'hive';
 type Canvas = {dw: number; dh: number; put: (x: number, y: number, hue: number, level: number) => void; stamp: (x: number, y: number, r: number, hue: number, level: number) => void};
 /** A dot canvas. Levels of 1 and above are solid; lower levels are dithered; each cell takes the average hue of its dots. */
 const fine = (f: (c: Canvas, t: number) => void, palette: Palette = 'fan'): Builder => (pulse, width, height, theme) => {
@@ -26,7 +26,10 @@ const fine = (f: (c: Canvas, t: number) => void, palette: Palette = 'fan'): Buil
     let tone = tones.get(key);
     if (!tone) {
       const at = level / 12;
-      if (palette === 'accent') {
+      if (palette === 'hive') {
+        const base = g.paint.fan((hue / 12 - 1) * 0.23);
+        tone = mix(theme === 'mono' ? '#080808' : panelBackground, base, at * (0.62 + 0.38 * hue / 24));
+      } else if (palette === 'accent') {
         // Preserve the pattern's variation as brightness without changing the selected hue.
         tone = g.paint.ink(0.73 - (1 - at) * 0.55 + (hue / 24 - 0.5) * 0.16);
       } else {
@@ -35,7 +38,8 @@ const fine = (f: (c: Canvas, t: number) => void, palette: Palette = 'fan'): Buil
       }
       tones.set(key, tone);
     }
-    g.set(cell % g.w, Math.floor(cell / g.w), String.fromCharCode(0x2800 + bits[cell]!), tone);
+    g.set(cell % g.w, Math.floor(cell / g.w), String.fromCharCode(0x2800 + bits[cell]!), tone,
+      palette === 'hive' ? mix('#080808', tone, 0.19 * counts[cell]! / 8) : undefined);
   }
   return g.finish();
 };
@@ -48,7 +52,7 @@ const field = (f: (u: number, v: number, t: number, x: number, y: number, dw: nu
 const polar = (u: number, v: number): [number, number] => [Math.hypot(u, v) + 1e-4, Math.atan2(v, u)];
 const fbm = (x: number, y: number, seed: number): number => noise(x, y, seed) * 0.55 + noise(x * 2.1, y * 2.1, seed + 1) * 0.3 + noise(x * 4.3, y * 4.3, seed + 2) * 0.15;
 // After Hex Pulse: a honeycomb whose cells fill from the middle outward as the pulse reaches them.
-const hivePulse = field((u, v, t) => { const s = 5.5, q = u * s, row = Math.round(v * s / 0.866), col = Math.round(q - (row & 1) * 0.5), cx = col + (row & 1) * 0.5, cy = row * 0.866, dx = Math.abs(q - cx), dy = Math.abs(v * s - cy), edge = Math.max(dx, dx * 0.5 + dy * 0.866), far = Math.hypot(cx, cy), w = 0.5 + 0.5 * Math.sin(far * 1.2 - t * 3); return edge > 0.39 ? [w * 2 - 1, 1] : edge < 0.3 * w ? [far * 0.3 - 0.7, 0.3 + 0.7 * w] : null; }, 'accent');
+const hivePulse = field((u, v, t) => { const s = 5.5, q = u * s, row = Math.round(v * s / 0.866), col = Math.round(q - (row & 1) * 0.5), cx = col + (row & 1) * 0.5, cy = row * 0.866, dx = Math.abs(q - cx), dy = Math.abs(v * s - cy), edge = Math.max(dx, dx * 0.5 + dy * 0.866), far = Math.hypot(cx, cy), w = 0.5 + 0.5 * Math.sin(far * 1.2 - t * 3); return edge > 0.39 ? [w * 2 - 1, 1] : edge < 0.3 * w ? [far * 0.3 - 0.7, 0.3 + 0.7 * w] : null; }, 'hive');
 // After Galaxy: two arms of stars wound round a bright core, seen at a tilt.
 const spiralArms = field((u, v, t, x, y) => { const [d, a] = polar(u * 0.62, v * 1.5), arm = Math.cos(a * 2 - Math.log(d + 0.04) * 4.4 + t * 0.3), dens = (0.5 + 0.5 * arm) ** 2.2 * Math.exp(-d * 2.2) * 1.5 + Math.exp(-d * d * 90) * 1.3; return hash(x * 1.7, y * 2.9) > 0.996 ? [0, 1.2] : [d * 3 - 1, clamp(dens) * (0.7 + 0.3 * hash(x, y))]; });
 // After Cyclone: rain bands wrapped round a clear eye.

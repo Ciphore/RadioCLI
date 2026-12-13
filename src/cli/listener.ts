@@ -57,7 +57,7 @@ export async function runListenerCommand(command: ListenerCommand, args: string[
     }
     if (/^(radio-browser|radio-garden|playlist):/.test(text)) {
       const split = text.indexOf(':');
-      const station = await providers.byId(text.slice(0, split) as Station['provider'], text.slice(split + 1));
+      const station = await providers.byId(text.slice(0, split) as Station['provider'], text.slice(split + 1), state.settings.enableRadioGarden);
       if (!station) throw new Error(`Station not found: ${clean(text)}. Use radiocli search to find a current ID, or import this station into your library.`);
       if (!matchesFilters(station, filters)) throw new Error('The station does not match those filters.');
       return {station, queue: [station]};

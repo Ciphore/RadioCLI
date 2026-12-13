@@ -16,7 +16,7 @@ export const nightRacer: Game<State> = {
   id: 'night-racer',
   name: 'Night Racer',
   blurb: 'Hold the road and thread the traffic at speed',
-  keys: 'Hold ↑ to accelerate · ←/→ steer · ↓ brake',
+  keys: 'Auto-drive · ←/→ steer · ↑ boost · ↓ brake',
   tickMs: DT * 1000,
   minCols: 20,
   minRows: 6,
@@ -27,14 +27,13 @@ export const nightRacer: Game<State> = {
   },
   step(state, keys, random, input) {
     if (state.over) return;
-    // The wheel turns and the pedals work for as long as their keys are held.
     const down = (key: 'left' | 'right' | 'up' | 'down'): boolean => keys.includes(key) || input?.held.has(key) === true;
-    const throttle = down('down') ? -1.8 : down('up') ? 0.68 : -0.42;
     const wheel = Number(down('right')) - Number(down('left'));
     if (state.crash > 0) { state.crash = Math.max(0, state.crash - DT); return; }
-    const top = Math.abs(state.x) > 1 ? 0.35 : 1;
-    state.speed = clamp(state.speed + throttle * DT, 0, 1);
-    if (state.speed > top) state.speed = Math.max(top, state.speed - 1.6 * DT);
+    const offRoad = Math.abs(state.x) > 1;
+    const target = down('down') ? 0 : offRoad ? 0.35 : down('up') ? 1 : 0.84;
+    const deceleration = down('down') ? 1.8 : offRoad ? 1.6 : 0.42;
+    state.speed += clamp(target - state.speed, -deceleration * DT, 0.85 * DT);
     // Build steering lock progressively and unwind it when the player centers the wheel.
     state.steer += clamp(wheel - state.steer, -7 * DT, 7 * DT);
     const drift = bend(state.travel) * state.speed * state.speed * 0.62;

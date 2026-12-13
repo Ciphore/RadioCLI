@@ -331,7 +331,7 @@ export class AgentRadioService {
     const provider = separator > 0 ? normalized.slice(0, separator) : 'radio-browser';
     const providerId = separator > 0 ? normalized.slice(separator + 1) : normalized;
     if (!['radio-browser', 'radio-garden', 'playlist'].includes(provider)) return undefined;
-    const station = await this.providers.byId(provider as Station['provider'], providerId);
+    const station = await this.providers.byId(provider as Station['provider'], providerId, this.settings().enableRadioGarden);
     if (station) this.remember([station]);
     return station ?? undefined;
   }

@@ -32,6 +32,9 @@ const TAP_MS = 240;
 export function createGameController(): GameController {
   let active: ((command: GameCommand) => void) | null = null;
   let exact = false;
+  // A terminal may send enhanced arrows alongside ordinary printable keys.
+  // A timed Space must not cut a jump short just because Right reported a press.
+  let exactJump: boolean | undefined, exactRun: boolean | undefined;
   const until = new Map<GameKey, number>(), last = new Map<GameKey, number>();
   return {
     current: games[0]!,
@@ -43,11 +46,21 @@ export function createGameController(): GameController {
       return () => { if (active === listener) active = null; };
     },
     key(key, event, now) {
-      // Any event type at all means the terminal speaks the kitty protocol and will report the release too.
       if (event !== undefined) exact = true;
+      if (key === 'left' || key === 'right') exactRun = event !== undefined;
+      if (key === 'up' || key === 'action') exactJump = event !== undefined;
       if (event === 'release') { until.delete(key); last.delete(key); return; }
       const other = OPPOSITE[key];
-      if (other && event === undefined) until.delete(other);
+      if (other && event === undefined) { until.delete(other); last.delete(other); }
+      // During the initial repeat delay, Space/Up can take over the terminal's
+      // single repeat stream. Carry a recent run into takeoff, once per chord.
+      if (this.current.id === 'coin-runner' && (key === 'action' || key === 'up') && (until.get(key) ?? 0) <= now) {
+        for (const direction of ['left', 'right'] as const) {
+          if (until.get(direction) !== Infinity && now - (last.get(direction) ?? -Infinity) <= 340) {
+            until.set(direction, now + 360);
+          }
+        }
+      }
       // Classic terminals often transfer auto-repeat to the second key in a chord.
       // Bridge that interruption once, only for movement that was already active.
       if (event === undefined && !until.has(key)) {
@@ -57,15 +70,19 @@ export function createGameController(): GameController {
       }
       // Auto-repeat arrives every few tens of milliseconds: hold on a little longer than the gap, so the key drops soon after the repeats stop.
       const gap = now - (last.get(key) ?? -Infinity);
-      until.set(key, event !== undefined ? Infinity : now + (gap < 200 ? Math.max(110, Math.min(250, gap * 2.5)) : TAP_MS));
+      // Bridge the initial keyboard repeat delay for crouching. Once repeats
+      // arrive, use the short timeout again so the dinosaur stands up promptly.
+      const initialHold = this.current.id === 'dino-run' && key === 'down' ? 650 : TAP_MS;
+      const duration = gap < 200 ? Math.max(110, Math.min(250, gap * 2.5)) : initialHold;
+      until.set(key, event !== undefined ? Infinity : now + duration);
       last.set(key, now);
     },
     input(now) {
       const held = new Set<GameKey>();
       for (const [key, end] of until) if (end > now) held.add(key); else until.delete(key);
-      return {held, exact};
+      return {held, exact: exactRun ?? exact, exactJump: exactJump ?? exact};
     },
-    letGo() { until.clear(); last.clear(); exact = false; }
+    letGo() { until.clear(); last.clear(); exactRun = exactJump = undefined; exact = false; }
   };
 }
 
@@ -93,6 +110,12 @@ export function handleGameInput(
     return true;
   }
   if (screen !== 'game' || key.ctrl || key.meta || key.tab) return false;
+  // Ink can deliver simultaneous printable keys as a single text chunk.
+  // Only unpack movement and action keys, never a string of app shortcuts.
+  if (input.length > 1 && input.length <= 32 && /^[wasdhjklfx ]+$/i.test(input) && key.eventType === undefined) {
+    for (const character of input) handleGameInput(screen, character, {}, controller, selected, go, now);
+    return true;
+  }
   const command: GameCommand | undefined = key.upArrow ? 'up' : key.downArrow ? 'down' : key.leftArrow ? 'left' : key.rightArrow ? 'right'
     : key.return ? 'confirm' : input === ' ' ? 'action' : input === 'p' ? 'pause' : input === 'r' ? 'restart' : controller.current.digits && /^[1-9]$/.test(input) ? input as GameKey : LETTERS[input.toLowerCase()];
   const held = command === 'confirm' ? 'action' : command === 'pause' || command === 'restart' ? undefined : command;

@@ -185,8 +185,9 @@ when a key comes up, so holds are exact there and letting go of jump early
 makes a shorter hop. Other terminals only report presses and auto-repeat;
 RadioCLI treats a key as held for a moment after each one, so a quick tap moves
 a short step. Coin Runner carries takeoff momentum through a jump when key releases
-are unavailable. In Night Racer, hold Up to accelerate, release to coast to a stop,
-and press Down to brake faster.
+are unavailable. In Dino Run, hold Down to duck or drop quickly from a jump.
+Night Racer accelerates automatically. Steer with Left and Right, hold Up to boost,
+and hold Down to brake. Release the brake to get moving again.
 
 Chess plays a searching computer opponent: it looks several moves ahead,
 follows captures and checks to their end, and takes a couple of seconds over a
@@ -195,10 +196,17 @@ is.
 
 ## Command Palette
 
+Jump to a [receiver style](/receivers) with its gallery number, for example
+`:v 6` for Starfield. You can also type `:receiver starfield` or `:v contour-stack`.
+Press Enter to save the style. Numbers follow the gallery order for your release.
+Use the name if you have a different version installed.
+
 Useful command entries:
 
 ```text
 :search lagos jazz
+:search online:jazz
+:search icecast:ambient
 :country japan
 :codec MP3
 :language spanish

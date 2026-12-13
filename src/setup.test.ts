@@ -106,7 +106,9 @@ describe('RadioCLI setup', () => {
     const hasCommand = (command: string): boolean => available.has(command);
 
     expect(detectPackageManager('darwin', '', hasCommand)).toBe('brew');
-    expect(detectPackageManager('win32', '', hasCommand)).toBe('winget');
+    expect(detectPackageManager('win32', '', hasCommand, {PROCESSOR_ARCHITECTURE: 'AMD64'})).toBe('winget');
+    expect(detectPackageManager('win32', '', hasCommand, {PROCESSOR_ARCHITECTURE: 'ARM64'})).toBe('scoop');
+    expect(mpvInstallCommand('win32', '', {PROCESSOR_ARCHITEW6432: 'ARM64'}, {hasCommand})).toContain('scoop install mpv');
     expect(detectPackageManager('linux', 'ID=ubuntu\nID_LIKE=debian\n', hasCommand)).toBe('apt');
     expect(detectPackageManager('linux', 'ID=fedora\n', hasCommand)).toBe('dnf');
     expect(detectPackageManager('linux', 'ID=arch\n', hasCommand)).toBe('pacman');
@@ -154,6 +156,33 @@ describe('RadioCLI setup', () => {
     expect(detectPackageManager('darwin', '', command => command === 'port')).toBe('port');
     expect(detectPackageManager('darwin', '', command => command === 'port' || command === 'brew')).toBe('brew');
     expect(() => createSetupPlan({platform: 'linux', packageManager: 'port', installed: nothingInstalled, selected: ['mpv']})).toThrow('No verified port playback package recipe');
+  });
+
+  it('leaves MCP clients untouched when the user accepts the interactive defaults', async () => {
+    const {configureMcpIntegrations} = await import('./agent/mcp-install.js');
+    vi.mocked(configureMcpIntegrations).mockClear();
+    const output = Object.assign(new PassThrough(), {isTTY: true});
+    const input = Object.assign(new PassThrough(), {isTTY: true});
+    await runSetup({platform: 'darwin', input, output, hasCommand: () => true,
+      prompt: async (_question, defaultValue) => defaultValue});
+    expect(configureMcpIntegrations).not.toHaveBeenCalled();
+    expect(output.read().toString()).toContain('Verification');
+  });
+
+  it('accepts standalone macOS mpv without requiring a package manager for optional FFmpeg', async () => {
+    const output = new PassThrough();
+    const options = {platform: 'darwin' as const, hasCommand: (name: string) => name === 'mpv', output, input: new PassThrough()};
+    await runSetup({...options, args: ['--yes']});
+    expect(output.read().toString()).toContain('Optional FFmpeg / ffplay skipped');
+    await expect(runSetup({...options, args: ['--yes', '--all']})).rejects.toThrow('No supported system package manager');
+  });
+
+  it('preserves an explicit --all selection in an interactive terminal', async () => {
+    const output = Object.assign(new PassThrough(), {isTTY: true});
+    const input = Object.assign(new PassThrough(), {isTTY: true});
+    await runSetup({platform: 'darwin', args: ['--all', '--dry-run'], input, output,
+      hasCommand: name => name === 'brew', prompt: async () => false});
+    expect(output.read().toString()).toContain('brew install --cask vlc');
   });
 
   it('still configures the agent integration and verifies playback when no package manager exists', async () => {

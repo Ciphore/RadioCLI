@@ -7,8 +7,8 @@ type State = {w: number; h: number; size: number; y: number; vy: number; pipes: 
 // The bird is two tiles long and one and a half high, with its wing up or down.
 const BIRD = [['..kkkk..', '.kyywwk.', 'kyyywkwk', 'kwwyyooo', '.kyyooo.', '..kkkk..'], ['..kkkk..', '.kyywwk.', 'kyyywkwk', 'kyyyyooo', '.kwwooo.', '..kkkk..']];
 const AT = 4, SPACING = 9.5, WIDE = 2.4, LONG = 2, HIGH = 1.5;
-// Motion in tiles and seconds: a sharp flap against heavy gravity, as in the original.
-const DT = 0.03, GRAVITY = 32, FLAP = -11.4, DIVE = 13, PACE = 4.4;
+// A flap rises about 1.7 tiles. Keep the same arc at every terminal size.
+const DT = 0.03, GRAVITY = 26, FLAP = -9.5, DIVE = 10, PACE = 5;
 
 const pipe = (state: State, x: number, random: () => number): Pipe => {
   const previous = state.pipes.at(-1)?.gap ?? state.y - state.open / 2;
@@ -21,14 +21,14 @@ export const flap: Game<State> = {
   name: 'Flap',
   blurb: 'Keep a small bird in the air and thread the gaps between the pipes',
   keys: 'Space or ↑ flap',
-  tickMs: 30,
+  tickMs: DT * 1000,
   minCols: 24,
   minRows: 8,
   create(cols, rows, random) {
     // Measured in square tiles; the bottom tile is the ground.
     const size = Math.max(1, Math.min(Math.floor(rows / 12), Math.floor(cols / 24))), state: State = {w: cols / (size * 2), h: rows / size, size, y: rows / size * 0.4, vy: 0, pipes: [], open: 0, travel: 0, started: false, score: 0, over: false, fall: 0};
     state.open = Math.max(4.2, Math.min(5.4, state.h * 0.44));
-    for (let n = 0; n < Math.ceil(state.w / SPACING) + 2; n++) state.pipes.push(pipe(state, Math.max(state.w * 0.8, 12) + n * SPACING, random));
+    for (let n = 0; n < Math.ceil(state.w / SPACING) + 2; n++) state.pipes.push(pipe(state, Math.min(15, Math.max(state.w * 0.8, 12)) + n * SPACING, random));
     return state;
   },
   step(state, keys, random) {
@@ -37,17 +37,19 @@ export const flap: Game<State> = {
     // The bird hovers until the first flap, so nobody loses before they are ready.
     if (!state.started) { state.travel += DT; state.y = state.h * 0.4 + Math.sin(state.travel * 4) * 0.18; if (!flapped) return; state.started = true; }
     if (state.fall > 0) { state.vy = Math.min(DIVE * 1.4, state.vy + GRAVITY * DT); state.y += state.vy * DT; if (state.y >= state.h - 1 - HIGH || --state.fall === 0) { state.y = Math.min(state.y, state.h - 1 - HIGH); state.over = true; } return; }
-    if (flapped) state.vy = FLAP;
+    // Ignore bursts of auto-repeat immediately after takeoff.
+    if (flapped && state.vy > FLAP + GRAVITY * 0.12) state.vy = FLAP;
     const nextVy = Math.min(DIVE, state.vy + GRAVITY * DT);
     state.y += (state.vy + nextVy) * 0.5 * DT;
     state.vy = nextVy; state.travel += DT;
+    const pace = PACE + Math.min(1.5, state.score * 0.1);
     for (const each of state.pipes) {
-      each.x -= PACE * DT;
+      each.x -= pace * DT;
       if (!each.passed && each.x + WIDE < AT) { each.passed = true; state.score++; }
       if (each.x < AT + LONG - 0.25 && each.x + WIDE > AT + 0.25 && (state.y + 0.2 < each.gap || state.y + HIGH - 0.2 > each.gap + state.open)) state.fall = 60;
     }
     if (state.pipes[0]!.x < -WIDE - 1) { state.pipes.shift(); state.pipes.push(pipe(state, state.pipes[state.pipes.length - 1]!.x + SPACING, random)); }
-    if (state.y < -1) { state.y = -1; state.vy = 0; }
+    if (state.y < 0) { state.y = 0; state.vy = 0; }
     if (state.y > state.h - 1 - HIGH) { state.y = state.h - 1 - HIGH; state.over = true; }
   },
   draw(state, g, look) {

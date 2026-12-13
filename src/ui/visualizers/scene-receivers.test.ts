@@ -4,8 +4,7 @@ import {displayWidth} from '../format.js';
 import {buildVisualizer} from './receiver-visualizers.js';
 import {receiverStyleNames} from './receiver-style-registry.js';
 
-const variations = ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live',
-  'skyline-dawn', 'skyline-rain', 'manhattan-harbor'] as const satisfies readonly ReceiverStyle[];
+const variations = ['golden-gate-live', 'manhattan-harbor', 'seattle-drizzle', 'steam-train', 'wind-turbines', 'koi-pond'] as const satisfies readonly ReceiverStyle[];
 const revised = ['constellation', 'tesseract', 'starfield', 'ripple-tank', 'aurora'] as const satisfies readonly ReceiverStyle[];
 const styles = [...variations, ...revised];
 const playback: PlaybackState = {state: 'playing', backend: 'mpv', message: 'playing', volume: 70, muted: false, ready: true};
@@ -25,11 +24,8 @@ describe('scene variations and revised receivers', () => {
     expect(signatures.size).toBe(styles.length);
   });
 
-  it('keeps each bridge in its own light', () => {
-    expect(colours('golden-gate-fog').has('#d2452f')).toBe(true);
-    expect(colours('golden-gate-night').has('#c2402c')).toBe(true);
-    expect(colours('golden-gate-sunset').has('#3a1418')).toBe(true);
-    for (const style of ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night'] as const) {
+  it('keeps the bridge and harbor palettes independent of the theme', () => {
+    for (const style of ['golden-gate-live', 'manhattan-harbor'] as const) {
       // Places keep their colours whatever the theme, and go grey on mono.
       const backgrounds = (theme: 'ruby' | 'blue'): string => JSON.stringify(frame(style, 60, theme).map(row => (row.segments ?? []).map(segment => [segment.text, segment.backgroundColor])));
       expect(backgrounds('ruby'), style).toBe(backgrounds('blue'));

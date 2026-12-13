@@ -42,8 +42,8 @@ type Mood = {
   sun?: {color: string; visibility: number; x: number; yAboveWater: number};
 };
 /** The bridge, seen side on: two towers, the long sag of the cables, a deck of traffic, and the strait underneath. */
-const bridge = (atmosphere: Mood | ((nowMs: number | undefined) => Mood)): Builder => (pulse, width, height, theme, data) => {
-  const mood = typeof atmosphere === 'function' ? atmosphere(data?.nowMs) : atmosphere;
+const bridge = (atmosphere: (nowMs: number | undefined) => Mood): Builder => (pulse, width, height, theme, data) => {
+  const mood = atmosphere(data?.nowMs);
   const g = grid(width, height, theme);
   const p = pixels(g);
   const t = seconds(pulse);
@@ -134,10 +134,6 @@ const sunset: Mood = {
 };
 const night: Mood = {sky: y => ramp(['#04061a', '#0c1638', '#1c2a5a'], y), water: ['#0a1430', '#04081a'], steel: '#c2402c', shade: '#6e1f18', hills: '#070b18', fog: 0.35, night: 1};
 const daylight: Mood = {...fog, sky: y => ramp(['#4787bd', '#8ac1de', '#d9e5e8'], y), water: ['#41839d', '#225575'], fog: 0.08};
-export const goldenGateFog = bridge(fog);
-export const goldenGateSunset = bridge(sunset);
-export const goldenGateNight = bridge(night);
-
 export const goldenGateLive = bridge(nowMs => {
   const {altitude, progress, morning} = sunAt(nowMs ?? Date.UTC(2026, 0, 1, 20), 37.82, -122.48);
   const light = smooth((altitude + 12) / 12);
@@ -162,109 +158,3 @@ export const goldenGateLive = bridge(nowMs => {
     }
   };
 });
-
-type Tower = {x: number; w: number; top: number; seed: number; crown: number};
-/** A row of towers along a baseline. `crown` picks the roof: flat, stepped, spire or slant. */
-const block = (seed: number, from: number, to: number, base: number, low: number, high: number, wide: [number, number]): Tower[] => {
-  const towers: Tower[] = [];
-  for (let x = from, n = 0; x < to; n++) {
-    const w = wide[0] + Math.floor(hash(seed + n, 1) * (wide[1] - wide[0] + 1));
-    towers.push({x, w, top: base - Math.round(low + (high - low) * hash(seed + n, 2) ** 1.6), seed: seed + n, crown: Math.floor(hash(seed + n, 3) * 4)});
-    x += w + (hash(seed + n, 4) > 0.7 ? 1 : 0);
-  }
-  return towers;
-};
-const roofline = (tower: Tower, dx: number): number => {
-  const mid = Math.abs(dx - (tower.w - 1) / 2);
-  if (tower.crown === 1) return tower.top - (mid < tower.w * 0.3 ? 2 : mid < tower.w * 0.42 ? 1 : 0);
-  if (tower.crown === 2) return tower.top - (mid < 0.6 ? 5 : mid < tower.w * 0.25 ? 2 : 0);
-  if (tower.crown === 3) return tower.top - Math.round((tower.w - 1 - dx) * 0.5);
-  return tower.top;
-};
-const raise = (p: Pixels, towers: Tower[], base: number, shift: number, paint: (tower: Tower, dx: number, y: number, roof: number) => string | undefined): void => {
-  for (const tower of towers) for (let dx = 0; dx < tower.w; dx++) {
-    const x = tower.x + dx - shift;
-    if (x < 0 || x >= p.pw) continue;
-    const roof = roofline(tower, dx);
-    for (let y = Math.max(0, roof); y < base; y++) { const tone = paint(tower, dx, y, roof); if (tone) p.px(x, y, tone); }
-  }
-};
-const windowAt = (tower: Tower, dx: number, y: number, base: number): boolean => dx % 2 === 1 && dx < tower.w - 1 && (base - y) % 2 === 0 && y > tower.top + 1;
-
-// The city waking: the sun comes up behind the towers, the sky warms, and the last lit windows go out one at a time.
-export const skylineDawn: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = tint(theme);
-  const base = p.ph - Math.max(1, Math.round(p.ph * 0.08));
-  const day = smooth((t % 40) / 30);
-  const sky = (y: number): string => c(mix(ramp(['#1a1c4a', '#5a3a78', '#d9705a', '#ffb070'], y / base), ramp(['#5fa0e0', '#a8cdf0', '#ffe3b0', '#fff0c8'], y / base), day));
-  wash(p, y => y < base ? sky(y) : c(mix('#1c1a2c', '#3a3a4a', day)));
-  const sunY = base - day * p.ph * 0.55 + 2, sunX = p.pw * 0.5, sunR = Math.max(2, p.ph * 0.16);
-  orb(p, sunX, sunY, sunR * 2.4, (d, _, y) => y < base ? mix(sky(y), c('#fff2c0'), 0.5 * (1 - d) ** 1.6) : undefined);
-  orb(p, sunX, sunY, sunR, (_, __, y) => y < base ? c('#fff6d8') : undefined);
-  for (let cloud = 0; cloud < 4; cloud++) {
-    const cx = ((hash(cloud, 1) * p.pw + t * (0.6 + hash(cloud, 2))) % (p.pw + 30)) - 15, cy = p.ph * (0.1 + 0.25 * hash(cloud, 3));
-    for (let dx = -9; dx <= 9; dx++) for (let dy = 0; dy < 2; dy++) if (Math.abs(dx) < 9 - dy * 4) p.px(Math.round(cx + dx), Math.round(cy - dy), mix(sky(cy), c('#ffd9c0'), 0.55));
-  }
-  const far = block(100, -4, p.pw, base, p.ph * 0.2, p.ph * 0.5, [4, 8]), near = block(300, -4, p.pw, base, p.ph * 0.15, p.ph * 0.72, [5, 11]);
-  const hazy = c(mix('#5a4a7a', '#9fb6d0', day));
-  raise(p, far, base, 0, (_, __, y) => mix(hazy, sky(y), 0.35));
-  raise(p, near, base, 0, (tower, dx, y, roof) => {
-    const lit = windowAt(tower, dx, y, base) && hash(tower.seed * 13 + dx, y) > 0.35 + day * 0.75;
-    const face = mix(c('#17142a'), c('#3c4660'), day * (dx < tower.w / 2 ? 1 : 0.55));
-    return y === roof ? mix(face, c('#ffd9a0'), 0.5 * day) : lit ? c('#ffd27a') : face;
-  });
-  for (let bird = 0; bird < 5; bird++) {
-    const bx = Math.round(fract(t * 0.02 + bird * 0.07) * (p.pw + 20) - 10), by = Math.round(p.ph * 0.18 + bird * 1.6 + Math.sin(t + bird) * 1.5);
-    const flap = Math.sin(t * 6 + bird) > 0 ? -1 : 0;
-    p.px(bx - 1, by + flap, c('#20202c')); p.px(bx, by, c('#20202c')); p.px(bx + 1, by + flap, c('#20202c'));
-  }
-  p.flush();
-  return g.finish();
-};
-
-// The same streets in a downpour: slanting rain, lightning behind the towers, and every light doubled on the wet road.
-export const skylineRain: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = tint(theme);
-  const base = Math.round(p.ph * 0.7);
-  const strike = Math.floor(t / 3.7), since = t - strike * 3.7;
-  const flash = hash(strike, 1) > 0.35 ? Math.max(0, 1 - since * 4) * (fract(since * 9) < 0.6 ? 1 : 0.3) : 0;
-  const sky = (y: number): string => mix(c(mix('#0b0f1c', '#1d2638', y / base)), c('#cfd8ff'), flash * 0.55);
-  wash(p, y => y < base ? sky(y) : c('#080b14'));
-  if (flash > 0.2) {
-    let bx = p.pw * (0.2 + 0.6 * hash(strike, 2));
-    for (let y = 0; y < base * 0.8; y++) { bx += (hash(strike * 7 + y, 3) - 0.5) * 2.6; p.px(Math.round(bx), y, '#ffffff'); }
-  }
-  const shift = Math.floor(t * 3);
-  const far = block(500, 0, p.pw * 3, base, p.ph * 0.18, p.ph * 0.4, [4, 8]), near = block(700, 0, p.pw * 3, base, p.ph * 0.12, p.ph * 0.6, [5, 10]);
-  const wrap = (towers: Tower[], speed: number): number => Math.floor(shift * speed) % Math.max(1, towers.at(-1)!.x + towers.at(-1)!.w - p.pw);
-  raise(p, far, base, wrap(far, 0.4), (_, __, y) => mix(c('#141a2a'), sky(y), 0.5));
-  const signs = [c('#ff3b6b'), c('#35d0ff'), c('#ffd23a'), g.paint.accent];
-  raise(p, near, base, wrap(near, 1), (tower, dx, y) => {
-    const lit = windowAt(tower, dx, y, base) && hash(tower.seed * 13 + dx, y) > 0.55;
-    const sign = tower.crown === 0 && dx === 0 && y > tower.top + 1 && y < tower.top + 7;
-    return sign ? mix(signs[tower.seed % 4]!, '#000000', hash(tower.seed, Math.floor(t * 5)) > 0.9 ? 0.7 : 0) : lit ? c('#ffcf70') : mix(c('#06080f'), c('#cfd8ff'), flash * 0.2);
-  });
-  // The road is a dark mirror: columns above are repeated below, stretched, shaken and dimmed.
-  for (let y = base; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const source = p.at(x + Math.round(Math.sin(y * 2.1 + t * 3 + x * 0.2) * 1.2), base - 1 - Math.floor((y - base) * 1.6));
-    if (source) p.px(x, y, mix(c('#080b14'), source, 0.5 * (1 - (y - base) / (p.ph - base) * 0.6)));
-  }
-  for (let car = 0; car < 3; car++) {
-    const way = car % 2 ? 1 : -1, x = Math.round((((hash(car, 5) + way * t * 0.07 * (1 + car * 0.3)) % 1) + 1) % 1 * (p.pw + 10)) - 5, y = base + 1 + car;
-    for (let dx = 0; dx < 4; dx++) p.px(x + dx, y, dx === (way > 0 ? 3 : 0) ? c('#fff3c0') : dx === (way > 0 ? 0 : 3) ? c('#ff3030') : c('#1a1f2c'));
-  }
-  for (let drop = 0; drop < p.pw * p.ph / 14; drop++) {
-    const fall = fract(hash(drop, 6) + t * (1.1 + 0.6 * hash(drop, 7)));
-    const x = Math.floor(hash(drop, 8) * (p.pw + 10) - fall * 6), y = Math.floor(fall * p.ph);
-    const under = p.at(x, y);
-    if (under) { p.px(x, y, mix(under, c('#b9c6e6'), 0.4)); p.px(x + 1, y - 1, mix(p.at(x + 1, y - 1) ?? under, c('#b9c6e6'), 0.25)); }
-  }
-  p.flush();
-  return g.finish();
-};

@@ -1,3 +1,4 @@
+import {receiverEdition, receiverNumber} from '../visualizers/receiver-style-registry.js';
 import React from 'react';
 import {Box, Text} from 'ink';
 import {defaultAgentControlSettings, type AirPlayDevice, type AppSettings, type PlaybackDiagnostics, type PlaybackState, type ThemeName, type UpdateCheckState} from '../../types.js';
@@ -157,7 +158,7 @@ export function settingValue(
     case 'Cycle display color':
       return settings.theme;
     case 'Cycle receiver style':
-      return settings.receiverStyle;
+      return `#${receiverNumber(settings.receiverStyle)} ${settings.receiverStyle}${receiverEdition(settings.receiverStyle) ? ' · ' + receiverEdition(settings.receiverStyle) : ''}`;
     case 'Toggle Radio Garden experimental adapter':
       return settings.enableRadioGarden ? 'on' : 'off';
     case 'Toggle nearby location lookup':

@@ -138,7 +138,7 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     const registry = rendered.names;
     assert.equal(rendered.defaultStyle, 'ultracode');
     assert.deepEqual(registry.slice(0, 4), ['ultracode', 'pulse-grid', 'hex-pulse', 'moire']);
-    assert.equal(registry.length, 172);
+    assert.equal(registry.length, 159);
     assert.equal(new Set(registry).size, registry.length);
     for (const style of ['gallop-fine', 'alpine', 'boat-lake', 'crossfade']) {
       assert.ok(registry.includes(style), `Missing receiver style ${style}.`);
@@ -180,7 +180,7 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     // just as the preview did, including Windows sharing-violation retries.
     const {replaceFileSync} = await import(pathToFileURL(join(packageRoot, 'dist', 'storage', 'replace-file.js')).href);
     const preference = `${file}.receiver-v3.json`;
-    for (const receiverStyle of ['minidisc', 'manhattan-snow', 'breathe']) {
+    for (const receiverStyle of ['minidisc', 'manhattan-snow', 'breathe', 'paddle-ball', 'chess-match', 'heartbeat', 'falling-blocks', 'infinity-mirror', 'hourglass']) {
       writeFileSync(`${preference}.tmp`, JSON.stringify({version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'}));
       replaceFileSync(`${preference}.tmp`, preference);
       const migrated = await candidate.call('snapshot');

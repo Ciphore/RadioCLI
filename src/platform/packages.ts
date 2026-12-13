@@ -45,7 +45,12 @@ export function detectPackageManager(
   const host = identifyPlatform({platform, osRelease, env});
   if (host.id === 'termux') return hasCommand('pkg') ? 'termux-pkg' : null;
   if (platform === 'darwin') return firstAvailable(['brew', 'port'], hasCommand);
-  if (platform === 'win32') return firstAvailable(['winget', 'scoop', 'choco'], hasCommand);
+  if (platform === 'win32') {
+    // Prefer Scoop's native mpv package over the x64 WinGet installer on ARM.
+    const architecture = env.PROCESSOR_ARCHITEW6432 || env.PROCESSOR_ARCHITECTURE || (process.platform === 'win32' ? host.arch : '');
+    return firstAvailable<SetupPackageManager>(architecture.toLowerCase() === 'arm64'
+      ? ['scoop', 'winget', 'choco'] : ['winget', 'scoop', 'choco'], hasCommand);
+  }
   if (platform === 'freebsd') return hasCommand('pkg') ? 'pkg' : null;
   if (platform === 'openbsd') return hasCommand('pkg_add') ? 'pkg_add' : null;
   // pkg on Solaris/illumos is IPS, not the FreeBSD installer.
@@ -190,12 +195,14 @@ export function packageManagerElevation(hasCommand: (command: string) => boolean
   return isRoot ? null : firstAvailable(['sudo', 'doas'], hasCommand);
 }
 
+export function aptIndexRefresh(elevation: 'sudo' | 'doas' | null): SetupCommand {
+  const args = elevation ? ['apt-get', 'update'] : ['update'];
+  const program = elevation ?? 'apt-get';
+  return {component: null, label: 'apt package index', program, args, display: [program, ...args].join(' '), optional: true};
+}
+
 export function packageInstallPrerequisites(manager: SetupPackageManager, components: SetupComponent[], {elevation = null}: {elevation?: 'sudo' | 'doas' | null} = {}): SetupCommand[] {
-  if (manager === 'apt' && components.length > 0) {
-    const args = elevation ? ['apt-get', 'update'] : ['update'];
-    const program = elevation ?? 'apt-get';
-    return [{component: null, label: 'apt package index', program, args, display: [program, ...args].join(' '), optional: true}];
-  }
+  if (manager === 'apt' && components.length > 0) return [aptIndexRefresh(elevation)];
   if (manager !== 'scoop' || !components.some(component => component === 'mpv' || component === 'vlc')) return [];
   return [{component: null, label: 'Scoop extras bucket', program: 'scoop', args: ['bucket', 'add', 'extras'], display: 'scoop bucket add extras', optional: true}];
 }

@@ -36,8 +36,8 @@ const places: Record<Exclude<(typeof live)[number], 'lighthouse'>, [number, numb
 describe('fine, glowing and live receivers', () => {
   it('registers every scene as its own animated receiver', () => {
     expect(live).toHaveLength(10);
-    expect(lumen).toHaveLength(8);
-    expect(fine).toHaveLength(12);
+    expect(lumen).toHaveLength(7);
+    expect(fine).toHaveLength(13);
     const signatures = new Set<string>();
     for (const style of styles) {
       expect(receiverStyleNames).toContain(style);
@@ -77,6 +77,10 @@ describe('fine, glowing and live receivers', () => {
     const sample = (rows: ReturnType<typeof at>): number => { const all = colours(rows); return all.reduce((sum, c) => sum + parseInt(c.slice(1, 3), 16), 0) / all.length; };
     expect(sample(at(local(12)))).toBeGreaterThan(sample(at(local(1))) * 1.5);
     expect(at(local(12))).not.toEqual(at(local(19)));
+  });
+
+  it('labels the tourbillon movement', () => {
+    expect(glyphs('tourbillon')).toMatch(/TOURBILLON[\s\S]*28800 VPH[\s\S]*21 JEWELS/);
   });
 
   it('sets the train and the car going once, then keeps them going', () => {

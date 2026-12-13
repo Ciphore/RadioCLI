@@ -152,35 +152,6 @@ const laserShow: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Two mirrors face to face: a frame of lamps repeated into the distance, each reflection smaller, dimmer and a little further round the chase.
-const infinityMirror: Builder = (pulse, width, height, theme) => {
-  const {g, L, hue, cx, cy} = stage(width, height, theme, 0.09);
-  const t = seconds(pulse), depth = 13, glide = fract(t * 0.3);
-  const across = Math.max(4, Math.round(g.w / 5)), down = Math.max(2, Math.round(g.h / 1.7));
-  // Every reflection carries the same lamps, so they line up into rows running to the vanishing point.
-  for (let layer = depth - 1; layer >= 0; layer--) {
-    // Frames slide toward the viewer and are replaced at the far end, so the tunnel never stops arriving.
-    const step = layer + 1 - glide, far = step / depth, shrink = 0.83 ** step;
-    const hx = Math.max(0.5, (L.dw / 2 - 1) * shrink), hy = Math.max(0.5, (L.dh / 2 - 1) * shrink);
-    const x = cx + Math.sin(t * 0.42) * far * L.dw * 0.08, y = cy + Math.cos(t * 0.31) * far * L.dh * 0.08;
-    const strength = clamp(1.08 - far) ** 1.4 * (layer === 0 ? smooth((1 - glide) * 4) : 1), big = shrink > 0.6;
-    const corners: [number, number][] = [[x - hx, y - hy], [x + hx, y - hy], [x + hx, y + hy], [x - hx, y + hy]];
-    for (let side = 0; side < 4; side++) {
-      const [x0, y0] = corners[side]!, [x1, y1] = corners[(side + 1) % 4]!, lamps = side % 2 ? down : across;
-      L.line(x0, y0, x1, y1, hue(0), strength * 0.1);
-      for (let n = 0; n < lamps; n++) {
-        const lx = x0 + (x1 - x0) * (n + 0.5) / lamps, ly = y0 + (y1 - y0) * (n + 0.5) / lamps;
-        const round = (side % 2 ? across + n : n) + (side > 1 ? across + down : 0), chase = (round + layer * 2 + Math.floor(t * 7)) % 7 === 0;
-        const tint = hue(tri(round / (across + down) * 0.5 + t * 0.05 + far * 0.6) * 2 - 1), glow = strength * (chase ? 0.25 : 1);
-        L.dot(lx, ly, tint, glow);
-        if (big) { L.dot(lx + 1, ly, tint, glow); L.dot(lx, ly + 1, tint, glow); L.dot(lx + 1, ly + 1, tint, glow); }
-      }
-    }
-  }
-  L.flush();
-  return g.finish();
-};
-
 /** The car behind the dials: where it is in its drive at a time in seconds from setting off. */
 const drive = (t: number): {speed: number; rpm: number; gear: number; passing: number} => {
   const speedAt = (when: number): number => {
@@ -247,72 +218,42 @@ const carTachometer: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// The heart of a mechanical watch: a balance swinging against its hairspring, the escapement letting the train through one tooth
-// at a time, and the whole cage turning slowly round it.
+// A rotating cage with a spring-mounted balance. All angles vary continuously.
 const tourbillon: Builder = (pulse, width, height, theme) => {
-  const {g, L, hue, cx, cy} = stage(width, height, theme, 0.08);
-  const t = seconds(pulse), c = sceneColors(theme), mono = theme === 'mono';
-  const gold = mono ? 0xd4d4d4 : 0xe0b354, steel = mono ? 0xa8a8a8 : 0x9aa8be, blue = hue(0.3), ruby = mono ? 0xf2f2f2 : 0xe82848;
-  const U = Math.max(4, Math.min(L.dh * 0.46, L.dw * 0.2));
-  // Three beats a second. Between beats the train is locked; on each one it jumps a tooth, and the watch ticks.
-  const beats = t * 3, since = fract(beats), tick = Math.floor(beats) + smooth(since * 3.2), ring = Math.exp(-since * 5);
-  const swing = 1.45 * Math.sin(beats * Math.PI), turn = tick * TAU / 90;
-  const gear = (gx: number, gy: number, radius: number, teeth: number, angle: number, tone: number, spokes: number, strength = 0.8): void => {
-    const steps = teeth * 6;
-    let px = 0, py = 0;
-    for (let i = 0; i <= steps; i++) {
-      const a = angle + i / steps * TAU, tooth = (i % 6) < 3 ? radius : radius * 0.88, x = gx + Math.cos(a) * tooth, y = gy + Math.sin(a) * tooth;
-      if (i > 0) L.line(px, py, x, y, tone, strength);
-      px = x; py = y;
+  const {g, L, hue, cx, cy} = stage(width, height, theme, 0.09);
+  const t = seconds(pulse), turn = t * TAU / 18, swing = Math.sin(t * 4) * 0.86;
+  const radius = Math.min(L.dh, L.dw) * 0.46, brass = 0xe5b65e, steel = hue(0.12);
+  const ring = (r: number, color: number, power: number) => {
+    const steps = Math.ceil(TAU * r * 1.4);
+    for (let i = 0; i < steps; i++) {
+      const a = i * TAU / steps;
+      L.dot(cx + r * Math.cos(a), cy + r * Math.sin(a), color, power);
     }
-    for (let i = 0; i < radius * 5; i++) { const a = i / (radius * 5) * TAU; L.dot(gx + Math.cos(a) * radius * 0.72, gy + Math.sin(a) * radius * 0.72, tone, strength * 0.7); L.dot(gx + Math.cos(a) * radius * 0.2, gy + Math.sin(a) * radius * 0.2, tone, strength); }
-    for (let spoke = 0; spoke < spokes; spoke++) { const a = angle + spoke / spokes * TAU; L.line(gx + Math.cos(a) * radius * 0.2, gy + Math.sin(a) * radius * 0.2, gx + Math.cos(a) * radius * 0.72, gy + Math.sin(a) * radius * 0.72, tone, strength * 0.8); }
   };
-  // The going train: barrel on the left, then two wheels stepping down to the cage; every one moves on the tick.
-  const barrel = U * 0.74, third = U * 0.46, seconds2 = U * 0.56;
-  const bx = cx - (U + barrel) * 0.97, by = cy - U * 0.16, tx = cx + (U + third) * 0.86, ty = cy - U * 0.56, sx = cx + (U + seconds2) * 1.0, sy = cy + U * 0.42;
-  if (g.w >= 44) {
-    gear(bx, by, barrel, 20, -turn * 1.4, steel, 5, 0.6);
-    for (let coil = 0; coil < barrel * 14; coil++) { const k = coil / (barrel * 14), a = k * TAU * 3.5 - turn * 1.4; L.dot(bx + Math.cos(a) * barrel * (0.24 + 0.44 * k), by + Math.sin(a) * barrel * (0.24 + 0.44 * k), steel, 0.35); }
-    gear(tx, ty, third, 12, -turn * 3.2 + 0.2, gold, 4, 0.65);
-    gear(sx, sy, seconds2, 14, turn * 2.6, gold, 4, 0.6);
-    const hand = Math.floor(beats / 3) * TAU / 60 + smooth(clamp(fract(beats / 3) * 6)) * TAU / 60 - Math.PI / 2;
-    L.line(sx - Math.cos(hand) * seconds2 * 0.2, sy - Math.sin(hand) * seconds2 * 0.2, sx + Math.cos(hand) * seconds2 * 0.82, sy + Math.sin(hand) * seconds2 * 0.82, blue, 1);
+  ring(radius, brass, 0.65);
+  ring(radius * 0.76, steel, 0.95);
+  for (let i = 0; i < 12; i++) {
+    const a = i * TAU / 12, x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+    L.line(cx + x * 0.91, cy + y * 0.91, cx + x, cy + y, brass, 0.85);
   }
-  // The cage: a ring and three arms that carry the escapement round once a minute and a half.
-  gear(cx, cy, U, 30, turn, gold, 0, 0.75);
-  for (let arm = 0; arm < 3; arm++) { const a = turn + arm / 3 * TAU; L.line(cx + Math.cos(a) * U * 0.72, cy + Math.sin(a) * U * 0.72, cx + Math.cos(a + 0.5) * U * 0.3, cy + Math.sin(a + 0.5) * U * 0.3, gold, 0.7); }
-  // Escape wheel and pallet fork ride on the cage; the fork flicks across at each end of the balance's swing.
-  const ex = cx + Math.cos(turn + 2.2) * U * 0.47, ey = cy + Math.sin(turn + 2.2) * U * 0.47, escape = U * 0.2;
-  gear(ex, ey, escape, 8, tick * TAU / 16, steel, 4, 0.9);
-  const fork = turn + 2.2 + Math.PI + (swing > 0 ? 1 : -1) * 0.32 * smooth(Math.abs(swing) * 2.5);
-  L.line(ex + Math.cos(fork) * escape * 1.1, ey + Math.sin(fork) * escape * 1.1, ex + Math.cos(fork) * U * 0.44, ey + Math.sin(fork) * U * 0.44, steel, 0.9);
-  for (const horn of [-0.5, 0.5]) L.line(ex + Math.cos(fork) * escape * 1.1, ey + Math.sin(fork) * escape * 1.1, ex + Math.cos(fork + horn * 1.6) * escape * 1.05, ey + Math.sin(fork + horn * 1.6) * escape * 1.05, ruby, 1);
-  // The balance: a heavy rim with its timing screws, swinging nearly three quarters of a turn each way.
-  const rim = U * 0.6;
-  for (let i = 0; i < rim * 7; i++) { const a = i / (rim * 7) * TAU; L.dot(cx + Math.cos(a) * rim, cy + Math.sin(a) * rim, blue, 1); L.dot(cx + Math.cos(a) * (rim - 1.2), cy + Math.sin(a) * (rim - 1.2), blue, 0.75); }
-  for (let spoke = 0; spoke < 2; spoke++) { const a = swing + turn + spoke * Math.PI / 2; L.line(cx - Math.cos(a) * rim, cy - Math.sin(a) * rim, cx + Math.cos(a) * rim, cy + Math.sin(a) * rim, blue, 0.9); }
-  for (let screw = 0; screw < 8; screw++) { const a = swing + turn + screw / 8 * TAU + 0.39; for (const out of [1.5, 2.6]) L.dot(cx + Math.cos(a) * (rim + out), cy + Math.sin(a) * (rim + out), gold, 1); }
-  // The hairspring is pinned at its outer end and turns with the balance at its inner one, so it winds and unwinds as it breathes.
-  let hx = 0, hy = 0;
-  for (let i = 0; i <= 90; i++) {
-    const k = i / 90, a = turn + k * TAU * 3.4 + swing * (1 - k), radius = rim * (0.1 + 0.62 * k) * (1 + 0.07 * (1 - k) * Math.sin(beats * Math.PI));
-    const x = cx + Math.cos(a) * radius, y = cy + Math.sin(a) * radius;
-    if (i > 0) L.line(hx, hy, x, y, hue(-0.2), 0.7);
-    hx = x; hy = y;
+  for (let i = 0; i < 3; i++) {
+    const a = turn + i * TAU / 3, x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+    L.line(cx + x * 0.12, cy + y * 0.12, cx + x * 0.88, cy + y * 0.88, brass, 0.85);
+    L.shine(cx + x * 0.87, cy + y * 0.87, brass, 0.6);
   }
-  L.shine(cx, cy, blue, 0.2 + 0.7 * ring);
-  L.shine(ex, ey, ruby, 0.5 * ring);
+  const steps = Math.ceil(radius * 9);
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps, a = turn + 2.5 * TAU * f + swing * (1 - f);
+    const r = radius * (0.09 + 0.55 * f);
+    L.dot(cx + r * Math.cos(a), cy + r * Math.sin(a), steel, 0.8);
+  }
+  L.shine(cx, cy, 0xf44564, 0.8);
   L.flush();
-  const jewels: [number, number][] = [[cx, cy], [ex, ey]];
-  if (g.w >= 44) jewels.push([bx, by], [tx, ty], [sx, sy]);
-  jewels.forEach(([jx, jy], index) => g.set(Math.round(jx / 2), Math.round(jy / 4), '●', index === 0 && ring > 0.5 ? '#ffffff' : c('#e82848'), undefined, true));
-  if (g.w >= 32 && g.h >= 6) {
-    const ink = (level: number): string => mono ? c(g.paint.ink(level)) : g.paint.ink(level);
-    g.write(2, 0, 'TOURBILLON', mono ? '#d4d4d4' : '#e0b354');
-    g.write(g.w - 11, 0, '28800 VPH', ink(0.6));
-    g.write(2, g.h - 1, 'SWISS MADE', ink(0.4));
-    g.write(g.w - 11, g.h - 1, '21 JEWELS', c('#e82848'));
+  g.set(Math.floor(cx / 2), Math.floor(cy / 4), '●', sceneColors(theme)('#f44564'));
+  if (g.w >= 44 && g.h >= 6) {
+    g.write(2, 0, 'TOURBILLON', sceneColors(theme)('#e0b354'));
+    g.write(g.w - 11, 0, '28800 VPH', g.paint.ink(0.6));
+    g.write(g.w - 11, g.h - 1, '21 JEWELS', g.paint.ink(0.55));
   }
   return g.finish();
 };
@@ -323,7 +264,6 @@ export const lumenReceiverBuilders = {
   ridgeline,
   afterglow,
   'laser-show': laserShow,
-  'infinity-mirror': infinityMirror,
   'car-tachometer': carTachometer,
   tourbillon
 };

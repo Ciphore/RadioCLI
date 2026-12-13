@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {describe, expect, it} from 'vitest';
 import {defaultReceiverStyle, receiverStyleNames, type PlaybackState, type ReceiverStyle, type Station} from '../../types.js';
 import {buildVisualizer, visualizerHeight} from './receiver-visualizers.js';
-import {migrateReceiverStyle} from './receiver-style-registry.js';
+import {migrateReceiverStyle, receiverEdition} from './receiver-style-registry.js';
 
 const station: Station = {
   id: 'station-1',
@@ -230,36 +230,36 @@ describe('receiver visualizers', () => {
 
   it('starts with the featured receivers and groups the rest by appearance', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
-    expect(receiverStyleNames).toHaveLength(172);
+    expect(receiverStyleNames).toHaveLength(159);
     expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
-    const featured = [
-      'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither',
-      'spiral-arms', 'cyclone', 'vfd-spectrum', 'eye-wall', 'gallop-fine',
-      'geiss-vortex', 'radial-spectrum', 'spirograph', 'harmonograph-ii', 'lorenz-ii',
-      'goniometer', 'flyover', 'cube', 'spinning-donut', 'gem',
-      'twister', 'neural-net', 'silk-ii', 'caustics-ii', 'spectrum-fall',
-      'leds-ii', 'pixel-crush', 'lichtenstein', 'circuit-traces', 'matrix-ii',
-      'bounce', 'nebula', 'star-nursery', 'starfield', 'liftoff', 'gta-vi-sunset'
-    ];
-    expect(receiverStyleNames.slice(0, featured.length)).toEqual(featured);
+    expect(receiverStyleNames.slice(0, 9)).toEqual([
+      'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither', 'starfield', 'spiral-arms', 'cyclone', 'vfd-spectrum'
+    ]);
+    expect(receiverStyleNames.filter(receiverEdition)).toEqual([
+      'christmas-lights', 'wreath', 'candy-cane', 'christmas-tree', 'merry-christmas', 'santa-claus', 'santa-sleigh', 'new-year',
+      'fireworks-skyline', 'fireworks-ii'
+    ]);
     const groups = [
       ['lissajous', 'phase-scope', 'avs-superscope'],
-      ['silk', 'ribbon'],
-      ['falling-blocks', 'paddle-ball', 'maze-3d'],
-      ['moon-jellies', 'koi-pond', 'boat-lake', 'sumi-ocean'],
-      ['golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night', 'golden-gate-live'],
-      ['skyline-rain', 'tokyo-rain', 'seattle-drizzle', 'chicago-snow']
+      ['silk', 'afterglow'],
+      ['bubble-wrap', 'maze-3d'],
+      ['nebula', 'star-nursery', 'gta-vi-sunset', 'liftoff', 'ribbon', 'newton', 'cascade', 'fire', 'fireside'],
+      ['pop-panels', 'pop-city', 'disco', 'planetarium', 'aurora', 'paper-lanterns', 'balloon-fiesta', 'kites'],
+      ['wind-turbines', 'train-window', 'steam-train', 'night-drive', 'alpine', 'lighthouse', 'stormfront'],
+      ['golden-gate-live', 'pier-lights', 'manhattan-harbor', 'hong-kong-harbor', 'sydney-harbor'],
+      ['seattle-drizzle', 'chicago-snow', 'cairo', 'kyoto-lanterns', 'istanbul-dusk']
     ] as const;
     for (const group of groups) {
       const start = receiverStyleNames.indexOf(group[0]);
-      expect(start).toBeGreaterThanOrEqual(featured.length);
+      expect(start).toBeGreaterThan(9);
       expect(receiverStyleNames.slice(start, start + group.length)).toEqual(group);
     }
-    expect(receiverStyleNames.at(-1)).toBe('santa-sleigh');
+    expect(receiverStyleNames.slice(-2)).toEqual(['fireworks-skyline', 'fireworks-ii']);
   });
 
   it('retires the rejected receivers and migrates their saved IDs', () => {
     const retired = [
+      'infinity-mirror', 'falling-blocks', 'hourglass',
       'tracker', 'teletext', 'slime-mold', 'starry-night', 'seurat', 'rothko',
       'tape-loading', 'etch-a-sketch', 'gallop-silhouette', 'gallop-neon', 'gallop-quad', 'skyline-synth',
       'chimney', 'gingerbread', 'nutcracker', 'snowman', 'winamp', 'graphic-eq',
@@ -274,7 +274,7 @@ describe('receiver visualizers', () => {
       'oel-jet', 'advent-calendar', 'stormfront-ii', 'ferris-wheel', 'havana-sunset', 'dubai-dusk',
       'paris-dawn', 'asteroids', 'coffee-steam',
       'loom-weave', 'kilim', 'vhs', 'television-wall', 'liftoff-ii', 'candy-lane',
-      'sea-beacon', 'boat-lake-ii', 'tide-clock', 'golden-gate', 'drive-in', 'cd-changer',
+      'sea-beacon', 'boat-lake-ii', 'tide-clock', 'drive-in', 'cd-changer',
       'bonsai', 'radial-eq-ii', 'harmonograph-ink', 'torus-knot', 'g-force-flow',
       'topo-map', 'seismograph', 'nebula-ii', 'alpine-ii',
       'galaxy-ii', 'chladni-ii', 'flyover-ii', 'fractal-tree-ii', 'vasarely', 'pollock',
@@ -309,7 +309,7 @@ describe('receiver visualizers', () => {
       'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
       'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led',
       'breathe', 'phyllotaxis', 'kaleidoscope', 'epicycles', 'gyroscope', 'plenoptic',
-      'silk-fold', 'bars-and-waves', 'subway-map'
+      'silk-fold', 'bars-and-waves', 'subway-map', 'paddle-ball', 'chess-match', 'heartbeat'
     ];
     for (const style of retired) {
       expect(receiverStyleNames).not.toContain(style);
@@ -647,16 +647,6 @@ describe('receiver visualizers', () => {
     }
   });
 
-  it('renders Manhattan with layered architecture and recognizable illuminated crowns', () => {
-    const rows = buildVisualizer('manhattan', 24, 100, 14, station, playback, 'blue');
-    const text = frameText(rows);
-
-    expect(visibleCellCount(rows)).toBeGreaterThan(400);
-    expect(text).toMatch(/◆/);
-    expect(text).toMatch(/[█▄▀│]/);
-    expect(text).toMatch(/─/);
-  });
-
   it('renders sumi ocean as a continuous indigo field with moonlit quadrant ripples', () => {
     const rows = buildVisualizer('sumi-ocean', 24, 100, 18, station, playback, 'blue');
     const text = frameText(rows);
@@ -734,20 +724,7 @@ describe('receiver visualizers', () => {
     expect(frameText(rows)).not.toMatch(/[▃▅▆▇█]/);
   });
 
-  it('scrolls the skyline right-to-left on a steady frame cadence', () => {
-    const height = visualizerHeight('skyline', 14);
-    const early = frameText(buildVisualizer('skyline', 2, 80, height, station, playback, 'ruby'));
-    const adjacent = frameText(buildVisualizer('skyline', 3, 80, height, station, playback, 'ruby'));
-    const next = frameText(buildVisualizer('skyline', 4, 80, height, station, playback, 'ruby'));
-    const later = frameText(buildVisualizer('skyline', 30, 80, height, station, playback, 'ruby'));
-    const firstStepChanges = [...early].filter((glyph, index) => glyph !== adjacent[index]).length;
-    const secondStepChanges = [...adjacent].filter((glyph, index) => glyph !== next[index]).length;
-
-    expect(early).toMatch(/[█▓▀]/);
-    expect(later).not.toBe(early);
-    expect(firstStepChanges).toBeGreaterThan(200);
-    expect(secondStepChanges).toBeGreaterThan(200);
-    expect(Math.abs(firstStepChanges - secondStepChanges)).toBeLessThan(80);
+  it('keeps obsolete patterns out of the gallery', () => {
     expect(receiverStyleNames).toContain('planetarium');
     expect(receiverStyleNames).not.toContain('motion-blob');
     expect(receiverStyleNames).not.toContain('honeycomb');

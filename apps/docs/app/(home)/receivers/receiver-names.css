@@ -96,7 +96,21 @@
 }
 .rc-gallery-page { font-family: var(--rc-mono); }
 .rc-gallery-page .rc-text-link { color: var(--rc-link); }
+@media(max-width: 520px) {
+  .rc-gallery-page .rc-receiver-name { font-size: 1.125rem; overflow-wrap: anywhere; }
+  .rc-gallery-page .rc-receiver-caption { flex-wrap: nowrap; }
+  .rc-gallery-page .rc-receiver-number { font-size: 0.72rem; margin-right: 0; }
+}
 @media(max-width: 410px) {
   .rc-review-controls { grid-template-columns: minmax(0,1fr) 2.75rem; }
   .rc-review-search { grid-column: 1/-1; }
+}
+
+.rc-receiver-edition {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--rc-link);
+  font: 600 0.68rem/1.4 var(--rc-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

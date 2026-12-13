@@ -52,9 +52,9 @@ describe('explicit Linux AirPlay setup', () => {
     expect(readFileSync(current.filePath, 'utf8')).toBe(before);
   });
   it.each([
-    {manager: 'apt', osRelease: 'ID=debian', uid: 0, helpers: [] as string[], expected: ['apt-get install -y ffmpeg', 'apt-get install -y avahi-daemon avahi-utils', 'systemctl enable --now avahi-daemon.service']},
+    {manager: 'apt', osRelease: 'ID=debian', uid: 0, helpers: [] as string[], expected: ['apt-get update', 'apt-get install -y ffmpeg', 'apt-get install -y avahi-daemon avahi-utils', 'systemctl enable --now avahi-daemon.service']},
     {manager: 'pacman', osRelease: 'ID=arch', uid: 1000, helpers: ['sudo'], expected: ['sudo pacman -S --needed --noconfirm ffmpeg', 'sudo pacman -S --needed --noconfirm avahi', 'sudo systemctl enable --now avahi-daemon.service']},
-    {manager: 'apt', osRelease: 'ID=debian', uid: 1000, helpers: ['doas'], expected: ['doas apt-get install -y ffmpeg', 'doas apt-get install -y avahi-daemon avahi-utils', 'doas systemctl enable --now avahi-daemon.service']}
+    {manager: 'apt', osRelease: 'ID=debian', uid: 1000, helpers: ['doas'], expected: ['doas apt-get update', 'doas apt-get install -y ffmpeg', 'doas apt-get install -y avahi-daemon avahi-utils', 'doas systemctl enable --now avahi-daemon.service']}
   ])('reviews and executes verified $manager packages and shared service with uid $uid', async ({manager, osRelease, uid, helpers, expected}) => {
     const {options, runCommand, saveLinuxAirPlayEnabled, probeAirPlay, text} = fixture({osRelease, args: ['--yes', '--only=mpv', '--airplay', `--package-manager=${manager}`],
       getUid: () => uid, hasCommand: command => ['mpv', manager, 'systemctl', ...helpers].includes(command),

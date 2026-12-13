@@ -1083,6 +1083,12 @@
   }
 }
 .phosphor .hero {
+  .hint {
+    margin: 1.125rem auto 0;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
   .sub {
     margin: 0;
     white-space: normal;

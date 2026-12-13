@@ -450,7 +450,7 @@ describe('JsonLibraryStore', () => {
     store.addSearch('late night jazz');
     store.startListeningSession(station, new Date('2026-07-20T20:00:00.000Z'));
     store.finishActiveListeningSession(new Date('2026-07-20T20:05:00.000Z'));
-    store.updateSettings({theme: 'ruby', receiverStyle: 'skyline', volume: 42});
+    store.updateSettings({theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42});
 
     expect(() => store.exportBackup(`${file}.lock`)).toThrow(/active RadioCLI library/);
     expect(store.exportBackup(backupFile)).toBe(backupFile);
@@ -458,7 +458,7 @@ describe('JsonLibraryStore', () => {
     expect(JSON.parse(readFileSync(backupFile, 'utf8'))).toMatchObject({
       format: 'radiocli-backup',
       version: 1,
-      library: {settings: {theme: 'ruby', receiverStyle: 'skyline', volume: 42}}
+      library: {settings: {theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42}}
     });
 
     store.toggleFavorite(station);
@@ -470,7 +470,7 @@ describe('JsonLibraryStore', () => {
     expect(imported.state.trackHistory[0]?.title).toBe('Artist - Track');
     expect(imported.state.searchHistory).toContain('late night jazz');
     expect(imported.state.activity.sessions[0]?.listenedSeconds).toBe(300);
-    expect(imported.state.settings).toMatchObject({theme: 'ruby', receiverStyle: 'skyline', volume: 42});
+    expect(imported.state.settings).toMatchObject({theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42});
     expect(imported.safetyBackupPath && existsSync(imported.safetyBackupPath)).toBe(true);
     expect(new JsonLibraryStore(file).snapshot().favorites.map(item => item.id)).toContain('favorite');
   });
@@ -1090,7 +1090,12 @@ describe('JsonLibraryStore', () => {
     expect(reopened.snapshot().favorites).toEqual(store.snapshot().favorites);
   });
 
-  it.each(['braille-wave', 'golden-gate', 'torus-knot', 'harmonograph', 'lorenz', 'caustics', 'kaleidoscope'])('migrates the retired %s selection in the shared library', receiverStyle => {
+  it.each([
+    ...['braille-wave', 'torus-knot', 'harmonograph', 'lorenz', 'caustics', 'kaleidoscope'].map(id => [id, defaultReceiverStyle]),
+    ...['golden-gate', 'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night'].map(id => [id, 'golden-gate-live']),
+    ...['manhattan', 'skyline', 'skyline-dawn'].map(id => [id, 'manhattan-harbor']),
+    ['skyline-rain', 'seattle-drizzle']
+  ])('migrates the retired %s selection in the shared library', (receiverStyle, replacement) => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');
@@ -1102,7 +1107,7 @@ describe('JsonLibraryStore', () => {
     writeFileSync(file, JSON.stringify(saved));
 
     const reopened = new JsonLibraryStore(file);
-    expect(reopened.snapshot().settings).toMatchObject({receiverStyle: defaultReceiverStyle, theme: 'amber', volume: 37});
+    expect(reopened.snapshot().settings).toMatchObject({receiverStyle: replacement, theme: 'amber', volume: 37});
     expect(reopened.snapshot().favorites).toEqual(store.snapshot().favorites);
   });
 

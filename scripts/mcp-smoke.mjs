@@ -83,6 +83,9 @@ async function exerciseTools() {
   assert.equal(favorites[0].id, 'playlist:mcp-fixture');
   assert.equal(favorites[0].name, station.name);
   assert.match(errorText(await call('radio_browse', {kind: 'nearby'})), /disabled/);
+  store.updateSettings({enableNearbyLocation: true});
+  assert.match(errorText(await call('radio_browse', {kind: 'nearby'})), /approximate location/);
+  store.updateSettings({enableNearbyLocation: false});
   const stats = value(await call('radio_stats'));
   assert.equal(stats.totalSeconds, 120);
   assert.equal(stats.favoriteStation.name, station.name);

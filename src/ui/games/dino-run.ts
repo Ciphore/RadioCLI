@@ -3,7 +3,7 @@ import {fill, paint, picture} from './draw.js';
 import type {Game} from './types.js';
 
 type Thing = {x: number; kind: 'small' | 'tall' | 'pair' | 'cluster' | 'bird'; high: number};
-type State = {w: number; h: number; size: number; y: number; vy: number; duck: number; things: Thing[]; next: number; pace: number; travel: number; started: boolean; over: boolean};
+type State = {w: number; h: number; size: number; y: number; vy: number; duck: boolean; things: Thing[]; next: number; pace: number; travel: number; started: boolean; over: boolean};
 const AT = 3, DT = 0.03, GRAVITY = 39, JUMP = 15.5;
 const DINO = ['....XXXX', '....X.XX', '....XXXX', 'X..XXX..', 'XXXXXXX.', '.XXXXX..', '..XXXX..', '..X..X..'];
 const STRIDE = [DINO, [...DINO.slice(0, 7), '..X.....'], [...DINO.slice(0, 7), '.....X..']];
@@ -24,17 +24,16 @@ export const dinoRun: Game<State> = {
   minRows: 6,
   create(cols, rows) {
     const size = Math.max(1, Math.min(Math.floor(rows / 10), Math.floor(cols / 24)));
-    return {w: cols / (size * 2), h: rows / size, size, y: 0, vy: 0, duck: 0, things: [{x: Math.min(cols / (size * 2) + 1, AT + 16), kind: 'small', high: 0}], next: 14, pace: 10, travel: 0, started: false, over: false};
+    return {w: cols / (size * 2), h: rows / size, size, y: 0, vy: 0, duck: false, things: [{x: Math.min(cols / (size * 2) + 1, AT + 16), kind: 'small', high: 0}], next: 14, pace: 10, travel: 0, started: false, over: false};
   },
   step(state, keys, random, input) {
     if (state.over) return;
     const jump = keys.some(key => key === 'action' || key === 'up'), down = keys.includes('down') || input?.held.has('down') === true;
     if (!state.started) { if (!jump) return; state.started = true; }
-    if (jump && state.y === 0) { state.vy = JUMP; state.duck = 0; }
-    // Down ducks on the ground and drops faster in the air; a terminal sends no key release, so a duck lasts a moment.
-    if (down) { if (state.y > 0) state.vy = Math.min(state.vy, -12); else state.duck = 3; }
-    else if (state.duck > 0) state.duck--;
+    if (jump && state.y === 0) state.vy = JUMP;
+    if (down && state.y > 0) state.vy = Math.min(state.vy, -12);
     if (state.y > 0 || state.vy > 0) { state.y = Math.max(0, state.y + state.vy * DT - 0.5 * GRAVITY * DT * DT); state.vy -= GRAVITY * DT; if (state.y === 0) state.vy = 0; }
+    state.duck = down && state.y === 0;
     // Narrow courts retain enough visible approach time to make the next decision.
     state.pace = Math.min(23, (state.w - AT) / 0.7, 10 + state.travel / 38);
     const distance = state.pace * DT;
@@ -50,7 +49,7 @@ export const dinoRun: Game<State> = {
       state.things.push({x: nextX, kind, high: bird ? [0.3, 1.25, 2.7][Math.floor(random() * 3)]! : 0});
       state.next = state.pace * (1.18 + random() * 0.55);
     }
-    const tall = state.duck > 0 && state.y === 0 ? 0.95 : 1.9;
+    const tall = state.duck ? 0.95 : 1.9;
     for (const thing of state.things) {
       const [wide, low, high] = box(thing);
       if (thing.x < AT + 1.5 && thing.x + wide > AT + 0.35 && state.y < high - 0.15 && state.y + tall > low + 0.15) { state.over = true; return; }
@@ -79,7 +78,7 @@ export const dinoRun: Game<State> = {
         else fill(g, x + n * wide, y, wide, (high - low) * size, look.ascii ? '#' : '▓', look.tone('#8ac878'));
       }
     }
-    const low = state.duck > 0 && state.y === 0, x = AT * wide, y = foot(state.y, 2);
+    const low = state.duck, x = AT * wide, y = foot(state.y, 2);
     if (big) paint(g, look, x, y, 2 * wide, 2 * size, picture(state.over ? DINO : low ? LOW : state.y > 0 ? DINO : STRIDE[1 + Math.floor(state.travel) % 2]!, {X: state.over ? look.tone('#ff5d73') : ink}), '@');
     else if (low) g.write(x, y + 1, look.ascii ? '=@>' : '▄▄▟▙', state.over ? look.tone('#ff5d73') : ink);
     else { g.write(x + 1, y, look.ascii ? '@>' : '▟█▙', state.over ? look.tone('#ff5d73') : ink); g.write(x, y + 1, look.ascii ? '/|' : '▜█▘', state.over ? look.tone('#ff5d73') : ink); }

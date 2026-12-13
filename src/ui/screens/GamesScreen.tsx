@@ -94,9 +94,18 @@ export function GameScreen({controller, theme, width, height}: {
       const over = session.failed || game.status(session.state).over;
       if (command === 'restart' || (over && (command === 'confirm' || command === 'action'))) { restart(); early = false; controller.letGo(); }
       else if (command === 'pause') { session.paused = !session.paused; session.keys.length = 0; controller.letGo(); }
-      else if (session.paused) session.paused = false;
-      else if (!over && session.keys.length < 8) {
-        session.keys.push(command === 'confirm' ? 'action' : command);
+      else if (session.paused && game.id !== 'coin-runner') session.paused = false;
+      else if (!over) {
+        session.paused = false;
+        const key = command === 'confirm' ? 'action' : command;
+        // Repeats must never fill the queue ahead of a quick jump.
+        // Preserve ordering and repeated presses for turn-based games.
+        if (game.id === 'coin-runner') {
+          const previous = session.keys.indexOf(key);
+          if (previous >= 0) session.keys.splice(previous, 1);
+        }
+        if (session.keys.length >= 8) return;
+        session.keys.push(key);
         if (game.immediateInput) tick(true);
         else if (game.earlyInput && !early) { early = true; tick(); }
         else return; // The next scheduled frame will consume the queued input.

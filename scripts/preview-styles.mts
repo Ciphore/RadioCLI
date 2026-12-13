@@ -1,7 +1,7 @@
 /** Dev-only: render receiver styles to ANSI truecolor in the terminal. */
 import {buildVisualizer} from '../src/ui/visualizers/receiver-visualizers.js';
 
-const styles = process.argv[2] ? process.argv[2].split(',') : ['skyline', 'golden-gate', 'manhattan', 'alpine', 'stormfront'];
+const styles = process.argv[2] ? process.argv[2].split(',') : ['seattle-drizzle', 'golden-gate-live', 'manhattan-harbor', 'alpine', 'stormfront'];
 const pulse = Number(process.argv[3] ?? 12);
 const width = Number(process.argv[4] ?? 100);
 const height = Number(process.argv[5] ?? 14);

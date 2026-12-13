@@ -197,6 +197,7 @@ body {
 .rc-receiver-visual { display: block; width: 100%; height: auto; aspect-ratio: 2; border-radius: 8px; background: #070a0f; }
 .rc-receiver-caption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.15rem 0.5rem; margin-top: 0.65rem; }
 .rc-receiver-palette { color: var(--rc-muted); width: 12px; height: 12px; flex-shrink: 0; align-self: center; }
+.rc-receiver-number { font: 0.78rem ui-monospace, monospace; font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
 .rc-receiver-name { display: block; color: var(--rc-muted); font-family: var(--rc-sans); font-size: 0.85rem; line-height: 1.5; }
 .rc-receiver:is(:hover, :focus-visible) .rc-receiver-name { color: var(--rc-accent); }
 .rc-gallery-link { display: block; width: fit-content; margin: 1.75rem 0 2rem auto; }

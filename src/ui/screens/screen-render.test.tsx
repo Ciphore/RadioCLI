@@ -604,11 +604,12 @@ describe('StatsScreen rendering', () => {
 describe('HelpScreen rendering', () => {
   it('lists keybinding sections and : commands', () => {
     const firstPage = render(<HelpScreen theme="green" width={80} height={24} selected={0} />).lastFrame() ?? '';
-    const commandPage = render(<HelpScreen theme="green" width={80} height={24} selected={40} />).lastFrame() ?? '';
+    const commandPage = render(<HelpScreen theme="green" width={80} height={24} selected={47} />).lastFrame() ?? '';
 
     expect(firstPage).toContain('Navigation');
     expect(firstPage).toContain('Playback');
     expect(firstPage).toContain('Toggle this help');
+    expect(commandPage).toContain(':v <# or name>');
     expect(commandPage).toContain(':doctor');
     expect(commandPage).toContain('Show playback backend status');
   });

@@ -1,5 +1,5 @@
 import {panelBackground} from '../theme.js';
-import {TAU, clamp, fract, grid, hash, mix, noise, pixels, seconds, smooth, stroke, tri, type Builder, type Pixels} from './cell-canvas.js';
+import {TAU, fract, grid, hash, mix, noise, pixels, seconds, smooth, tri, type Builder, type Pixels} from './cell-canvas.js';
 import {season} from './festive-receivers.js';
 
 const disc = (p: Pixels, cx: number, cy: number, rx: number, ry: number, color: (dx: number, dy: number, x: number, y: number) => string | undefined): void => {
@@ -79,47 +79,8 @@ const bubbleWrap: Builder = (pulse, width, height, theme) => {
   return g.finish();
 };
 
-// Turbines on a ridge: blades sweeping round faster when the wind gets up, and the cloud shadows sliding underneath.
-const windTurbines: Builder = (pulse, width, height, theme) => {
-  const g = grid(width, height, theme);
-  const p = pixels(g);
-  const t = seconds(pulse);
-  const c = season(theme);
-  const sky = (y: number): string => c(mix('#3f7fc4', '#bfe0f5', y / p.ph));
-  wash(p, sky);
-  for (let cloud = 0; cloud < 5; cloud++) { const cx = ((hash(cloud, 1) * p.pw + t * (1.5 + cloud * 0.5)) % (p.pw + 30)) - 15, cy = p.ph * (0.1 + 0.3 * hash(cloud, 2)); for (const [dx, r] of [[-4, 1.6], [0, 2.4], [5, 1.8]] as const) disc(p, cx + dx, cy, r * 1.7, r * 0.7, () => c('#ffffff')); }
-  const ridge = (x: number, layer: number): number => p.ph * (0.7 + layer * 0.12) - Math.sin(x * 0.03 + layer * 4) * p.ph * 0.07 - Math.sin(x * 0.08 + layer) * p.ph * 0.03;
-  for (let layer = 0; layer < 2; layer++) for (let x = 0; x < p.pw; x++) for (let y = Math.round(ridge(x, layer)); y < p.ph; y++) p.px(x, y, c(mix(layer ? '#4f9a4a' : '#7ab86a', '#2a5a30', clamp((y - ridge(x, layer)) / (p.ph * 0.3)) + (noise((x - t * 3) * 0.04, y * 0.2, 6) > 0.62 ? 0.18 : 0))));
-  // Vary the angular speed gently while keeping it positive for the entire run.
-  const rotorPhase = 1.8 * t + 2.4 * Math.sin(t * 0.18);
-  for (let mill = 0; mill < Math.max(2, Math.round(p.pw / 22)); mill++) {
-    const x = (mill + 0.5) * p.pw / Math.max(2, Math.round(p.pw / 22)) + (hash(mill, 4) - 0.5) * 6, foot = ridge(x, 0), tall = p.ph * (0.32 + 0.14 * hash(mill, 5)), hubY = foot - tall, blade = tall * 0.6;
-    stroke(p, x, foot, x, hubY, 0.6, c('#f2f4f6'));
-    const turn = rotorPhase + mill * 0.9;
-    for (let n = 0; n < 3; n++) {
-      const angle = turn + n * TAU / 3;
-      const dx = Math.cos(angle) * blade * 1.25, dy = Math.sin(angle) * blade;
-      const lengthSquared = dx * dx + dy * dy;
-      // Blend fractional pixel coverage so small blades don't pop in and out.
-      for (let py = Math.floor(Math.min(hubY, hubY + dy) - 1); py <= Math.ceil(Math.max(hubY, hubY + dy) + 1); py++) {
-        for (let px = Math.floor(Math.min(x, x + dx) - 1); px <= Math.ceil(Math.max(x, x + dx) + 1); px++) {
-          const base = p.at(px, py);
-          if (!base) continue;
-          const along = clamp(((px - x) * dx + (py - hubY) * dy) / lengthSquared);
-          const coverage = clamp(1.05 - Math.hypot(px - x - along * dx, py - hubY - along * dy));
-          if (coverage) p.px(px, py, mix(base, '#ffffff', coverage));
-        }
-      }
-    }
-    disc(p, x, hubY, 1.3, 1.1, () => c('#c8ccd2'));
-  }
-  p.flush();
-  return g.finish();
-};
-
 export const museReceiverBuilders = {
   'moon-jellies': moonJellies,
   'paper-lanterns': paperLanterns,
   'bubble-wrap': bubbleWrap,
-  'wind-turbines': windTurbines,
 };

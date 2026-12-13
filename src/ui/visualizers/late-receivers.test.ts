@@ -77,15 +77,8 @@ describe('late receiver details', () => {
     expect(text('vfd-spectrum')).toMatch(/▬/);
   });
 
-  it('plays its games and keeps its small promises', () => {
-    expect(text('falling-blocks', 300)).toMatch(/LINES\n? *[\s\S]*\d{5}/);
-    expect(text('heartbeat')).toMatch(/[♥♡].{1,3}60 bpm/);
+  it('shows the progress of the running jobs', () => {
     expect(text('progress-bars', 400)).toMatch(/\d+%|ok/);
-    // Replayed simulations give the same frame however the pulse was reached.
-    const style = 'falling-blocks';
-    const first = JSON.stringify(frame(style, 120));
-    frame(style, 2000); frame(style, 30);
-    expect(JSON.stringify(frame(style, 120)), style).toBe(first);
   });
 
   it('shows what the newest machines are for', () => {
