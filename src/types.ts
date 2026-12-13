@@ -46,6 +46,8 @@ export type Screen =
   | 'alarm-editor'
   | 'alarm-picker'
   | 'alarm-ringing'
+  | 'games'
+  | 'game'
   | 'airplay-settings'
   | 'airplay-code'
   | 'settings'
@@ -210,6 +212,7 @@ type RecentPlay = {
 
 export type ListeningSession = {
   id: string;
+  owner?: string;
   station: Station;
   startedAt: string;
   endedAt?: string;

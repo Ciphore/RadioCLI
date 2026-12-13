@@ -7,6 +7,7 @@ export const homeItems = [
   {screen: 'nearby', label: 'Nearby', detail: 'Approximate IP location for local stations'},
   {screen: 'stats', label: 'Stats', detail: 'Listening graph, stations, streaks, hours'},
   {screen: 'alarms', label: 'Alarms (beta)', detail: 'Wake to radio and schedule station playback'},
+  {screen: 'games', label: 'Games', detail: 'Snake, Falling Blocks, Coin Runner, Chess and fourteen more'},
   {screen: 'settings', label: 'Settings', detail: 'Audio output, colors, providers'}
 ] as const;
 

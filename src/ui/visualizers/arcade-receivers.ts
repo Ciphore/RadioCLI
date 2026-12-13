@@ -1,0 +1,58 @@
+import {panelBackground} from '../theme.js';
+import {clamp, fract, grid, mix, pixels, seconds, type Builder} from './cell-canvas.js';
+
+const pad = (n: number, width: number): string => String(Math.floor(n)).padStart(width, '0');
+// A record going round at thirty-three and a third: the light lies across the grooves, the label turns, and the arm tracks inward.
+const turntable: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const r = Math.max(2, Math.min(p.ph * 0.49, p.pw * 0.33)), cx = p.pw / 2 - r * 0.25, cy = p.ph / 2, spin = t * 3.49;
+  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, mix(panelBackground, '#3a2c20', 0.5));
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * 1.2); x <= cx + r * 1.2; x++) {
+    const dx = (x + 0.5 - cx) / 1.2, dy = y + 0.5 - cy, d = Math.hypot(dx, dy) / r;
+    if (d > 1) continue;
+    const a = Math.atan2(dy, dx);
+    if (d < 0.07) p.px(x, y, '#c8ccd6');
+    else if (d < 0.34) p.px(x, y, Math.abs(Math.sin(a - spin)) < 0.16 && d > 0.14 ? '#ffffff' : mix(g.paint.accent, '#000000', 0.15 + 0.2 * Math.sin((a - spin) * 2)));
+    else {
+      // Two fans of reflected light, fixed in the room; the grooves are what slides underneath them.
+      const sheen = Math.max(0, Math.cos(a * 2 - 0.9)) ** 8, groove = fract(d * r * 0.9) < 0.5 ? 0.06 : 0, band2 = Math.abs(fract(d * 4.2 + 0.1) - 0.5) < 0.04 ? -0.05 : 0;
+      p.px(x, y, mix('#08080a', '#c9ced8', clamp(0.05 + groove + band2 + sheen * 0.55 * (0.7 + 0.3 * Math.sin(d * r * 3)))));
+    }
+  }
+  const pivot: [number, number] = [cx + r * 1.45, cy - r * 0.85], inward = 0.92 - 0.5 * fract(t / 120), swing = Math.PI * 0.62 + (1 - inward) * 0.5 + Math.sin(t * 3.49) * 0.006;
+  const needle: [number, number] = [pivot[0] + Math.cos(swing) * r * 1.5, pivot[1] + Math.sin(swing) * r * 1.5];
+  for (let s = 0; s <= 40; s++) p.px(Math.round(pivot[0] + (needle[0] - pivot[0]) * s / 40), Math.round(pivot[1] + (needle[1] - pivot[1]) * s / 40), '#d8dce6');
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]] as const) { p.px(Math.round(pivot[0]) + dx, Math.round(pivot[1]) + dy, '#8a8f9a'); p.px(Math.round(needle[0]) + dx, Math.round(needle[1]) + dy, g.paint.fan(0.9)); }
+  p.flush();
+  return g.finish();
+};
+
+const POST = ['RadioBIOS (C) 1994 Ciphore Systems', 'CPU: 486DX2 at 66 MHz', '', 'Memory Test: @ OK', '', 'Detecting IDE Primary Master ... WDC AC2850', 'Detecting IDE Primary Slave  ... None', 'Detecting Sound Card ......... SB16 at 220h IRQ 5', 'Detecting Tuner .............. FM/AM/SW ready', '', 'Starting RADIO-DOS...', '', 'HIMEM is testing extended memory...done.', 'C:\\>radiocli', '', '   R A D I O C L I', '   tuning in the world', ''];
+
+// The machine waking up: a memory count racing to its total, a roll-call of hardware, then the prompt and the one command worth typing.
+const bootSequence: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const t = seconds(pulse);
+  const local = t % 26, shown = Math.floor(local / 0.8), first = Math.max(0, Math.min(shown, POST.length) - g.h + 1);
+  for (let row = 0; row < g.h; row++) {
+    const index = first + row;
+    if (index > shown || index >= POST.length) continue;
+    const age = local - index * 0.8;
+    let line = POST[index]!;
+    if (line.includes('@')) line = line.replace('@', `${pad(Math.min(16384, age * 9000), 5)}K`);
+    // The command at the prompt is typed by hand; everything else appears as fast as the machine can print it.
+    if (line.startsWith('C:')) line = 'C:\\>' + 'radiocli'.slice(0, Math.floor(age * 6));
+    const banner = line.startsWith('   ');
+    g.write(0, row, line.slice(0, g.w), banner ? g.paint.accent : index === 0 ? g.paint.ink(1) : g.paint.ink(0.72));
+    if (index === Math.min(shown, POST.length - 1) && fract(t * 2) < 0.5) g.set(Math.min(g.w - 1, line.length), row, '▁', g.paint.ink(1));
+  }
+  if (g.w > 60 && shown < 10) { g.write(g.w - 22, 0, '┌─────────────────┐', g.paint.fan(0.7)); g.write(g.w - 22, 1, '│ ENERGY ★ SAVER  │', g.paint.fan(0.7)); g.write(g.w - 22, 2, '└─────────────────┘', g.paint.fan(0.7)); }
+  return g.finish();
+};
+
+export const arcadeReceiverBuilders = {
+  turntable,
+  'boot-sequence': bootSequence,
+};

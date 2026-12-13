@@ -26,8 +26,8 @@ describe('playback backend install guidance', () => {
     expect(mpvInstallCommand('linux', 'ID=fedora\n', {}, hintOptions)).toBe('sudo dnf install -y mpv');
   });
 
-  it('uses winget for native Windows mpv guidance', () => {
-    expect(mpvInstallCommand('win32', '', {}, hintOptions)).toBe('winget install --id shinchiro.mpv -e --accept-package-agreements --accept-source-agreements');
+  it('prefers winget for Windows x64 mpv guidance', () => {
+    expect(mpvInstallCommand('win32', '', {PROCESSOR_ARCHITECTURE: 'AMD64'}, hintOptions)).toBe('winget install --id shinchiro.mpv -e --accept-package-agreements --accept-source-agreements');
   });
 
   it.each([
@@ -49,8 +49,9 @@ describe('playback backend install guidance', () => {
     ]);
   });
 
-  it('reports native Windows playback setup with winget commands', () => {
-    expect(playbackBackendStatusLines([], 'win32', '', hintOptions)).toEqual([
+  it('reports Windows playback setup when only winget is installed', () => {
+    const options = {hasCommand: (command: string) => command === 'winget', getUid: () => undefined};
+    expect(playbackBackendStatusLines([], 'win32', '', options)).toEqual([
       'playback=missing',
       'playback_backend=none',
       'controls=missing',

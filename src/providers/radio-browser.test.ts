@@ -10,6 +10,16 @@ import {RadioBrowserProvider} from './radio-browser.js';
 const roots: string[] = [];
 
 describe('RadioBrowserProvider', () => {
+  it.each([null, {error: 'temporary failure'}])('rejects malformed successful station data before selecting a mirror or caching it: %j', async malformed => {
+    const fetch = mockFetch(url => url.hostname === 'bad.example.test' ? jsonResponse(malformed) : jsonResponse([
+      {stationuuid: 'good', name: 'Good', url_resolved: 'https://stream.example.test/live'}, {invalid: true}
+    ]));
+    const provider = new RadioBrowserProvider(['https://bad.example.test', 'https://good.example.test'], cacheForTest());
+    await expect(provider.popular()).resolves.toMatchObject([{id: 'good', name: 'Good'}]);
+    await expect(provider.popular()).resolves.toMatchObject([{id: 'good'}]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -188,6 +198,7 @@ describe('RadioBrowserProvider', () => {
       if (url.origin === 'https://all.api.radio-browser.info') {
         return jsonResponse({message: 'unavailable'}, {status: 503, statusText: 'Service Unavailable'});
       }
+      if (url.pathname === '/json/stats') return jsonResponse({stations: 500});
       return jsonResponse([{name: 'Japan', iso_3166_1: 'jp', stationcount: 500}]);
     });
     const provider = new RadioBrowserProvider(undefined, cacheForTest(), {resolveSrv});
@@ -321,6 +332,31 @@ describe('RadioBrowserProvider', () => {
     const provider = new RadioBrowserProvider(['https://primary.example'], cacheForTest());
     await expect(provider.popular(1)).rejects.toThrow(/offline.*cache|cache.*offline/i);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a second location service when the first is rate limited or unusable', async () => {
+    const answers: Record<string, () => Response> = {
+      'ipapi.co': () => jsonResponse({error: true, reason: 'RateLimited'}, {status: 429}),
+      'ipwho.is': () => jsonResponse({success: true, city: 'Lagos', region: 'Lagos', country: 'Nigeria', country_code: 'NG', latitude: 6.45, longitude: 3.39})
+    };
+    const fetch = mockFetch(url => answers[url.hostname]!());
+    const provider = new RadioBrowserProvider(['https://primary.example'], cacheForTest());
+    expect(await provider.detectLocation()).toEqual({city: 'Lagos', region: 'Lagos', country: 'Nigeria', countryCode: 'NG', latitude: 6.45, longitude: 3.39, source: 'ipwho.is'});
+    expect(fetch.mock.calls.map(([input]) => new URL(String(input)).hostname)).toEqual(['ipapi.co', 'ipwho.is']);
+
+    for (const invalid of [{latitude: 91}, {longitude: -181}, {error: true}]) {
+      answers['ipapi.co'] = () => jsonResponse({latitude: 0, longitude: 0, ...invalid});
+      expect(await provider.detectLocation()).toMatchObject({source: 'ipwho.is'});
+    }
+
+    answers['ipapi.co'] = () => jsonResponse({city: 'Paris', country_name: 'France', country_code: 'FR', latitude: 48.85, longitude: 2.35});
+    fetch.mockClear();
+    expect(await provider.detectLocation()).toMatchObject({country: 'France', source: 'ipapi.co'});
+    expect(fetch).toHaveBeenCalledOnce();
+
+    answers['ipapi.co'] = () => {throw new Error('connection reset');};
+    answers['ipwho.is'] = () => jsonResponse({success: false, message: 'Reserved range'});
+    expect(await provider.detectLocation()).toBeNull();
   });
 
   it('does not vote, locate, or resolve externally when offline and retains a supplied stream URL', async () => {

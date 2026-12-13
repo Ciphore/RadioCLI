@@ -287,8 +287,8 @@ function writeSeedStore() {
 
 function receiverTour(receiverStyleNames) {
   const styles = [
-    'ultracode', 'moire', 'gallop-fine', 'braille-wave', 'cube',
-    'spinning-donut', 'fire', 'sumi-ocean', 'manhattan', 'crossfade'
+    'ultracode', 'moire', 'gallop-fine', 'braille-wave-ii', 'cube',
+    'spinning-donut', 'fire', 'sumi-ocean', 'manhattan-harbor', 'crossfade'
   ];
   const steps = [];
   let currentIndex = 0;

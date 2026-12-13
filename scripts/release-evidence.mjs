@@ -4,7 +4,7 @@ import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export const upgradeBaselines = ['0.2.3', '0.2.4', '0.2.5'];
+export const upgradeBaselines = ['0.2.3', '0.2.4', '0.2.5', '0.2.6'];
 
 export function sourceIdentity(root, execute = spawnSync) {
   const readGit = args => {

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { RootProvider } from 'fumadocs-ui/provider/next';
-import { getSiteUrl, siteDescription } from '@/lib/seo';
+import { getSiteUrl, siteDescription, socialImage } from '@/lib/seo';
 import './global.css';
+
+const holidaysEnabled = process.env.RADIOCLI_HOLIDAYS === '1';
 
 export const metadata: Metadata = {
   title: {
@@ -48,7 +50,7 @@ export const metadata: Metadata = {
     title: 'RadioCLI',
     description:
       siteDescription,
-    images: ['/demo/radiocli-fullscreen.png'],
+    images: [socialImage],
     locale: 'en_US',
     siteName: 'RadioCLI',
     type: 'website',
@@ -59,7 +61,7 @@ export const metadata: Metadata = {
     title: 'RadioCLI',
     description:
       siteDescription,
-    images: ['/demo/radiocli-fullscreen.png'],
+    images: [socialImage],
   },
 };
 
@@ -67,10 +69,29 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
-        <RootProvider theme={{ defaultTheme: 'system', enableSystem: true }}>
+        <RootProvider theme={{ defaultTheme: 'dark', enableSystem: true }}>
           {children}
         </RootProvider>
+        {holidaysEnabled && <HolidaySnow />}
       </body>
     </html>
+  );
+}
+
+function HolidaySnow() {
+  return (
+    <div className="rc-snow" aria-hidden="true">
+      {Array.from({ length: 56 }, (_, i) => (
+        // Stagger each flake mid-fall with stable positions across renders.
+        <i
+          key={i}
+          style={{
+            left: `${(i * 61.8) % 100}%`,
+            animationDuration: `${16 + (i % 9)}s`,
+            animationDelay: `-${(i * 7.3) % 23}s`,
+          }}
+        />
+      ))}
+    </div>
   );
 }

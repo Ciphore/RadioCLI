@@ -137,7 +137,10 @@ export async function runPackedSmoke(tarball, {omitOptional = false, requireMpv 
       binWrapper = 'PowerShell npm shim';
     }
     let playback = 'not exercised: mpv unavailable';
+    runCli(['setup', '--only=mpv', '--dry-run']);
     if (doctor.backends.includes('mpv')) {
+      const setup = runCli(['setup', '--only=mpv']);
+      assert.match(setup.stdout, /decoder_mpv=passed/);
       const result = runCommand(process.execPath, ['--import', guard, script, '--exercise-playback', packageRoot, home], {cwd: project, env, timeout: 60_000});
       assert.match(result.stdout, /packed_playback=ok/);
       process.stdout.write(result.stdout);
@@ -152,7 +155,7 @@ export async function runPackedSmoke(tarball, {omitOptional = false, requireMpv 
       package: `${metadata.name}@${metadata.version}`, install: omitOptional ? 'omit-optional' : 'normal',
       tarballSha256,
       host: doctor.host, binWrapper, offlineCache: 'passed', mcpTools, playback,
-      checks: ['help', 'version', 'doctor-json', 'sender-optional-runtime', 'airplay-legacy-crypto', 'alarm-id-isolation', 'portable-library-restore', 'unicode-display-width', 'cache-clock-correction', 'offline-cache-hit-and-miss', 'stream-import', 'playlist-import', 'export', 'MCP-stdio'], result: 'passed'
+      checks: ['help', 'version', 'doctor-json', 'setup-dry-run', ...(doctor.backends.includes('mpv') ? ['setup-mpv-verification'] : []), 'sender-optional-runtime', 'airplay-legacy-crypto', 'alarm-id-isolation', 'portable-library-restore', 'unicode-display-width', 'cache-clock-correction', 'offline-cache-hit-and-miss', 'stream-import', 'playlist-import', 'export', 'MCP-stdio'], result: 'passed'
     };
     if (evidencePath) {
       mkdirSync(dirname(resolve(evidencePath)), {recursive: true});
@@ -238,15 +241,19 @@ async function exercisePortableLibrary(packageRoot, home) {
   source.addSearch('jazz 日本');
   source.startListeningSession(station, new Date('2026-01-01T08:00:00Z'));
   source.finishActiveListeningSession(new Date('2026-01-01T08:02:00Z'));
-  source.updateSettings({theme: 'ruby', receiverStyle: 'mesh', volume: 42, enableNearbyLocation: false});
+  source.updateSettings({theme: 'ruby', receiverStyle: 'christmas-tree', volume: 42, enableNearbyLocation: false});
   source.addAlarm({label: 'Portable alarm', enabled: false, station,
     schedule: {type: 'recurring', time: '08:00', weekdays: [1, 3, 5], timezone: 'Asia/Tokyo'},
     playback: {volume: 60, fadeSeconds: 5, stopAfterMinutes: 30},
     reliability: {missedRunGraceMinutes: 10, wakeIfSupported: false}});
-  const backup = source.exportBackup(join(directory, 'profile backup.json'));
+  const backup = source.exportBackup(join(directory, 'exports', 'profile backup.json'));
   const target = new JsonLibraryStore(join(directory, 'destination.json'));
   target.updateSettings({theme: 'amber'});
   const restored = target.importBackup(backup);
+  target.updateSettings({volume: 61});
+  const second = target.importBackup(backup);
+  assert.notEqual(second.safetyBackupPath, restored.safetyBackupPath);
+  assert.equal(JSON.parse(readFileSync(second.safetyBackupPath, 'utf8')).settings.volume, 61);
   // JSON backups omit optional undefined properties by design. Compare their
   // portable values rather than incidental in-memory property presence.
   const portable = state => JSON.parse(JSON.stringify(state));

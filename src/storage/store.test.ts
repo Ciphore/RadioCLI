@@ -18,6 +18,59 @@ vi.mock('node:fs', async importOriginal => ({...await importOriginal<typeof impo
 vi.mock('../platform/paths.js', async importOriginal => ({...await importOriginal<typeof import('../platform/paths.js')>()}));
 
 describe('JsonLibraryStore', () => {
+  it('merges unrelated nested preference edits from independent writers', () => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-settings-merge-')); roots.push(root);
+    const path = join(root, 'library.json'); const a = new JsonLibraryStore(path); const b = new JsonLibraryStore(path);
+    a.updateSettings({agentControl: {...a.settings().agentControl!, openUiOnPlay: false}});
+    b.updateSettings({agentControl: {...b.settings().agentControl!, focusNowPlaying: false}});
+    expect(new JsonLibraryStore(path).settings().agentControl).toMatchObject({openUiOnPlay: false, focusNowPlaying: false});
+  });
+
+  it.each([
+    ['theme.json', {version: 1, libraryTheme: 'green'}],
+    ['receiver-v2.json', {version: 1, libraryReceiverStyle: 'ultracode'}]
+  ])('recovers only the known missing-field %s sidecar without losing the library', (suffix, preference) => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-preference-recovery-')); roots.push(root);
+    const file = join(root, 'library.json'); const store = new JsonLibraryStore(file);
+    store.toggleFavorite({id: 'saved', provider: 'playlist', name: 'Saved', tags: []});
+    writeFileSync(`${file}.${suffix}`, JSON.stringify(preference));
+    const reopened = new JsonLibraryStore(file);
+    expect(reopened.snapshot().favorites[0]?.name).toBe('Saved');
+    expect(existsSync(`${file}.${suffix}`)).toBe(false);
+    expect(new JsonLibraryStore(file).settings().theme).toBe('green');
+  });
+
+  it('preserves omitted settings and rejects invalid merged preferences before writing', () => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-settings-patch-')); roots.push(root);
+    const file = join(root, 'library.json'); const store = new JsonLibraryStore(file);
+    store.updateSettings({theme: 'ruby'});
+    store.updateSettings({theme: undefined, receiverStyle: 'fire'});
+    expect(new JsonLibraryStore(file).settings()).toMatchObject({theme: 'ruby', receiverStyle: 'fire'});
+    const bytes = readFileSync(file, 'utf8');
+    expect(() => store.updateSettings({theme: 'invalid' as never})).toThrow();
+    expect(readFileSync(file, 'utf8')).toBe(bytes);
+    expect(existsSync(`${file}.theme.json`)).toBe(false);
+  });
+
+  it('keeps overlapping alarm and ordinary listening sessions independent', () => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-owned-history-')); roots.push(root);
+    const store = new JsonLibraryStore(join(root, 'library.json'));
+    const station: Station = {id: 'a', provider: 'playlist', name: 'A', tags: []};
+    const at = new Date('2030-01-01T00:00:00Z');
+    store.startListeningSession(station, at, 'alarm-a');
+    store.startListeningSession(station, at, 'alarm-b');
+    store.startListeningSession(station, at);
+    store.checkpointActiveListeningSession(new Date(at.getTime() + 60_000), 'alarm-a');
+    store.finishActiveListeningSession(new Date(at.getTime() + 120_000), 'alarm-b');
+    const sessions = store.snapshot().activity.sessions;
+    expect(sessions.find(session => session.owner === 'alarm-a')?.listenedSeconds).toBe(60);
+    expect(sessions.find(session => session.owner === 'alarm-a')?.endedAt).toBeUndefined();
+    expect(sessions.find(session => session.owner === 'alarm-b')).toMatchObject({listenedSeconds: 120, endedAt: expect.any(String)});
+    expect(sessions.find(session => !session.owner)?.listenedSeconds).toBe(0);
+    expect(sessions.find(session => !session.owner)?.endedAt).toBeUndefined();
+    expect(new JsonLibraryStore(store.filePath).snapshot().activity.sessions).toEqual(sessions);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     for (const root of roots.splice(0)) {
@@ -397,13 +450,15 @@ describe('JsonLibraryStore', () => {
     store.addSearch('late night jazz');
     store.startListeningSession(station, new Date('2026-07-20T20:00:00.000Z'));
     store.finishActiveListeningSession(new Date('2026-07-20T20:05:00.000Z'));
-    store.updateSettings({theme: 'ruby', receiverStyle: 'skyline', volume: 42});
+    store.updateSettings({theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42});
 
+    expect(() => store.exportBackup(`${file}.lock`)).toThrow(/active RadioCLI library/);
     expect(store.exportBackup(backupFile)).toBe(backupFile);
+    expect(() => store.exportBackup(backupFile)).toThrow(/already exists/);
     expect(JSON.parse(readFileSync(backupFile, 'utf8'))).toMatchObject({
       format: 'radiocli-backup',
       version: 1,
-      library: {settings: {theme: 'ruby', receiverStyle: 'skyline', volume: 42}}
+      library: {settings: {theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42}}
     });
 
     store.toggleFavorite(station);
@@ -415,7 +470,7 @@ describe('JsonLibraryStore', () => {
     expect(imported.state.trackHistory[0]?.title).toBe('Artist - Track');
     expect(imported.state.searchHistory).toContain('late night jazz');
     expect(imported.state.activity.sessions[0]?.listenedSeconds).toBe(300);
-    expect(imported.state.settings).toMatchObject({theme: 'ruby', receiverStyle: 'skyline', volume: 42});
+    expect(imported.state.settings).toMatchObject({theme: 'ruby', receiverStyle: 'manhattan-harbor', volume: 42});
     expect(imported.safetyBackupPath && existsSync(imported.safetyBackupPath)).toBe(true);
     expect(new JsonLibraryStore(file).snapshot().favorites.map(item => item.id)).toContain('favorite');
   });
@@ -901,7 +956,7 @@ describe('JsonLibraryStore', () => {
     }
   );
 
-  it('preserves the restored equalizer receiver style', () => {
+  it('falls back to Ultracode for a saved equalizer receiver', () => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');
@@ -929,7 +984,7 @@ describe('JsonLibraryStore', () => {
 
     const state = new JsonLibraryStore(file).snapshot();
     expect(state.settings.theme).toBe('violet');
-    expect(state.settings.receiverStyle).toBe('equalizer');
+    expect(state.settings.receiverStyle).toBe(defaultReceiverStyle);
     expect(state.settings.receiverStyleVersion).toBe(2);
   });
 
@@ -1012,6 +1067,48 @@ describe('JsonLibraryStore', () => {
       store.updateSettings({receiverStyle});
       expect(new JsonLibraryStore(file).snapshot().settings.receiverStyle).toBe(receiverStyle);
     }
+  }, 60_000);
+
+  it.each([
+    ['receiver.json', 'tracker'],
+    ['receiver-v2.json', 'tracker'],
+    ['receiver-v2.json', 'orbit-rings'],
+    ['receiver-v2.json', 'nixie-deck'],
+    ['receiver-v2.json', 'breathe']
+  ])('opens a library with a retired receiver in %s (%s)', (suffix, receiverStyle) => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
+    roots.push(root);
+    const file = join(root, 'library.json');
+    const store = new JsonLibraryStore(file);
+    store.toggleFavorite(exampleAlarm().station);
+    store.updateSettings({theme: 'amber', volume: 37});
+    writeFileSync(`${file}.${suffix}`, JSON.stringify({
+      version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'
+    }));
+    const reopened = new JsonLibraryStore(file);
+    expect(reopened.snapshot().settings).toMatchObject({receiverStyle: defaultReceiverStyle, theme: 'amber', volume: 37});
+    expect(reopened.snapshot().favorites).toEqual(store.snapshot().favorites);
+  });
+
+  it.each([
+    ...['braille-wave', 'torus-knot', 'harmonograph', 'lorenz', 'caustics', 'kaleidoscope'].map(id => [id, defaultReceiverStyle]),
+    ...['golden-gate', 'golden-gate-fog', 'golden-gate-sunset', 'golden-gate-night'].map(id => [id, 'golden-gate-live']),
+    ...['manhattan', 'skyline', 'skyline-dawn'].map(id => [id, 'manhattan-harbor']),
+    ['skyline-rain', 'seattle-drizzle']
+  ])('migrates the retired %s selection in the shared library', (receiverStyle, replacement) => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
+    roots.push(root);
+    const file = join(root, 'library.json');
+    const store = new JsonLibraryStore(file);
+    store.toggleFavorite(exampleAlarm().station);
+    store.updateSettings({theme: 'amber', volume: 37});
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    saved.settings.receiverStyle = receiverStyle;
+    writeFileSync(file, JSON.stringify(saved));
+
+    const reopened = new JsonLibraryStore(file);
+    expect(reopened.snapshot().settings).toMatchObject({receiverStyle: replacement, theme: 'amber', volume: 37});
+    expect(reopened.snapshot().favorites).toEqual(store.snapshot().favorites);
   });
 
   // This matrix performs durable filesystem commits for every receiver.
@@ -1022,10 +1119,21 @@ describe('JsonLibraryStore', () => {
     const store = new JsonLibraryStore(file);
     store.toggleFavorite(exampleAlarm().station);
     const observer = new JsonLibraryStore(file);
+    const legacyReceiverStyles = new Set([
+      'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'galaxy', 'cyclone', 'nebula', 'lava-lamp',
+      'gallop-fine', 'motion-contour', 'ribbon', 'braille-wave', 'silk', 'lissajous', 'harmonograph',
+      'spirograph', 'goniometer', 'radial-eq', 'spectrogram', 'caustics', 'ripple-tank', 'leds',
+      'matrix', 'cascade', 'ordered-dither', 'xor-texture', 'pixel-crush', 'copper-bars',
+      'rotozoomer', 'mesh', 'hologram', 'equalizer', 'tunnel', 'kaleidoscope', 'phosphene',
+      'phyllotaxis', 'chladni', 'newton', 'cube', 'spinning-donut', 'tesseract', 'torus-knot',
+      'twister', 'lorenz', 'fern', 'fractal-tree', 'julia', 'neural-net', 'constellation',
+      'starfield', 'fireworks', 'fire', 'aurora', 'stormfront', 'planetarium', 'sumi-ocean',
+      'liftoff', 'flyover', 'skyline', 'golden-gate', 'manhattan', 'alpine', 'crossfade'
+    ]);
     for (const receiverStyle of receiverStyleNames) {
       store.updateSettings({receiverStyle});
       const legacy = JSON.parse(readFileSync(file, 'utf8'));
-      expect(legacy.settings.receiverStyle).toBe(receiverStyle === 'boat-lake' ? 'ultracode' : receiverStyle);
+      expect(legacy.settings.receiverStyle).toBe(legacyReceiverStyles.has(receiverStyle) ? receiverStyle : 'ultracode');
       expect(existsSync(`${file}.receiver.json`)).toBe(false);
       // Old stores rewrite only the fields they know, leaving the sidecar alone.
       legacy.settings.volume = 39;
@@ -1038,7 +1146,7 @@ describe('JsonLibraryStore', () => {
     expect(existsSync(`${file}.receiver-v2.json`)).toBe(false);
     expect(observer.snapshot().settings.receiverStyle).toBe('ultracode');
     expect(readdirSync(root).some(name => name.includes('.bad-'))).toBe(false);
-  }, 20_000);
+  }, 60_000);
 
   it('keeps Boat Lake out of the 0.2.5 preference namespace and honors explicit legacy selections', () => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
@@ -1099,6 +1207,19 @@ describe('JsonLibraryStore', () => {
     expect(store.settings().receiverStyle).toBe('ultracode');
   });
 
+  it('moves holiday preferences from the preview namespace before a released client reads them', () => {
+    const root = mkdtempSync(join(tmpdir(), 'radiocli-preview-'));
+    roots.push(root);
+    const file = join(root, 'library.json');
+    const store = new JsonLibraryStore(file);
+    store.updateSettings({volume: 45});
+    writeFileSync(`${file}.receiver-v2.json`, JSON.stringify({version: 1, receiverStyle: 'christmas-tree', libraryReceiverStyle: 'ultracode'}));
+    expect(new JsonLibraryStore(file).settings()).toMatchObject({receiverStyle: 'christmas-tree', volume: 45});
+    expect(existsSync(`${file}.receiver-v2.json`)).toBe(false);
+    expect(JSON.parse(readFileSync(`${file}.receiver-v3.json`, 'utf8')).receiverStyle).toBe('christmas-tree');
+    expect(store.settings().receiverStyle).toBe('christmas-tree');
+  });
+
   it('refreshes receiver-only changes and exports and restores the actual selection', () => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
@@ -1116,7 +1237,7 @@ describe('JsonLibraryStore', () => {
     expect(observer.snapshot().settings.receiverStyle).toBe('mesh');
   });
 
-  it.each(['synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'lighthouse'])('migrates retired %s selections without resetting library data', receiverStyle => {
+  it.each(['synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'fireworks', 'moon-phases'])('migrates retired %s selections without resetting library data', receiverStyle => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');
@@ -1164,7 +1285,7 @@ describe('JsonLibraryStore', () => {
     expect(store.settings().receiverStyle).toBe('mesh');
   });
 
-  it.each(['receiver.json', 'receiver-v2.json'])('preserves the library when %s contains an unsupported receiver', suffix => {
+  it.each(['receiver.json', 'receiver-v2.json', 'receiver-v3.json'])('preserves the library when %s contains an unsupported receiver', suffix => {
     const root = mkdtempSync(join(tmpdir(), 'radiocli-'));
     roots.push(root);
     const file = join(root, 'library.json');

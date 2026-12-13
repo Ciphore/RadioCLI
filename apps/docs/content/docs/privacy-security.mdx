@@ -5,6 +5,13 @@ description: Local-first data behavior, approximate location lookup, and vulnera
 
 RadioCLI does not require secrets or accounts.
 
+## Website demo
+
+The homepage demo starts with a built-in station list. Searching sends your query
+to Radio Browser. Playing a station connects your browser to the stream host,
+which receives your IP address. Demo favorites stay in this browser, separate
+from the terminal app. Select the star again to remove a favorite.
+
 ## Local Playback And Agent Control
 
 Agent control is opt-in, and its MCP transport is stdio. Ordinary CLI commands
@@ -43,10 +50,18 @@ external terminal windows or app-control prompts.
 
 ## Privacy Notes
 
+- The `online:` search prefix sends the query and optional country filter to
+  [Online Radios](https://www.onlineradios.app/radio-api). The `icecast:` prefix
+  downloads the [Xiph directory](https://dir.xiph.org/) and searches it locally.
+  Neither directory receives ordinary searches. The Icecast cache refreshes
+  after six hours on demand. Offline and low-bandwidth modes use a cached copy
+  up to seven days old and skip the download.
+
 - Nearby location is enabled by default for new libraries, but no location
   request is made until you open Nearby; offline mode blocks that request.
-- Location lookup uses approximate IP-based location from `ipapi.co`. Disable it
-  with `l`, Settings, or `:location off`.
+- Location lookup uses approximate IP-based location from `ipapi.co`. If that
+  service is rate limited or unreachable, RadioCLI asks `ipwho.is` instead.
+  Disable lookups with `l`, Settings, or `:location off`.
 - Explore uses only the cursor coordinate you move in the terminal.
 - Recents, favorites, settings, imports, listening activity, alarm definitions,
   and provider cache data are stored locally on your machine.
@@ -160,7 +175,8 @@ for the separation between portable library data and machine-local records.
 
 Nearby stations are useful, but IP-based location lookup is privacy-sensitive.
 For new libraries the feature is on, and opening Nearby requests an approximate
-location from `ipapi.co` unless offline mode is active. RadioCLI uses the
+location from `ipapi.co`, or from `ipwho.is` when the first service does not
+answer, unless offline mode is active. RadioCLI uses the
 returned city, region, country, latitude, and longitude to sort the local
 geotagged station atlas. Turn it off before opening Nearby with Settings or
 `:location off` if you do not want that request; the choice is stored locally.

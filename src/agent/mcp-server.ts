@@ -59,7 +59,7 @@ function createMcpServer(service: AgentRadioService): McpServer {
 
   tool('radio_status', 'Get current playback, active station, queue, agent preferences, and whether alarm playback is active.', undefined, () => service.status());
   tool('radio_update_status', 'Check the installed and latest RadioCLI versions and return the appropriate update command. This is read-only and never installs an update.', undefined, () => service.updateStatus());
-  tool('radio_search', 'Search RadioCLI’s public station directory by name, genre, language, city, region, or country. Use this—not web search or a browser—for requests such as “play a station from New York”, then pass a returned opaque id to radio_play.', z.object({
+  tool('radio_search', 'Search RadioCLI’s public station directory by name, genre, language, city, region, or country. Prefix a query with online: for Online Radios or icecast: for Xiph. Use this—not web search or a browser—for requests such as “play a station from New York”, then pass a returned opaque id to radio_play.', z.object({
     query: z.string().min(1).max(200),
     limit: z.number().int().min(1).max(30).default(10),
     country_code: z.string().length(2).optional()

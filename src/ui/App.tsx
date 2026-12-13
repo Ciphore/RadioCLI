@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {Box, Text, useApp, useIsScreenReaderEnabled, useStdin, useStdout, useWindowSize} from 'ink';
 import {ProviderManager} from '../providers/provider-manager.js';
 import {PlaybackOutputError, PlayerController, type PlaybackControlResult} from '../player/player-controller.js';
+import {startSleepTimer} from '../player/sleep-timer.js';
 import {airPlayLocalDeviceLabel, playbackBackendInstallHint, playbackBackendLabel} from '../player/backend-install.js';
 import {JsonLibraryStore, stationKey} from '../storage/store.js';
 import {LibraryRepository} from '../storage/repository.js';
@@ -10,8 +11,11 @@ import {RadioEngine} from '../player/radio-engine.js';
 import {TuiPlayer, TuiRadioEngine, type TuiSession} from '../agent/tui-session.js';
 import {defaultAgentControlSettings, type AirPlayDevice, type AppSettings, type Country, type IcyNowPlaying, type LibraryState, type LocationGuess, type PlaybackState, type DiscoveryPage, type Screen, type Station} from '../types.js';
 import {nextReceiverStyle, nextTheme, textDim, textMuted, themeAccent} from './theme.js';
+import {receiverDescription} from './visualizers/receiver-style-registry.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
 import {homeItems, settingsItemsForPage, type SettingsPage} from './screen-items.js';
+import {games} from './games/index.js';
+import {createGameController, handleGameInput} from './games/controller.js';
 import {AppContent} from './AppContent.js';
 import {TopTabs} from './components/TopTabs.js';
 import {computeTerminalLayout, type TerminalLayout} from './layout.js';
@@ -28,7 +32,7 @@ import {audioOutputLabel, resolvedAudioOutput} from './audio-output.js';
 import {copyToClipboard, openExternal} from './system-actions.js';
 import {safeExternalHttpUrl, safeMediaTarget, sanitizeTerminalText} from '../safety.js';
 import {appVersion} from '../version.js';
-import {automaticUpdateChecksAllowed, checkForUpdate, installUpdate, shouldCheckForUpdate, updateAvailableForVersion, updateCommandForInstall} from '../update-check.js';
+import {automaticUpdateChecksAllowed, checkForUpdate, installUpdate, npxUpdateMessage, shouldCheckForUpdate, updateAvailableForVersion, updateCommandForInstall, updateMethodLabel} from '../update-check.js';
 import {airPlayPolicy, airPlaySetupRequiredMessage} from '../player/airplay-policy.js';
 import {helpItemCountForAirPlay} from './help-content.js';
 import {EXIT_CONFIRMATION_MS, ctrlCExitDecision} from './exit-confirmation.js';
@@ -37,6 +41,7 @@ import {useAlarmTui} from './use-alarm-tui.js';
 import {toAsciiSafe} from './ascii.js';
 import {registerTuiPresence} from '../alarms/tui-presence.js';
 import {configureMcpIntegrations, type McpInstallResult} from '../agent/mcp-install.js';
+import {prepareUpdateRepair} from '../update-repair.js';
 import {allowedRadioSessionSettings, resolveDesktopTransport, serializeRadioCommands, startRadioSession, type RadioSessionCommand, type RadioSessionResult, type RadioSessionStatus} from '../agent/session.js';
 import {desktopMediaPolicy, startDesktopMediaControls} from '../platform/desktop-media.js';
 import {
@@ -53,6 +58,7 @@ import {
   mediaActionLabel,
   moveExploreCursor as shiftExploreCursor,
   nextSleepTimerMinutes,
+  isNewListener,
   stationApproximateTime,
   stationContextKeyForScreen,
   topTabs,
@@ -76,6 +82,7 @@ type AppProps = {
   alarmPreview?: (station: Station) => Promise<void>;
   initialAgentCommand?: RadioSessionCommand;
   mcpConfigurator?: typeof configureMcpIntegrations;
+  updateRepair?: typeof prepareUpdateRepair;
   updateChecker?: typeof checkForUpdate;
   platform?: NodeJS.Platform;
   playbackSession?: TuiSession;
@@ -100,7 +107,7 @@ const settingToggleLabel: Record<BooleanSetting, string> = {
   automaticUpdateChecks: 'Automatic update checks'
 };
 
-export function App({store: providedStore, providers: providedProviders, alarmService: providedAlarmService, alarmPreview, initialAgentCommand, mcpConfigurator = configureMcpIntegrations, updateChecker = checkForUpdate, platform = process.platform, playbackSession, playbackRecoveryWarning}: AppProps): React.ReactElement {
+export function App({store: providedStore, providers: providedProviders, alarmService: providedAlarmService, alarmPreview, initialAgentCommand, mcpConfigurator = configureMcpIntegrations, updateRepair = prepareUpdateRepair, updateChecker = checkForUpdate, platform = process.platform, playbackSession, playbackRecoveryWarning}: AppProps): React.ReactElement {
   const {exit} = useApp();
   const {stdin} = useStdin();
   const {stdout} = useStdout();
@@ -310,6 +317,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     'alarm-editor': 0,
     'alarm-picker': 0,
     'alarm-ringing': 0,
+    games: games.length,
+    game: 0,
     'airplay-settings': 0,
     'airplay-code': 1,
     settings: settingsItemsForPage(settingsPage, airPlaySupported).length,
@@ -330,6 +339,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     'alarm-editor': 0,
     'alarm-picker': 0,
     'alarm-ringing': 0,
+    games: games.length,
+    game: 0,
     'airplay-settings': availableAirPlayDevices.length,
     'airplay-code': 1,
     settings: settingsItemsForPage(settingsPage, airPlaySupported).length,
@@ -494,27 +505,21 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     setSelected(value => clamp(value, currentItemCount(screen) - 1));
   }, [availableAirPlayDevices.length, displayStations.length, filteredCountries.length, screen]);
 
+  const sleepStopRef = useRef(() => {});
+  sleepStopRef.current = () => {
+    cancelPendingTune();
+    void engine.stop({retainSelection: true}).catch(reportActionError);
+    setSleepUntil(null);
+  };
+
   useEffect(() => {
     if (playbackSession) return;
     if (!sleepUntil) {
       return;
     }
 
-    const delayMs = sleepUntil - Date.now();
-    if (delayMs <= 0) {
-      cancelPendingTune();
-      void engine.stop({retainSelection: true}).catch(reportActionError);
-      setSleepUntil(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      cancelPendingTune();
-      void engine.stop({retainSelection: true}).catch(reportActionError);
-      setSleepUntil(null);
-    }, delayMs);
-    return () => clearTimeout(timer);
-  }, [cancelPendingTune, engine, reportActionError, sleepUntil, playbackSession, setSleepUntil]);
+    return startSleepTimer(sleepUntil, player, () => sleepStopRef.current());
+  }, [player, sleepUntil, playbackSession]);
 
   useEffect(() => {
     const backends = player.refreshDetectedBackends();
@@ -1433,9 +1438,24 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     void player.toggleMute().then(showControlResult).catch(reportActionError);
   }, [player, reportActionError, showControlResult]);
 
+  const startingFirstStationRef = useRef(false);
   const togglePause = useCallback(() => {
+    if (!['playing', 'paused', 'loading'].includes(player.getState().state) && isNewListener(store.getSnapshot())) {
+      if (startingFirstStationRef.current) return;
+      startingFirstStationRef.current = true;
+      setMessage('Finding a popular station...');
+      void providers.popular(20).then(async stations => {
+        const station = stations[0];
+        if (!station) {
+          setMessage('No popular stations are available right now. Open Search to find one.');
+          return;
+        }
+        await playStation(station, {openNowPlaying: screenRef.current === 'home', queue: {title: 'Popular stations', sourceScreen: 'home', sourceContextKey: null, stations}});
+      }).catch(reportActionError).finally(() => { startingFirstStationRef.current = false; });
+      return;
+    }
     void player.togglePause().then(showControlResult).catch(reportActionError);
-  }, [player, reportActionError, showControlResult]);
+  }, [player, playStation, providers, reportActionError, showControlResult, store]);
 
   const cycleDisplayColor = useCallback(() => {
     void updateSettings(current => ({theme: nextTheme(current.theme)}))
@@ -1444,7 +1464,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
 
   const cycleReceiverStyle = useCallback(() => {
     void updateSettings(current => ({receiverStyle: nextReceiverStyle(current.receiverStyle)}))
-      .then(saved => showTransientMessage(`Receiver style: ${saved.settings.receiverStyle}`)).catch(() => undefined);
+      .then(saved => showTransientMessage(`Receiver style: ${receiverDescription(saved.settings.receiverStyle)}`)).catch(() => undefined);
   }, [showTransientMessage, updateSettings]);
 
   const toggleRadioGarden = useCallback(() => {
@@ -1704,6 +1724,9 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     [filters]
   );
 
+  const gameController = useMemo(createGameController, []);
+  const handleGameKeys = useCallback((input: string, key: Parameters<typeof handleGameInput>[2]) =>
+    handleGameInput(screenRef.current, input, key, gameController, selectedRef.current, go), [gameController, go]);
   const alarmTui = useAlarmTui({
     service: alarmService,
     store,
@@ -1777,8 +1800,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     const copied = await copyToClipboard(command.command);
     const latestVersion = store.snapshot().updateCheck?.latestVersion ?? updateCheck?.latestVersion;
     const prefix = latestVersion ? `Latest v${latestVersion}. ` : '';
-    const method = command.method === 'homebrew' ? 'Homebrew' : command.method === 'npm' ? 'npm' : 'your install method';
-    setMessage(`${prefix}${copied ? 'Copied' : 'Run'} ${method} update: ${command.command}`);
+    setMessage(`${prefix}${copied ? 'Copied' : 'Run'} ${updateMethodLabel(command.method)} update: ${command.command}`);
   }, [library.updateCheck, refreshUpdateCheck, store]);
 
   const updateFromSettings = useCallback(async () => {
@@ -1806,29 +1828,32 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     }
 
     const command = updateCommandForInstall();
-    installingUpdateRef.current = true;
-    setMessage(`Installing update with ${command.method === 'homebrew' ? 'Homebrew' : 'npm'}...`);
-    const result = await installUpdate(command.command);
-    installingUpdateRef.current = false;
-    if (result.ok) {
-      const agentControl = settingsRef.current.agentControl ?? defaultAgentControlSettings;
-      if (agentControl.enabled) {
-        try {
-          const repaired = await mcpConfigurator(true, mcpRuntime(), null);
-          const suffix = repaired.some(item => item.status === 'failed') ? ' Some MCP clients need manual repair.' : ' MCP integrations repaired.';
-          setMessage(`Update installed.${suffix} Quit and reopen RadioCLI; restart MCP clients to load updated tools.`);
-        } catch {
-          setMessage('Update installed. MCP repair failed; run radiocli mcp repair, then quit and reopen RadioCLI and restart MCP clients.');
-        }
-      } else {
-        setMessage('Update installed. Quit and reopen RadioCLI to use the new version.');
-      }
+    if (command.method === 'npx') {
+      setMessage(npxUpdateMessage);
       return;
     }
+    installingUpdateRef.current = true;
+    setMessage(`Installing update with ${updateMethodLabel(command.method)}...`);
+    try {
+      const repair = updateRepair(mcpRuntime());
+      const result = await installUpdate(command.command);
+      if (result.ok) {
+        try {
+          const repaired = await repair();
+          const suffix = repaired.failures.length ? ' Some registrations need repair; run radiocli alarm sync and radiocli mcp repair.' : ' Registrations repaired.';
+          setMessage(`Update installed. Restart RadioCLI and restart MCP clients.${suffix}`);
+        } catch {
+          setMessage('Update installed. Restart RadioCLI and restart MCP clients. Repair failed; run radiocli alarm sync and radiocli mcp repair.');
+        }
+        return;
+      }
 
-    const detail = result.output ? ` ${result.output.split('\n').at(-1)}` : '';
-    setMessage(`Update install failed. Run manually: ${result.command}.${detail}`);
-  }, [installedVersion, library.updateCheck, mcpConfigurator, refreshUpdateCheck, store]);
+      const detail = result.output ? ` ${result.output.split('\n').at(-1)}` : '';
+      setMessage(`Update install failed. Run manually: ${result.command}.${detail}`);
+    } catch (error) {
+      setMessage(`Update failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { installingUpdateRef.current = false; }
+  }, [installedVersion, library.updateCheck, updateRepair, refreshUpdateCheck, store]);
 
   const executeCommand = useCommandExecutor({
     beginLearningTransportKey,
@@ -2142,6 +2167,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     closeSettingsPage,
     openScreen,
     handleAlarmInput: alarmTui.handleInput,
+    handleGameInput: handleGameKeys,
     openAlarmForStation: alarmTui.openForStation,
     openActiveAlarms: alarmTui.openActive,
     playAdjacent,
@@ -2220,7 +2246,8 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     editingSearch,
     playbackBackend: playback.backend,
     screen,
-    settingsPage
+    settingsPage,
+    gameKeys: gameController.current.keys
   });
   const pageFooter = alarmTui.activeAlarms.length > 0 && screen !== 'alarm-ringing'
     ? `ALARM PLAYING · ! controls · ${basePageFooter}`
@@ -2330,6 +2357,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
           theme={theme}
           updateCheck={library.updateCheck}
           alarmTui={alarmTui}
+          gameController={gameController}
         />
       </Box>
       <Box height={layout.footerRows} width={frameWidth} flexDirection="column" flexShrink={0} backgroundColor={displayMode.app}>
@@ -2539,6 +2567,7 @@ function mouseVisibleRows(screen: Screen, layout: TerminalLayout): number {
   if (screen === 'alarms' || screen === 'alarm-editor') return Math.max(1, layout.contentRows - 7);
   if (screen === 'alarm-picker') return Math.max(1, layout.contentRows - 5);
   if (screen === 'alarm-ringing') return Math.max(1, layout.contentRows - 7);
+  if (screen === 'games') return Math.max(1, layout.contentRows - 3);
   if (layout.compact) return Math.max(1, layout.contentRows - 3);
 
   if (screen === 'countries') return layout.countryRows;

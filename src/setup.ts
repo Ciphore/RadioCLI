@@ -1,4 +1,4 @@
-import {componentLabel, detectPackageManager, packageCommandInvocation, packageInstallCommand, packageInstallPrerequisites, packageManagerElevation, packageManagerNeedsRoot, packageManagerNotes, packageManagerProgram, packageManagers, platformLabel, type SetupCommand, type SetupComponent, type SetupPackageManager} from './platform/packages.js';
+import {componentLabel, detectPackageManager, manualInstallGuidance, packageCommandInvocation, packageInstallCommand, packageInstallPrerequisites, packageManagerElevation, packageManagerNeedsRoot, packageManagerNotes, packageManagerProgram, packageManagers, platformLabel, type SetupCommand, type SetupComponent, type SetupPackageManager} from './platform/packages.js';
 export type {SetupComponent};
 import {spawn, type SpawnOptions} from 'node:child_process';
 import {realpathSync} from 'node:fs';
@@ -80,7 +80,15 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   output.write(`Manager ${packageManager ?? 'not detected'}\n\n`);
 
   let selected = parsed.only ?? defaultComponents(platform, parsed.all);
-  if (!parsed.yes && !parsed.only && isInteractive(input, output)) {
+  // A standalone macOS mpv bundle is sufficient to start listening.
+  if (!packageManager && platform === 'darwin' && installed.mpv && !installed.ffmpeg && !parsed.only && !parsed.all) {
+    selected = ['mpv'];
+    output.write('Optional FFmpeg / ffplay skipped. Install FFmpeg for AirPlay or fallback playback.\n');
+  }
+  if (!packageManager && selected.some(component => !installed[component])) {
+    // Say so before any question: answering yes below cannot install anything.
+    output.write(`Setup installs players through a package manager, and none was found, so it cannot install ${selected.filter(component => !installed[component]).map(componentLabel).join(' or ')} here.\n\n`);
+  } else if (packageManager && !parsed.yes && !parsed.only && !parsed.all && isInteractive(input, output)) {
     selected = await promptForComponents({platform, installed, output, prompt});
   }
   let airplay = parsed.airplay;
@@ -92,7 +100,9 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   }
   let mcp = parsed.mcp;
   if (mcp === null && !parsed.yes && isInteractive(input, output)) {
-    mcp = await prompt('  Agent control via MCP (detected coding agents)', true);
+    // Declining an opt-in must leave existing client registrations untouched.
+    const enable = await prompt('  Agent control via MCP (adds RadioCLI to detected Codex, Claude Code, Cursor, Gemini CLI, OpenCode, and Copilot configs)', false);
+    if (enable) mcp = true;
   }
   let agentUi = parsed.agentUi;
   if (mcp === true && agentUi === null && !parsed.yes && isInteractive(input, output)) {
@@ -117,12 +127,21 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   }
   for (const note of packageManagerNotes(packageManager, host)) output.write(`  Note: ${note}\n`);
 
-  const verify = async () => {
+  const verify = async (checkSelected = true) => {
     let linuxAirPlayEnabled = airplay === true;
     if (platform === 'linux' && airplay === null) {
       try { linuxAirPlayEnabled = readSettingsWithoutMigration(libraryPath())?.linuxAirPlayEnabled === true; } catch { /* Unreadable consent stays disabled. */ }
     }
-    await printVerification(output, {platform, osRelease, env, release: host.release, hasCommand, getUid: options.getUid, linuxAirPlayEnabled, verifyPlayback: options.verifyPlayback});
+    const rehearsals = await printVerification(output, {platform, osRelease, env, release: host.release, hasCommand, getUid: options.getUid, linuxAirPlayEnabled, verifyPlayback: options.verifyPlayback});
+    if (!checkSelected) return;
+    const available = detectInstalledComponents(hasCommand);
+    const unavailable = plan.selected.filter(component => !available[component]);
+    if (unavailable.length) {
+      throw new Error(`Setup could not find ${unavailable.map(componentLabel).join(', ')} after installation. Open a fresh terminal and run radiocli setup again. Run radiocli doctor for executable paths.`);
+    }
+    const failed = rehearsals.filter(item => item.status === 'failed' && plan.selected.includes(item.backend === 'ffplay' ? 'ffmpeg' : item.backend));
+    if (failed.length) throw new Error(`Playback verification failed for ${failed.map(item => item.backend).join(', ')}. Run radiocli doctor --playback for details.`);
+    if (rehearsals.some(item => item.status === 'passed')) output.write('\nRun radiocli to start listening.\n');
   };
 
   const missing = plan.selected.filter(component => !plan.installed[component]);
@@ -134,13 +153,26 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
     return;
   }
 
+  const finishWithout = async (error: Error, afterVerification?: () => void): Promise<never> => {
+    await finishMcpSetup(mcp, agentUi, false, output);
+    await verify(false);
+    afterVerification?.();
+    throw error;
+  };
+
   if (!plan.packageManager && missing.length > 0) {
+    const guidance = (): void => {
+      output.write(`\nNothing was installed: ${missing.map(componentLabel).join(' and ')} still missing.\nNo supported system package manager was found.\n`);
+      for (const line of manualInstallGuidance(platform)) output.write(`  ${line}\n`);
+    };
     if (parsed.dryRun) {
+      guidance();
       output.write('\nDry run complete. Install the missing components manually; no system packages were changed.\n');
       await finishMcpSetup(mcp, agentUi, true, output);
       return;
     }
-    throw new Error('No supported system package manager was found. Install mpv manually, then run radiocli doctor.');
+    // Keep the next step as the last thing on screen, below the verification.
+    return finishWithout(new Error('No supported system package manager was found, so setup installed nothing. Install a player as described above, then run radiocli doctor.'), guidance);
   }
 
   if (parsed.dryRun) {
@@ -164,7 +196,9 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
   if (!parsed.yes && isInteractive(input, output)) {
     const confirmed = await prompt(airplay === null ? '\nInstall these components?' : '\nApply this setup plan and Linux AirPlay preference?', true);
     if (!confirmed) {
-      output.write('Setup cancelled. No system packages were changed.\n');
+      output.write('Package installation skipped. No system packages were changed.\n');
+      await finishMcpSetup(mcp, agentUi, false, output);
+      await verify();
       return;
     }
   } else if (!parsed.yes) {
@@ -178,11 +212,22 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
 
   const execute = options.runCommand ?? ((command, destination) => runInstallCommand(command, destination, platform));
   if (plan.commands.length) output.write('\nInstalling\n');
+  const failures: string[] = [];
   for (const command of plan.commands) {
-    await execute(command, output);
+    try { await execute(command, output); }
+    catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      if (command.optional) output.write(`  Note: ${command.label} was not updated (${detail.split('\n')[0]}). Continuing.\n`);
+      else failures.push(`${command.label}: ${detail}`);
+    }
   }
 
   clearCommandCache();
+  if (failures.length > 0) {
+    output.write(`\n${failures.length} of ${plan.commands.filter(command => !command.optional).length} installation steps failed.\n`);
+    if (airplay !== null) output.write('Linux AirPlay preference was not changed.\n');
+    return finishWithout(new Error(failures.join('\n')));
+  }
   if (airplay !== null) {
     if (options.saveLinuxAirPlayEnabled) options.saveLinuxAirPlayEnabled(airplay);
     else new JsonLibraryStore(libraryPath()).updateSettings({linuxAirPlayEnabled: airplay});
@@ -192,9 +237,9 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
       for (const line of airPlaySetupVerification(readiness)) output.write(`  ${line}\n`);
     }
   }
-  output.write('\nSetup complete.\n');
   await finishMcpSetup(mcp, agentUi, false, output);
   await verify();
+  output.write('\nSetup complete.\n');
 }
 
 export function createSetupPlan({
@@ -218,7 +263,7 @@ export function createSetupPlan({
   const uniqueSelected = components.filter(component => selected.includes(component));
   const missing = uniqueSelected.filter(component => !installed[component]);
   const commands = packageManager ? missing.map(component => packageInstallCommand(packageManager, component, {elevation})).filter((command): command is SetupCommand => command !== null) : [];
-  if (packageManager) commands.unshift(...packageInstallPrerequisites(packageManager, missing));
+  if (packageManager && commands.length > 0) commands.unshift(...packageInstallPrerequisites(packageManager, missing, {elevation: packageManagerNeedsRoot(packageManager) ? elevation : null}));
 
   return {
     platform,
@@ -236,6 +281,7 @@ function validateNativePackageManager(manager: SetupPackageManager, host: Platfo
     || (manager === 'termux-pkg' && host.id !== 'termux')
     || (manager === 'pkgman' && host.id !== 'haiku')
     || (manager === 'pkg' && host.id !== 'freebsd')
+    || (manager === 'port' && host.id !== 'darwin')
     || ['aix', 'android', 'unknown'].includes(host.id)) {
     throw new Error(`No verified ${manager} playback package recipe for ${host.id}.${required ? ` Use --package-manager=${required}.` : ' Install a native player manually and run radiocli doctor.'}`);
   }
@@ -387,7 +433,8 @@ function printPlan(plan: SetupPlan, output: Writable): void {
 
 async function runInstallCommand(command: SetupCommand, output: Writable, platform: NodeJS.Platform): Promise<void> {
   const terminal = setupTerminal(output);
-  const interactive = terminal.interactive && !terminal.reduceMotion;
+  const visible = command.program === 'doas';
+  const interactive = terminal.interactive && !terminal.reduceMotion && !visible;
   const startedAt = Date.now();
   let timer: NodeJS.Timeout | undefined;
   let frame = 0;
@@ -405,7 +452,7 @@ async function runInstallCommand(command: SetupCommand, output: Writable, platfo
   try {
     await new Promise<void>((resolve, reject) => {
       const invocation = packageCommandInvocation(command, platform, resolveCommand);
-      const child = spawn(invocation.program, invocation.args, {shell: false, stdio: ['inherit', 'pipe', 'pipe']} satisfies SpawnOptions);
+      const child = spawn(invocation.program, invocation.args, {shell: false, stdio: visible ? 'inherit' : ['ignore', 'pipe', 'pipe']} satisfies SpawnOptions);
       child.stdout?.on('data', chunk => { stdout = tail(`${stdout}${String(chunk)}`); });
       child.stderr?.on('data', chunk => { stderr = tail(`${stderr}${String(chunk)}`); });
       child.once('error', reject);
@@ -417,6 +464,7 @@ async function runInstallCommand(command: SetupCommand, output: Writable, platfo
   } catch (error) {
     if (timer) clearInterval(timer);
     if (interactive) output.write(`\r${clearLine()}  ${failureMark(output)} ${command.label} failed ${formatElapsed(Date.now() - startedAt)}\n`);
+    else output.write(`  failed ${command.label} ${formatElapsed(Date.now() - startedAt)}\n`);
     throw error;
   }
 }
@@ -430,7 +478,8 @@ function progressFrame(label: string, frame: number, elapsedMs: number, output: 
   const start = offset <= travel ? offset : cycle - offset;
   const unicode = setupTerminal(output).unicode;
   const bar = Array.from({length: width}, (_, index) => index >= start && index < start + segment ? (unicode ? '█' : '#') : (unicode ? '░' : '.')).join('');
-  return `  ${accent(output, unicode ? '◒' : '*')} ${accent(output, `[${bar}]`)} Installing ${label} ${formatElapsed(elapsedMs)}`;
+  const patience = elapsedMs >= 45_000 ? ` ${unicode ? '·' : '-'} still working, large packages can take several minutes` : '';
+  return `${clearLine()}  ${accent(output, unicode ? '◒' : '*')} ${accent(output, `[${bar}]`)} Installing ${label} ${formatElapsed(elapsedMs)}${patience}`;
 }
 
 async function printVerification(output: Writable, {platform, osRelease, env, release, hasCommand, getUid, linuxAirPlayEnabled, verifyPlayback = verifyLocalPlayback}: {
@@ -442,7 +491,7 @@ async function printVerification(output: Writable, {platform, osRelease, env, re
   getUid?: () => number | undefined;
   linuxAirPlayEnabled: boolean;
   verifyPlayback?: typeof verifyLocalPlayback;
-}): Promise<void> {
+}) {
   clearCommandCache();
   const backends = detectPlaybackBackends({platform, env, release, hasCommand, settings: {linuxAirPlayEnabled}});
   output.write('\nVerification\n');
@@ -453,7 +502,8 @@ async function printVerification(output: Writable, {platform, osRelease, env, re
   if (rehearsals.length === 0) output.write('  decoder=unverified No local playback backend is available for a rehearsal.\n');
   output.write('  physical_output=unverified Play a station on your intended speakers, headphones, or AirPlay receiver to verify that path.\n');
   if (rehearsals.some(item => item.status !== 'passed')) output.write('  Playback needs attention. Run radiocli doctor --playback for a repeatable local check.\n');
-  output.write('\nRun radiocli to start listening.\n');
+  if (!backends.length) output.write('\nNo player is installed, so RadioCLI cannot play stations yet.\n');
+  return rehearsals;
 }
 
 function writeHeader(output: Writable): void {

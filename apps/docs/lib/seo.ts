@@ -2,6 +2,12 @@ import { source } from './source';
 import { gitConfig } from './shared';
 
 export const siteName = 'RadioCLI';
+export const socialImage = {
+  url: '/radiocli-og.png',
+  width: 1200,
+  height: 630,
+  alt: 'RadioCLI — Internet radio for your terminal. Green ASCII wordmark above a spectrum display.',
+};
 export const siteDescription =
   'Internet radio for your terminal. Discover stations worldwide, save favorites, view listening stats, set alarms, and control playback from your CLI or AI assistant.';
 export const repositoryUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
@@ -66,7 +72,7 @@ export function serializeJsonLd(value: unknown) {
 
 export function getHomeJsonLd() {
   const siteUrl = absoluteUrl('/');
-  const imageUrl = absoluteUrl('/demo/radiocli-fullscreen.png');
+  const imageUrl = absoluteUrl(socialImage.url);
 
   return {
     '@context': 'https://schema.org',
@@ -94,7 +100,7 @@ export function getHomeJsonLd() {
         codeRepository: repositoryUrl,
         downloadUrl: 'https://www.npmjs.com/package/@ciphore/radiocli',
         installUrl: absoluteUrl('/docs/getting-started/install'),
-        softwareVersion: '0.2.6',
+        softwareVersion: '0.2.7',
         license: licenseUrl,
         isAccessibleForFree: true,
         author: {

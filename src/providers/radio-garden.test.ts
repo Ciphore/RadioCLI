@@ -1,3 +1,4 @@
+import {ProviderManager} from './provider-manager.js';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {RadioGardenProvider} from './radio-garden.js';
 
@@ -48,6 +49,23 @@ describe('RadioGardenProvider networking', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(new ReadableStream({cancel}), {status: 403})));
     expect(await new RadioGardenProvider().health()).toBe('blocked by edge protection');
     expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('reads nested search hits, skips places and resolves a channel by ID only when enabled', async () => {
+    const page = {type: 'channel', url: '/listen/jazz/abcd1234', title: 'Jazz FM', place: {title: 'Lyon'}, country: {title: 'France'}};
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({hits: {hits: [
+      {_source: {type: 'place', page: {...page, type: 'place'}}},
+      {_source: {type: 'channel', code: 'FR', page}}
+    ]}})).mockResolvedValueOnce(Response.json({data: page}));
+    vi.stubGlobal('fetch', fetch);
+    const garden = new RadioGardenProvider();
+    expect(await garden.search('jazz', {countryCode: 'fr'})).toMatchObject([
+      {id: 'abcd1234', name: 'Jazz FM', city: 'Lyon', country: 'France', countryCode: 'FR'}
+    ]);
+    const providers = new ProviderManager(undefined, garden);
+    expect(await providers.byId('radio-garden', 'abcd1234')).toBeNull();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(await providers.byId('radio-garden', 'abcd1234', true)).toMatchObject({id: 'abcd1234', name: 'Jazz FM'});
   });
 
   it('retains ordinary search behavior in low-bandwidth mode', async () => {

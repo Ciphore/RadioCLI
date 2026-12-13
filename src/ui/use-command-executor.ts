@@ -1,4 +1,6 @@
 import {useCallback, type Dispatch, type SetStateAction} from 'react';
+import {receiverStyleNames} from '../types.js';
+import {receiverDescription, receiverName} from './visualizers/receiver-style-registry.js';
 import type {AppSettings, Country, LibraryState, Screen, Station} from '../types.js';
 import type {ProviderManager} from '../providers/provider-manager.js';
 import type {PlayerController} from '../player/player-controller.js';
@@ -86,7 +88,20 @@ export function useCommandExecutor({
       }
 
       const [name = '', ...rest] = trimmed.split(/\s+/);
-      const value = rest.join(' ');
+      const value = trimmed.slice(name.length).trimStart();
+
+      if (name === 'v' || name === 'receiver') {
+        const label = value.toLowerCase().replace(/\s+/g, '-').replace(/^#(?=\d)/, '');
+        const style = /^\d+$/.test(label) ? receiverStyleNames[Number(label) - 1]
+          : receiverStyleNames.find(item => item === label || receiverName(item).toLowerCase().replaceAll(' ', '-') === label);
+        if (!style) {
+          setMessage(`Use :v 1–${receiverStyleNames.length} or :v starfield`);
+          return;
+        }
+        await updateSettings({receiverStyle: style});
+        setMessage(`Receiver style: ${receiverDescription(style)}`);
+        return;
+      }
 
       if (name === 'search' || name === 's') {
         setSearchQuery(value);

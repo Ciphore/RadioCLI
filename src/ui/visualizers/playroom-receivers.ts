@@ -1,0 +1,237 @@
+import {panelBackground} from '../theme.js';
+import {TAU, clamp, fract, grid, kick, mix, pixels, seconds, stroke, tri, type Builder} from './cell-canvas.js';
+
+/** Distance travelled back and forth inside a range, as a position. */
+const fold = (distance: number, range: number): number => range > 0 ? range - Math.abs(distance % (2 * range) - range) : 0;
+
+// The bouncing ball that sold a computer: a chequered sphere, a ruled wall, and a shadow that proves there is depth.
+const boingBall: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const rule = mix(panelBackground, g.paint.fan(-0.7), 0.42);
+  const pitch = Math.max(4, Math.round(p.ph / 4.5));
+  const floor = p.ph - Math.max(2, Math.round(p.ph * 0.16));
+  const middle = p.pw / 2;
+  for (let y = 0; y < p.ph; y++) {
+    for (let x = 0; x < p.pw; x++) {
+      if (y < floor) { if (Math.round(x - middle) % pitch === 0 || y % pitch === 0 || y === floor - 1) p.px(x, y, rule); }
+      else {
+        // The floor is the same ruling tipped towards the viewer: rows spread out, columns fan.
+        const below = y - floor, spread = pitch * (1 + below / (p.ph - floor) * 1.6);
+        const column = (x + 0.5 - middle) / spread;
+        if (Math.floor(Math.sqrt(below * 1.5)) !== Math.floor(Math.sqrt((below + 1) * 1.5)) || Math.abs(column - Math.round(column)) * spread < 0.5) p.px(x, y, rule);
+      }
+    }
+  }
+  const radius = Math.max(1.5, p.ph * 0.27);
+  const drop = fract(t);
+  const travel = t * p.pw * 0.11;
+  const cx = radius + 1 + fold(travel, p.pw - 2 * radius - 2);
+  const cy = floor - radius - Math.max(0, floor - 2 * radius - 1) * 4 * drop * (1 - drop);
+  const roll = cx / radius * 0.9;
+  const shadow = mix(panelBackground, '#000000', 0.55);
+  const red = g.paint.accent;
+  const lats = Math.PI / 6, tilt = 0.36;
+  for (const pass of [0, 1]) {
+    const ox = pass ? cx : cx + radius * 0.5, oy = pass ? cy : cy + radius * 0.22;
+    for (let y = Math.floor(oy - radius); y <= oy + radius; y++) {
+      for (let x = Math.floor(ox - radius); x <= ox + radius; x++) {
+        const dx = (x + 0.5 - ox) / radius, dy = (y + 0.5 - oy) / radius;
+        const d = dx * dx + dy * dy;
+        if (d >= 1) continue;
+        if (!pass) { if (y < floor) p.px(x, y, shadow); continue; }
+        const dz = Math.sqrt(1 - d);
+        const tx = dx * Math.cos(tilt) - dy * Math.sin(tilt), ty = dx * Math.sin(tilt) + dy * Math.cos(tilt);
+        const check = (Math.floor((Math.atan2(tx, dz) + roll) / lats + 64) + Math.floor((Math.asin(clamp(ty, -1, 1)) + Math.PI / 2) / lats)) & 1;
+        const lit = clamp(0.42 + 0.58 * (dz * 0.75 - dx * 0.3 - dy * 0.42));
+        p.px(x, y, mix('#000000', check ? red : '#ffffff', lit));
+      }
+    }
+  }
+  p.flush();
+  return g.finish();
+};
+
+/** One line of the report the printer is working through. */
+const ICONS = [[10, 31, 31, 14, 4], [21, 21, 31, 4, 4], [21, 14, 31, 14, 21], [14, 21, 31, 21, 14], [4, 14, 31, 31, 14]];
+const NOTE = [6, 5, 4, 12, 28, 8];
+
+// A pocket pet on a liquid-crystal screen, bouncing in time and singing to itself.
+const lcdPet: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const glass = mix(panelBackground, g.paint.accent, 0.36), ghost = mix(glass, '#000000', 0.1), dark = '#0a0e0c';
+  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, (x + y) & 1 ? glass : ghost);
+  const s = p.ph >= 44 ? 2 : 1;
+  const dot = (x: number, y: number): void => { for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) p.px(Math.round(x) * s + dx, Math.round(y) * s + dy, dark); };
+  const bitmap = (rows: readonly number[], left: number, top: number, invert = false): void => {
+    rows.forEach((bits, y) => { for (let x = 0; x < 5; x++) if (((bits >> (4 - x)) & 1) !== (invert ? 1 : 0)) dot(left + x, top + y); });
+  };
+  const lw = Math.floor(p.pw / s), lh = Math.floor(p.ph / s);
+  const menu = lh >= 20 ? 7 : 0, status = lh >= 14 ? 7 : 0;
+  if (menu) ICONS.forEach((icon, i) => {
+    const left = Math.round((i + 0.5) * lw / ICONS.length - 2.5);
+    const chosen = i === Math.floor(t / 2.5) % ICONS.length;
+    if (chosen) for (let y = 0; y < 7; y++) for (let x = -1; x < 6; x++) if (y === 0 || y === 6 || x === -1 || x === 5) dot(left + x, y);
+    bitmap(icon, left, 1);
+  });
+  if (status) for (let heart = 0; heart < 4; heart++) {
+    const full = heart <= Math.floor(t / 5) % 4;
+    bitmap(full ? ICONS[0]! : [10, 21, 17, 10, 4], 2 + heart * 7, lh - 6);
+  }
+  const floor = lh - status - 1;
+  for (let x = 0; x < lw; x += 2) dot(x, floor);
+  const beat = kick(t);
+  const room = floor - menu - 2;
+  const ry0 = Math.max(1.5, Math.min(7, room / 2 - 1)), ry = ry0 * (1 - 0.2 * beat), rx = ry0 * 1.3 * (1 + 0.15 * beat);
+  const cx = lw / 2 + Math.sin(t * 0.45) * lw * 0.2;
+  const cy = floor - 1 - ry - Math.abs(Math.sin(Math.PI * t * 2)) * Math.min(3, room * 0.2);
+  const rim = 2 / Math.min(rx, ry);
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const e = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+    if (e <= 1 && e > 1 - rim) dot(x, y);
+  }
+  for (const side of [-1, 1]) {
+    // Ears, eyes and feet come in pairs.
+    dot(cx + side * rx * 0.55, cy - ry - 0.5); dot(cx + side * rx * 0.55, cy - ry - 1.5);
+    const blink = fract(t / 3.3) < 0.045;
+    dot(cx + side * rx * 0.36, cy - ry * 0.15); if (!blink) dot(cx + side * rx * 0.36, cy - ry * 0.15 - 1);
+    dot(cx + side * rx * 0.45 + (Math.floor(t * 4) & 1 ? side : 0), cy + ry + 0.5);
+  }
+  for (let x = -1; x <= 1; x++) { dot(cx + x, cy + ry * 0.42); if (beat > 0.45 && x) dot(cx + x, cy + ry * 0.42 + 1); }
+  if (beat > 0.45) dot(cx, cy + ry * 0.42 + 2);
+  for (let note = 0; note < 3; note++) {
+    const age = fract(t * 0.36 + note / 3);
+    const x = cx + (note % 2 ? -1 : 1) * (rx + 3 + age * 9), y = cy - ry * 0.4 - age * Math.min(9, room * 0.6) + Math.sin(age * 9 + note) * 1.2;
+    if (y > menu) NOTE.forEach((bits, row) => { for (let c = 0; c < 5; c++) if ((bits >> (4 - c)) & 1) dot(x + c, y + row); });
+  }
+  p.flush();
+  return g.finish();
+};
+
+// Steel balls on strings. One lifts, falls, and the far one answers: a click on every beat.
+const newtonsCradle: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const radius = Math.max(1, p.ph * 0.095);
+  const balls = Math.round(clamp(p.pw * 0.42 / (radius * 2), 3, 13));
+  const lifted = 1 + Math.floor(t / 4) % Math.max(1, Math.min(3, Math.floor(balls / 2)));
+  const top = Math.max(1, Math.round(p.ph * 0.08)), cord = p.ph * 0.62;
+  const cx = p.pw / 2, span = balls * radius * 2;
+  const swing = Math.sin(TAU * t);
+  const frame = g.paint.ink(0.5);
+  stroke(p, cx - span / 2 - radius * 3, top, cx + span / 2 + radius * 3, top, 0.6, frame);
+  for (const side of [-1, 1]) {
+    stroke(p, cx + side * (span / 2 + radius * 3), top, cx + side * (span / 2 + radius * 4.2), p.ph - 2, 0.6, frame);
+  }
+  stroke(p, cx - span / 2 - radius * 5, p.ph - 1, cx + span / 2 + radius * 5, p.ph - 1, 0.6, frame);
+  for (let ball = 0; ball < balls; ball++) {
+    const home = cx + (ball - (balls - 1) / 2) * radius * 2;
+    // The lifted group leaves from whichever end the swing is on; everything else hangs still.
+    const moving = swing > 0 ? ball >= balls - lifted : ball < lifted;
+    const angle = moving ? swing * 0.78 : 0;
+    const x = home + Math.sin(angle) * cord, y = top + Math.cos(angle) * cord;
+    stroke(p, home, top, x, y, 0.3, g.paint.ink(0.34));
+    const tint = moving ? g.paint.fan(swing > 0 ? 0.8 : -0.8) : g.paint.ink(0.8);
+    for (let py = Math.floor(y - radius); py <= y + radius; py++) for (let px = Math.floor(x - radius); px <= x + radius; px++) {
+      const dx = (px + 0.5 - x) / radius, dy = (py + 0.5 - y) / radius;
+      if (dx * dx + dy * dy > 1) continue;
+      const shine = clamp(0.35 + 0.65 * (Math.sqrt(1 - dx * dx - dy * dy) * 0.6 - dx * 0.35 - dy * 0.45));
+      p.px(px, py, mix('#05070a', mix(tint, '#ffffff', shine > 0.86 ? 0.7 : 0), shine));
+    }
+  }
+  p.flush();
+  // The click itself: a spark where the lifted group meets the rest.
+  if (kick(t) > 0.7) {
+    const at = cx + (swing > 0 ? 1 : -1) * (span / 2 - lifted * radius * 2);
+    g.set(Math.round(at), Math.min(g.h - 1, Math.round((top + cord - radius * 1.6) / 2)), '✦', g.paint.ink(1), undefined, true);
+  }
+  return g.finish();
+};
+
+// A counting frame doing the counting: sixteenth notes on the right-hand rod, and every carry ripples left.
+const abacus: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const t = seconds(pulse);
+  const framed = g.h >= 10 && g.w >= 12;
+  const tall = framed ? 10 : g.h;
+  const top = Math.floor((g.h - tall) / 2) + (framed ? 1 : 0);
+  const heaven = tall >= 7 ? 2 : 1;
+  const beam = top + heaven;
+  const earth = Math.max(1, (framed ? tall - 2 : tall) - heaven - 1);
+  const rods = Math.round(clamp(Math.floor((g.w - (framed ? 4 : 0)) / 4), 1, 15));
+  const left = Math.floor((g.w - rods * 4) / 2);
+  const value = Math.floor(t * 8);
+  const wood = g.paint.ink(0.5);
+  if (framed) {
+    for (let x = left - 1; x <= left + rods * 4; x++) { g.set(x, top - 1, '━', wood); g.set(x, top + tall - 2, '━', wood); }
+    for (let y = top; y < top + tall - 2; y++) { g.set(left - 2, y, '┃', wood); g.set(left + rods * 4 + 1, y, '┃', wood); }
+    g.set(left - 2, top - 1, '┏', wood); g.set(left + rods * 4 + 1, top - 1, '┓', wood);
+    g.set(left - 2, top + tall - 2, '┗', wood); g.set(left + rods * 4 + 1, top + tall - 2, '┛', wood);
+  }
+  for (let x = Math.max(0, left - 1); x <= Math.min(g.w - 1, left + rods * 4); x++) g.set(x, beam, '═', g.paint.ink(0.7));
+  for (let rod = 0; rod < rods; rod++) {
+    const place = rods - 1 - rod;
+    const digit = Math.floor(value / 10 ** place) % 10;
+    // A rod has just moved if the count rolled past a multiple of its place value this instant.
+    const fresh = place === 0 || value % 10 ** place === 0;
+    const x = left + rod * 4 + 1;
+    const tint = g.paint.fan(rods > 1 ? rod / (rods - 1) * 2 - 1 : 0);
+    const bead = (y: number, live: boolean): void => {
+      g.write(x, y, '●●', live ? (fresh ? g.paint.ink(1) : tint) : mix(panelBackground, tint, 0.3), undefined);
+    };
+    for (let y = top; y < beam + 1 + earth; y++) if (y !== beam) g.write(x, y, '││', g.paint.ink(0.16));
+    if (place % 3 === 0) g.set(x, beam, '•', g.paint.ink(1));
+    // Heaven bead: worth five, and counted when it rests on the beam.
+    bead(digit >= 5 ? beam - 1 : top, digit >= 5);
+    const ones = digit % 5, slots = Math.min(4, earth - 1 >= 1 ? earth - 1 : earth);
+    for (let i = 0; i < slots; i++) {
+      const live = i < ones;
+      bead(live ? beam + 1 + i : beam + 1 + earth - slots + i, live);
+    }
+  }
+  return g.finish();
+};
+
+// A domino rally snaking down the screen: it topples end to end, pauses, and stands itself back up.
+const dominoes: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const t = seconds(pulse);
+  const gap = g.h >= 9 ? 2 : 1;
+  const lanes = Math.ceil(g.h / gap);
+  const perLane = Math.max(1, Math.floor(g.w / 2));
+  const each = perLane + (gap === 2 ? 1 : 0);
+  const count = lanes * each;
+  const run = count / 30;
+  const local = t % (run * 2 + 3);
+  // Falling sweeps forwards; standing back up sweeps the same way, so the snake never runs backwards.
+  const rising = local > run + 1.5;
+  const front = (rising ? local - run - 1.5 : local) * 30;
+  for (let i = 0; i < count; i++) {
+    const lane = Math.floor(i / each), step = i % each;
+    const rightward = lane % 2 === 0;
+    const turning = step === perLane;
+    const x = turning ? (rightward ? (perLane - 1) * 2 + 1 : 0) : rightward ? step * 2 : (perLane - 1 - step) * 2;
+    const y = lane * gap + (turning ? 1 : 0);
+    if (y >= g.h || x >= g.w) continue;
+    const age = front - i;
+    const down = rising ? age < 0 : age > 1.6;
+    const tipping = age >= 0 && age <= 1.6;
+    const tint = g.paint.fan(tri(i / count * 2) * 2 - 1);
+    if (tipping) g.set(x, y, turning ? '\\' : rightward ? '/' : '\\', g.paint.ink(1), undefined, true);
+    else if (down) g.set(x, y, '_', mix(panelBackground, tint, 0.4));
+    else g.set(x, y, '|', tint, undefined, true);
+  }
+  return g.finish();
+};
+
+export const playroomReceiverBuilders = {
+  'boing-ball': boingBall,
+  'lcd-pet': lcdPet,
+  'newtons-cradle': newtonsCradle,
+  abacus,
+  dominoes
+};

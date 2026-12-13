@@ -18,9 +18,99 @@
   mask-image: repeating-linear-gradient(to bottom, black 0 2px, rgba(0, 0, 0, 0.78) 2px 3px);
 }
 
+.rc-review-toolbar {
+  position: sticky;
+  top: var(--fd-nav-height, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  margin-bottom: 1.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--rc-line-bright);
+  border-radius: 8px;
+  background: var(--rc-panel);
+  box-shadow: 0 3px 12px -8px var(--rc-shadow);
+  font-size: 0.875rem;
+}
+
+.rc-review-controls {
+  flex: 1 1 19rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10.5rem 2.75rem;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.rc-review-search, .rc-review-color select, .rc-review-motion {
+  min-height: 44px;
+  border: 1px solid var(--rc-line-bright);
+  border-radius: 5px;
+  background: var(--rc-bg);
+  color: var(--rc-strong);
+}
+
+.rc-review-search { width: 100%; padding: 0 0.6rem; }
+.rc-review-search::placeholder { color: var(--rc-muted); }
+.rc-review-color { position: relative; display: flex; }
+.rc-review-color select { width: 100%; min-width: 0; appearance: none; padding: 0 2rem 0 1.65rem; cursor: pointer; }
+.rc-review-swatch {
+  position: absolute;
+  inset: 50% auto auto 0.55rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid var(--rc-line-bright);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.rc-review-motion { display: grid; place-items: center; cursor: pointer; }
+.rc-review-motion svg { width: 14px; height: 14px; }
+
+.rc-review-toolbar button:not(:disabled):hover { background: var(--rc-accent-tint-hover); color: var(--rc-strong); }
+.rc-review-empty { margin: 2.5rem 0; color: var(--rc-muted); }
+
+.rc-gallery-page .rc-receiver { margin: 0; border-radius: 8px; cursor: default; }
+.rc-gallery-page :is(.rc-review-toolbar button, .rc-review-toolbar input, .rc-review-toolbar select, .rc-receiver):focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 3px;
+}
 @media (forced-colors: active) {
   .rc-gallery-page .rc-heading #receiver-heading {
     text-shadow: none;
     mask-image: none;
   }
+}
+
+.rc-review-color::after {
+  content: "";
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.rc-gallery-page { font-family: var(--rc-mono); }
+.rc-gallery-page .rc-text-link { color: var(--rc-link); }
+@media(max-width: 520px) {
+  .rc-gallery-page .rc-receiver-name { font-size: 1.125rem; overflow-wrap: anywhere; }
+  .rc-gallery-page .rc-receiver-caption { flex-wrap: nowrap; }
+  .rc-gallery-page .rc-receiver-number { font-size: 0.72rem; margin-right: 0; }
+}
+@media(max-width: 410px) {
+  .rc-review-controls { grid-template-columns: minmax(0,1fr) 2.75rem; }
+  .rc-review-search { grid-column: 1/-1; }
+}
+
+.rc-receiver-edition {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--rc-link);
+  font: 600 0.68rem/1.4 var(--rc-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

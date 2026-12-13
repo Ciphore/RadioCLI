@@ -3,6 +3,72 @@ title: Changelog
 description: Release history for RadioCLI.
 ---
 
+## 0.2.7 - 2026-12-12
+
+The holiday update, and the biggest RadioCLI release so far. The gallery
+now has 159 receivers, including a whole shelf for Christmas and New Year.
+Try `:v 10` to turn on the Christmas Lights.
+
+There are games now, eighteen of them, for when you want something to do
+with your hands while the radio plays. Happy holidays, and thank you for
+listening.
+
+### Added
+
+- Added eight holiday editions starting at #10, from Christmas Lights and
+  Candy Cane Lane to Santa Sleigh and Happy New Year.
+- Added eleven live scenes. Watch the fog lift over Golden Gate Live or
+  the lights come on in Manhattan Harbor. Each scene follows the local
+  time of day at the place it shows. Lighthouse follows yours.
+- Added Games to Overview. Press `9` to play Snake, Falling Blocks, Maze
+  Chase, Coin Runner, Invaders, Paddle Ball, Paddle Duel, Flap, Dino Run,
+  Space Rocks, Road Crossing, Night Racer, 2048, Mines, Sudoku, Four in a
+  Row, Tic-Tac-Toe or Chess. Press `Esc` to leave a game and pick it up
+  where you left off.
+- Added receiver numbers to the website gallery and terminal. Use `:v 6`
+  for Starfield or switch by name with `:v ribbon`.
+- Added station searches through Online Radios and the Xiph Icecast
+  directory. Try `:search online:jazz` or `:search icecast:ambient`.
+- Added a 30-second fade at the end of the sleep timer when using mpv.
+- Added a station to try on first launch. Press Space in Overview to listen.
+
+### Changed
+
+- Grouped similar receivers together and redrew many of them with finer
+  lines and more detail in small windows. Animations now repaint only
+  the rows that change.
+- Updated the website gallery to match the terminal and marked live
+  scenes with a clock.
+- Moved Settings to `0` in Overview. Alarms stays on `8`.
+- Kept the current track and volume visible in compact and micro layouts
+  and gave the alarm controls more room in short windows.
+- Updated `radiocli play` in scripts and with `--no-input` to play the best
+  match and queue the others for `next`.
+- Added MacPorts support to setup and detection of standalone mpv.app
+  installations on macOS. Setup now asks before enabling agent control
+  and reports missing tools and failed decoder checks.
+- Updated `radiocli update` to recognize Yarn global and npx installations.
+
+### Fixed
+
+- Fixed settings being reset or lost when multiple RadioCLI processes
+  shared a library. Older clients now preserve new receiver selections
+  and alarm listening history.
+- Fixed profile exports to create missing directories and kept separate
+  backups when restoring several profiles in quick succession.
+- Fixed alarms breaking after Homebrew upgrades and losing listening
+  time when alarms overlap with each other or with regular playback.
+- Fixed alarm previews running too long and one-time alarms accepting
+  dates in the past.
+- Fixed a playback crash when switching audio devices on macOS with
+  mpv 0.41 and kept the mute indicator in sync with mpv.
+- Fixed a strip of missing background color along the right edge of
+  the terminal and improved readability with color disabled.
+- Fixed imports of XSPF playlists with relative URLs. Station searches
+  now retry another mirror when a directory returns a malformed reply.
+- Fixed setup getting stuck on package manager prompts and failing when
+  the Scoop extras bucket was already installed on Windows.
+
 ## 0.2.6 - 2026-10-28
 
 ### Added

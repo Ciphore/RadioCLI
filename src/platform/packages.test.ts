@@ -107,6 +107,8 @@ describe('native package plans', () => {
   });
 
   it('uses the available privilege boundary for non-systemd Linux', () => {
+    expect(packageInstallCommand('apk', 'ffmpeg', {elevation: null})?.args).toEqual(['add', 'ffmpeg', 'cmd:ffplay']);
+    expect(packageInstallCommand('apk', 'ffmpeg', {elevation: null, includeFfplay: false})?.args).toEqual(['add', 'ffmpeg']);
     expect(packageInstallCommand('apk', 'mpv', {elevation: 'doas'})).toMatchObject({program: 'doas', args: ['apk', 'add', 'mpv']});
     expect(packageInstallCommand('apt', 'mpv', {elevation: null})).toMatchObject({program: 'apt-get', args: ['install', '-y', 'mpv']});
   });

@@ -7,6 +7,7 @@ import {commandExists} from '../platform/executables.js';
 import {discoverAirPlayDevices} from './airplay-discovery.js';
 import {extractMpvTitle, isPlaybackOutputError, PlayerController} from './player-controller.js';
 import * as desktopMedia from '../platform/desktop-media.js';
+import {diagnoseCommand} from './command-diagnostics.js';
 import {ffmpegInputArguments} from './ffmpeg-input.js';
 import type {AirPlayDevice, AppSettings, Station} from '../types.js';
 
@@ -21,6 +22,10 @@ vi.mock('../platform/executables.js', () => ({
 
 vi.mock('./airplay-discovery.js', () => ({
   discoverAirPlayDevices: vi.fn()
+}));
+
+vi.mock('./command-diagnostics.js', () => ({
+  diagnoseCommand: vi.fn(() => ({version: null}))
 }));
 
 const spawnMock = vi.mocked(spawn);
@@ -75,12 +80,12 @@ describe('PlayerController lifecycle', () => {
     finally { await controller.stop(); await mpv.close(); }
   });
 
-  it.each([{provider: 'radio-browser' as const}, {provider: 'radio-garden' as const, duration: 180}, {provider: 'playlist' as const, seekable: false}])('diagnoses live EOF as recoverable (%j)', async media => {
+  it.each([{provider: 'radio-browser' as const}, {provider: 'radio-garden' as const, duration: 180}, {provider: 'playlist' as const, seekable: false}, {provider: 'playlist' as const, id: 'online-42', duration: 180}])('diagnoses live EOF as recoverable (%j)', async media => {
     commandExistsMock.mockImplementation(command => command === 'mpv'); let mpv!: FakeMpvIpc;
     spawnMock.mockImplementation((_command, args) => { mpv = fakeMpvIpc(mpvIpcPath(args), media); return fakeChildProcess() as never; });
     const controller = new PlayerController(() => settings({preferredBackend: 'mpv'}));
     try {
-      await controller.play(station({provider: media.provider}), 'https://streams.example.com/live');
+      await controller.play(station({provider: media.provider, ...('id' in media ? {id: media.id} : {})}), 'https://streams.example.com/live');
       mpv.emitEvent({event: 'end-file', reason: 'eof'});
       await waitUntil(() => controller.getState().state === 'error');
       expect(controller.getState().ready).toBe(false);
@@ -816,6 +821,39 @@ describe('PlayerController lifecycle', () => {
     await mpvServer.close();
   });
 
+  it('fades mpv to silence without changing the reported volume, and restores it when cancelled', async () => {
+    commandExistsMock.mockImplementation(command => command === 'mpv');
+    const child = fakeChildProcess();
+    const mpv = {current: null as FakeMpvIpc | null};
+    spawnMock.mockImplementation((_command, args) => {
+      mpv.current = fakeMpvIpc(mpvIpcPath(args));
+      return child as never;
+    });
+    const controller = new PlayerController(() => settings({preferredBackend: 'mpv', volume: 80}));
+    await controller.play(station(), 'https://streams.example.com/live.mp3');
+    await controller.setVolume(80);
+    const mpvServer = expectFakeMpv(mpv.current);
+    const before = mpvServer.volumeCommands().length;
+
+    await controller.fadeOut(1000);
+    expect(mpvServer.volumeCommands().slice(before)).toEqual([40, 0]);
+    expect(controller.getState().volume).toBe(80);
+
+    const abort = new AbortController();
+    const fading = controller.fadeOut(60_000, abort.signal);
+    await waitUntil(() => mpvServer.volumeCommands().at(-1) !== 0);
+    abort.abort();
+    await fading;
+    expect(mpvServer.volume()).toBe(80);
+    expect(controller.getState().volume).toBe(80);
+
+    await controller.stop();
+    await mpvServer.close();
+    const started = Date.now();
+    await controller.fadeOut(200);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(150);
+  });
+
   it('rolls back an optimistic mpv volume change when the backend rejects it', async () => {
     commandExistsMock.mockImplementation(command => command === 'mpv');
     const child = fakeChildProcess();
@@ -921,6 +959,32 @@ describe('PlayerController lifecycle', () => {
     expect(spawnMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.41.0', output: 'avfoundation,coreaudio', probe: true},
+    {platform: 'darwin', arch: 'x64', version: 'mpv v0.41.0-7-g123', output: 'avfoundation,coreaudio', probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.42.0', output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv 0.40.0', output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: null, output: undefined, probe: true},
+    {platform: 'darwin', arch: 'arm64', version: 'mpv v0.41.0', override: 'null', output: 'null', probe: false},
+    {platform: 'linux', arch: 'arm64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'win32', arch: 'x64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'android', arch: 'arm64', version: 'mpv v0.41.0', output: undefined, probe: false},
+    {platform: 'freebsd', arch: 'x64', version: 'mpv v0.41.0', output: undefined, probe: false}
+  ] as const)('selects an mpv output for $platform/$arch $version (override $override)', async (testCase) => {
+    const {platform, arch, version, output, probe} = testCase;
+    const override = 'override' in testCase ? testCase.override : undefined;
+    if (probe) vi.mocked(diagnoseCommand).mockReturnValueOnce({path: 'mpv', discovery: 'path', launchable: true, version, error: null});
+    commandExistsMock.mockImplementation(command => command === 'mpv');
+    let mpv!: FakeMpvIpc;
+    spawnMock.mockImplementation((_command, args) => { mpv = fakeMpvIpc(mpvIpcPath(args)); return fakeChildProcess() as never; });
+    const controller = new PlayerController(() => settings({preferredBackend: 'mpv'}), {platform, arch, env: {RADIOCLI_MPV_AUDIO_OUTPUT: override}});
+    try {
+      await controller.play(station(), 'https://streams.example.com/live.mp3');
+      expect(spawnMock.mock.calls[0]?.[1]?.find(arg => arg.startsWith('--ao='))).toBe(output && `--ao=${output}`);
+      expect(diagnoseCommand).toHaveBeenCalledTimes(Number(probe));
+    } finally { await controller.stop(); await mpv.close(); }
+  });
+
   it('does not let a superseded readiness deadline stop the replacement mpv session', async () => {
     commandExistsMock.mockImplementation(command => command === 'mpv');
     const children = [fakeChildProcess(), fakeChildProcess()];
@@ -950,11 +1014,12 @@ describe('PlayerController lifecycle', () => {
     await Promise.all(servers.map(server => server.close()));
   });
 
-  it('sends an explicit unmute to mpv even when local startup state is already unmuted', async () => {
+  it('reflects mpv mute state and can explicitly unmute', async () => {
     commandExistsMock.mockImplementation(command => command === 'mpv');
     const child = fakeChildProcess();
     let mpv: FakeMpvIpc | null = null;
     spawnMock.mockImplementation((_command, args) => {
+      expect(args).toContain('--mute=no');
       mpv = fakeMpvIpc(mpvIpcPath(args), {muted: true});
       return child as never;
     });
@@ -962,7 +1027,7 @@ describe('PlayerController lifecycle', () => {
 
     await controller.play(station(), 'https://streams.example.com/live.mp3');
     const server = expectFakeMpv(mpv);
-    expect(controller.getState().muted).toBe(false);
+    await vi.waitFor(() => expect(controller.getState().muted).toBe(true));
     expect(server.muted()).toBe(true);
     await expect(controller.setMuted(false)).resolves.toEqual({ok: true});
     expect(server.muted()).toBe(false);
@@ -1208,7 +1273,7 @@ function fakeMpvIpc(
         let responseDelayMs = 0;
         if (command[0] === 'observe_property') {
           properties.set(Number(command[1]), String(command[2]));
-          socket.write(`${JSON.stringify({event: 'property-change', id: command[1], name: command[2], data: command[2] === 'pause' ? paused : command[2] === 'metadata' ? {} : false})}\n`);
+          socket.write(`${JSON.stringify({event: 'property-change', id: command[1], name: command[2], data: command[2] === 'pause' ? paused : command[2] === 'metadata' ? {} : command[2] === 'mute' ? muted : false})}\n`);
         } else if (command[0] === 'get_property' && command[1] === 'path') {
           data = 'https://streams.example.com/live.mp3';
         } else if (command[0] === 'get_property' && command[1] === 'pause') {

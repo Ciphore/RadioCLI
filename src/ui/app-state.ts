@@ -1,4 +1,4 @@
-import type {AppSettings, Country, DiscoverySourceStatus, MediaKeyBindings, PlaybackState, Screen, Station} from '../types.js';
+import type {AppSettings, Country, DiscoverySourceStatus, LibraryState, MediaKeyBindings, PlaybackState, Screen, Station} from '../types.js';
 import {isPlaybackOutputError} from '../player/player-controller.js';
 import {isProviderUnavailableError} from '../providers/radio-browser.js';
 import type {TopTab} from './components/TopTabs.js';
@@ -51,6 +51,15 @@ export type PlaybackQueue = {
   sourceContextKey: StationContextKey | null;
   stations: Station[];
 };
+
+export function isNewListener(library: Pick<LibraryState, 'recent' | 'favorites' | 'imported'>): boolean {
+  return library.recent.length === 0 && library.favorites.length === 0 && library.imported.length === 0;
+}
+
+export function newListenerHint(width: number): string {
+  const variants = ['New here? Press space to hear a popular station.', 'New here? Press space to listen.', 'Space to listen'];
+  return variants.find(variant => variant.length <= width) ?? '';
+}
 
 export type MediaTransportAction = 'previous' | 'playPause' | 'next';
 export type SleepTimerMinutes = 15 | 30 | 60 | null;
@@ -267,7 +276,7 @@ export function activeTabForScreen(screen: Screen): Screen {
     return 'settings';
   }
 
-  if (screen === 'alarms' || screen === 'alarm-editor' || screen === 'alarm-picker' || screen === 'alarm-ringing') {
+  if (screen === 'alarms' || screen === 'alarm-editor' || screen === 'alarm-picker' || screen === 'alarm-ringing' || screen === 'games' || screen === 'game') {
     return 'home';
   }
 
@@ -314,10 +323,10 @@ export function shouldResetReceiverPulse(previous: ReceiverPulseSnapshot | null,
     return false;
   }
 
-  // Every receiver except Ultracode resumes from its frozen pause frame.
-  // Ultracode intentionally retains its active-signal restart behavior.
+  // Receivers resume from their frozen pause frame, except the few whose
+  // opening is the point: Ultracode's ripple and the tachometer's pull-away.
   if (
-    current.receiverStyle !== 'ultracode' &&
+    !('restartOnResume' in style && style.restartOnResume) &&
     previous?.screen === 'now-playing' &&
     previous.receiverStyle === current.receiverStyle &&
     previous.playbackState === 'paused' &&

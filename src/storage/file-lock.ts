@@ -51,7 +51,14 @@ export function acquireFileLock(directory: string, timeoutMs = 1000, platform: N
         // Compare and claim the exact marker, never rename/delete the lock
         // directory after an observation: a different writer may now own it.
         const reaper = `owner-${process.pid}-${randomUUID()}`;
-        renameSync(join(directory, owner), join(directory, reaper));
+        try { renameSync(join(directory, owner), join(directory, reaper)); }
+        catch (error) {
+          // macOS can return EINVAL when the releasing writer removes the parent
+          // during this rename. Reinspect ownership on the next bounded attempt.
+          if (platform !== 'darwin' || codeOf(error) !== 'EINVAL') throw error;
+          retry(error);
+          continue;
+        }
         finishLock(directory, reaper);
       }
     } catch (error) {

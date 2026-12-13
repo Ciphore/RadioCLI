@@ -26,6 +26,7 @@ import {migrateStationIdentity} from './station-identity.js';
 import {stationSchema} from './station-schema.js';
 import {acquireFileLock} from './file-lock.js';
 import {replaceFileSync} from './replace-file.js';
+import {definedFields} from '../settings-patch.js';
 
 
 const defaultMediaKeys = {
@@ -245,6 +246,7 @@ const librarySchema: z.ZodType<LibraryState> = z.object({
         .array(
           z.object({
             id: z.string(),
+            owner: z.string().optional(),
             station: stationSchema,
             startedAt: z.string(),
             endedAt: z.string().optional(),
@@ -311,8 +313,9 @@ export class JsonLibraryStore {
     // Normalize libraries saved by an earlier preview before any legacy
     // background reader encounters its new enum value again.
     if (
-      (!sharedLibraryReceiverStyles.has(this.state.settings.receiverStyle) && !existsSync(this.receiverPreferenceV2Path())) ||
+      (!sharedLibraryReceiverStyles.has(this.state.settings.receiverStyle) && !existsSync(this.receiverSidecar(this.state.settings.receiverStyle))) ||
       (!sharedLibraryThemes.has(this.state.settings.theme) && !existsSync(this.themePreferencePath()))
+      || this.preferenceRepairNeeded
     ) this.commit(this.state);
   }
 
@@ -341,7 +344,7 @@ export class JsonLibraryStore {
   }
 
   private diskRevision(): string {
-    return [this.filePath, this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.themePreferencePath()].map(file => {
+    return [this.filePath, this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path(), this.themePreferencePath()].map(file => {
       try {
         const info = statSync(file, {bigint: true});
         return `${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
@@ -372,21 +375,25 @@ export class JsonLibraryStore {
     this.refresh();
     const targetPath = requestedPath?.trim()
       ? resolveUserPath(requestedPath)
-      : resolve(process.cwd(), `radiocli-backup-${fileTimestamp(new Date())}.json`);
-    if (resolve(targetPath) === resolve(this.filePath)) {
+      : resolve(process.cwd(), `radiocli-backup-${fileTimestamp(new Date())}-${randomUUID()}.json`);
+    const reservedPaths = [this.filePath, `${this.filePath}.lock`, this.themePreferencePath(),
+      this.receiverPreferencePath(), this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path()];
+    if (reservedPaths.some(path => resolve(path) === targetPath)) {
       throw new Error('Choose a backup path different from the active RadioCLI library.');
     }
-    if (existsSync(targetPath)) {
-      throw new Error(`Backup already exists: ${targetPath}`);
+    const release = acquireStoreLock(targetPath);
+    try {
+      if (existsSync(targetPath)) throw new Error(`Backup already exists: ${targetPath}`);
+      writeJsonAtomically(targetPath, {
+        format: 'radiocli-backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        library: libraryStateForDisk(this.state)
+      });
+      return targetPath;
+    } finally {
+      release();
     }
-
-    writeJsonAtomically(targetPath, {
-      format: 'radiocli-backup',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      library: libraryStateForDisk(this.state)
-    });
-    return targetPath;
   }
 
   importBackup(requestedPath: string): LibraryImportResult {
@@ -410,7 +417,7 @@ export class JsonLibraryStore {
     const release = acquireStoreLock(this.filePath);
     try {
       const safetyBackupPath = existsSync(this.filePath)
-        ? `${this.filePath}.before-import-${fileTimestamp(new Date())}.bak`
+        ? `${this.filePath}.before-import-${fileTimestamp(new Date())}-${randomUUID()}.bak`
         : undefined;
       if (safetyBackupPath) {
         // Another TUI or background player may have saved since this owner
@@ -427,13 +434,21 @@ export class JsonLibraryStore {
 
   updateSettings(settings: Partial<AppSettings>): LibraryState {
     this.refresh();
+    settings = definedFields(settings);
+    const agent = settings.agentControl;
+    const currentAgent = this.state.settings.agentControl;
+    const merged = settingsSchema.parse({
+      ...this.state.settings,
+      ...settings,
+      ...(agent ? {agentControl: {
+        ...currentAgent, ...definedFields(agent),
+        completionPreset: {...currentAgent?.completionPreset, ...definedFields(agent.completionPreset ?? {})}
+      }} : {}),
+      receiverStyleVersion: settings.receiverStyle ? 2 : this.state.settings.receiverStyleVersion
+    });
     return this.commit({
       ...this.state,
-      settings: {
-        ...this.state.settings,
-        ...settings,
-        receiverStyleVersion: settings.receiverStyle ? 2 : this.state.settings.receiverStyleVersion
-      }
+      settings: merged
     });
   }
 
@@ -604,11 +619,12 @@ export class JsonLibraryStore {
     return this.commit({...this.state, searchHistory});
   }
 
-  startListeningSession(station: Station, startedAt = new Date()): LibraryState {
+  startListeningSession(station: Station, startedAt = new Date(), owner?: string): LibraryState {
     this.refresh();
-    const finishedState = recoverActiveListeningSessionInState(this.state);
+    const finishedState = owner ? this.state : recoverActiveListeningSessionInState(this.state);
     const session: ListeningSession = {
-      id: `${startedAt.toISOString()}-${stationKey(station)}`,
+      id: `${startedAt.toISOString()}-${stationKey(station)}${owner ? `-${owner}` : ''}`,
+      ...(owner ? {owner} : {}),
       station,
       startedAt: startedAt.toISOString(),
       lastActiveAt: startedAt.toISOString(),
@@ -623,9 +639,9 @@ export class JsonLibraryStore {
     });
   }
 
-  checkpointActiveListeningSession(activeAt = new Date()): LibraryState {
+  checkpointActiveListeningSession(activeAt = new Date(), owner?: string): LibraryState {
     this.refresh();
-    const active = this.state.activity.sessions[0];
+    const active = this.state.activity.sessions.find(session => session.owner === owner && !session.endedAt);
     if (!active || active.endedAt) {
       return this.snapshot();
     }
@@ -641,13 +657,13 @@ export class JsonLibraryStore {
     };
     return this.commit({
       ...this.state,
-      activity: {sessions: [updated, ...this.state.activity.sessions.slice(1)]}
+      activity: {sessions: this.state.activity.sessions.map(session => session.id === active.id ? updated : session)}
     });
   }
 
-  finishActiveListeningSession(endedAt = new Date()): LibraryState {
+  finishActiveListeningSession(endedAt = new Date(), owner?: string): LibraryState {
     this.refresh();
-    const nextState = finishActiveListeningSessionInState(this.state, endedAt);
+    const nextState = finishActiveListeningSessionInState(this.state, endedAt, owner);
     if (nextState === this.state) {
       return this.snapshot();
     }
@@ -750,17 +766,21 @@ export class JsonLibraryStore {
     }
     // A legacy writer can still change ordinary preferences and favorites. Its
     // fallback style must not erase the selection saved by an updated process.
-    // The newer namespace wins over a leftover preview preference. Continue
-    // reading the old namespace when no newer selection has been saved.
-    for (const path of [this.receiverPreferenceV2Path(), this.receiverPreferencePath()]) {
+    // A 0.2.6 client can explicitly select Boat Lake while an older V3 selection still exists.
+    // Current writers keep V2 and V3 mutually exclusive and clean up the preview namespace.
+    for (const path of [this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path(), this.receiverPreferencePath()]) {
       let preference: string;
       try { preference = readFileSync(path, 'utf8'); }
       catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw storageError('read the receiver preference', error);
       }
-      const parsed = receiverPreferenceSchema.safeParse(JSON.parse(preference));
+      const value: unknown = JSON.parse(preference);
+      if (missingPreferenceField(value, 'libraryReceiverStyle', 'ultracode')) { this.preferenceRepairNeeded = true; continue; }
+      const parsed = receiverPreferenceSchema.safeParse(value);
       if (!parsed.success) throw new Error('The RadioCLI receiver preference is unsupported or invalid. Restart RadioCLI and its MCP clients with the latest version. Your library has been preserved.');
+      // Move preview-only selections out of the namespace read by 0.2.6.
+      if (path === this.receiverPreferenceV2Path() && parsed.data.receiverStyle !== 'boat-lake') this.preferenceRepairNeeded = true;
       if (state.settings.receiverStyle === parsed.data.libraryReceiverStyle) state.settings.receiverStyle = parsed.data.receiverStyle;
       break;
     }
@@ -769,7 +789,12 @@ export class JsonLibraryStore {
 
   private receiverPreferencePath(): string { return `${this.filePath}.receiver.json`; }
   private receiverPreferenceV2Path(): string { return `${this.filePath}.receiver-v2.json`; }
+  private receiverPreferenceV3Path(): string { return `${this.filePath}.receiver-v3.json`; }
+  private receiverSidecar(style: AppSettings['receiverStyle']): string {
+    return style === 'boat-lake' ? this.receiverPreferenceV2Path() : this.receiverPreferenceV3Path();
+  }
   private themePreferencePath(): string { return `${this.filePath}.theme.json`; }
+  private preferenceRepairNeeded = false;
 
   private readThemePreference(state: LibraryState): LibraryState {
     let preference: string;
@@ -778,7 +803,9 @@ export class JsonLibraryStore {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return state;
       throw storageError('read the display color preference', error);
     }
-    const parsed = themePreferenceSchema.safeParse(JSON.parse(preference));
+    const value: unknown = JSON.parse(preference);
+    if (missingPreferenceField(value, 'libraryTheme', 'green')) { this.preferenceRepairNeeded = true; return state; }
+    const parsed = themePreferenceSchema.safeParse(value);
     if (!parsed.success) throw new Error('The RadioCLI display color preference is unsupported or invalid. Restart RadioCLI and its MCP clients with the latest version. Your library has been preserved.');
     if (state.settings.theme === parsed.data.libraryTheme) state.settings.theme = parsed.data.theme;
     return state;
@@ -799,6 +826,7 @@ export class JsonLibraryStore {
     try {
       const latestState = this.readForCurrentSession();
       const mergedState = mergeLibraryChanges(this.state, latestState, nextState);
+      mergedState.settings = settingsSchema.parse(mergedState.settings);
       this.write(mergedState);
       this.state = mergedState;
       return this.cachedSnapshot();
@@ -815,12 +843,12 @@ export class JsonLibraryStore {
       const separateReceiver = !sharedLibraryReceiverStyles.has(state.settings.receiverStyle);
       const separateTheme = !sharedLibraryThemes.has(state.settings.theme);
       const preferences = [
-        {
-          path: this.receiverPreferenceV2Path(),
-          next: separateReceiver
+        ...[this.receiverPreferenceV2Path(), this.receiverPreferenceV3Path()].map(path => ({
+          path,
+          next: separateReceiver && path === this.receiverSidecar(state.settings.receiverStyle)
             ? `${JSON.stringify({version: 1, receiverStyle: state.settings.receiverStyle, libraryReceiverStyle: 'ultracode'}, null, 2)}\n`
             : undefined
-        },
+        })),
         {path: this.receiverPreferencePath(), next: undefined},
         {
           path: this.themePreferencePath(),
@@ -867,8 +895,16 @@ export function stationKey(station: Station): string {
   return `${station.provider}:${migrateStationIdentity(station).id}`;
 }
 
-function finishActiveListeningSessionInState(state: LibraryState, endedAt: Date): LibraryState {
-  const active = state.activity.sessions[0];
+// Only recover the exact two-key files emitted by the partial-update bug.
+// Unknown versions, selections and other malformed files still fail closed.
+function missingPreferenceField(value: unknown, fallback: string, expected: string): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).length === 2 && record.version === 1 && record[fallback] === expected;
+}
+
+function finishActiveListeningSessionInState(state: LibraryState, endedAt: Date, owner?: string): LibraryState {
+  const active = state.activity.sessions.find(session => session.owner === owner && !session.endedAt);
   if (!active || active.endedAt) {
     return state;
   }
@@ -887,12 +923,12 @@ function finishActiveListeningSessionInState(state: LibraryState, endedAt: Date)
 
   return {
     ...state,
-    activity: {sessions: [finished, ...state.activity.sessions.slice(1)]}
+    activity: {sessions: state.activity.sessions.map(session => session.id === active.id ? finished : session)}
   };
 }
 
 function recoverActiveListeningSessionInState(state: LibraryState): LibraryState {
-  const active = state.activity.sessions[0];
+  const active = state.activity.sessions.find(session => session.owner === undefined && !session.endedAt);
   if (!active || active.endedAt) {
     return state;
   }
@@ -986,7 +1022,13 @@ function migrateLibraryState(state: LibraryState): LibraryState {
   const favorites = state.favorites.map(migrate);
   const imported = state.imported.map(migrate);
   const presets = state.presets?.map(item => ({...item, station: migrate(item.station)}));
-  const sessions = state.activity.sessions.map(item => ({...item, station: migrate(item.station)}));
+  const sessions = state.activity.sessions.map(item => {
+    const station = migrate(item.station);
+    // Older schemas preserve the complete ID, but strip the optional owner field on save.
+    const prefix = `${item.startedAt}-${station.provider}:${station.id}-`;
+    const owner = item.owner ?? (item.id.startsWith(prefix) ? item.id.slice(prefix.length) : undefined);
+    return {...item, station, ...(owner ? {owner} : {})};
+  });
   const alarms = state.alarms.map(alarm => normalizeAlarm({...alarm, station: migrate(alarm.station),
     playback: {...alarm.playback, ...(alarm.playback.fallbackStation ? {fallbackStation: migrate(alarm.playback.fallbackStation)} : {})}}));
   return {
@@ -1075,7 +1117,7 @@ class LibraryStorageError extends Error {
     const code = (cause as NodeJS.ErrnoException | undefined)?.code;
     const detail = typeof code === 'string' && /^[A-Z][A-Z0-9_]+$/.test(code) ? ` (${code})` : '';
     super(code === 'EBUSY'
-      ? 'The RadioCLI library is busy. Retry after the other writer finishes, or set RADIOCLI_HOME to a private writable directory.'
+      ? 'The RadioCLI library is busy. Retry after the other writer finishes, or set RADIOCLI_HOME to a private writable directory. If no RadioCLI process is running, a crash left its lock behind: run radiocli check for the library location and remove the .lock folder beside it.'
       : `Unable to ${operation}${detail}. Check storage permissions or set RADIOCLI_HOME to a private writable directory.`, {cause});
     this.name = 'LibraryStorageError';
     this.code = code;
@@ -1154,14 +1196,22 @@ function mergeSearchHistory(base: string[], disk: string[], next: string[]): str
 }
 
 function mergeSettings(base: AppSettings, disk: AppSettings, next: AppSettings): AppSettings {
-  const merged = {...disk} as Record<string, unknown>;
-  const baseRecord = base as unknown as Record<string, unknown>;
-  const nextRecord = next as unknown as Record<string, unknown>;
-  for (const [key, value] of Object.entries(nextRecord)) {
-    if (!sameValue(baseRecord[key], value)) merged[key] = value;
-  }
-  return merged as unknown as AppSettings;
+  return mergeSettingsFields(base, disk, next) as unknown as AppSettings;
 }
+
+function mergeSettingsFields(base: object, disk: object, next: object): Record<string, unknown> {
+  const merged = {...disk} as Record<string, unknown>;
+  const previous = base as Record<string, unknown>;
+  for (const [key, value] of Object.entries(next)) {
+    if (sameValue(previous[key], value)) continue;
+    const before = previous[key]; const current = merged[key];
+    merged[key] = isSettingsRecord(before) && isSettingsRecord(current) && isSettingsRecord(value)
+      ? mergeSettingsFields(before, current, value) : value;
+  }
+  return merged;
+}
+
+function isSettingsRecord(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
 
 function sameValue(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);

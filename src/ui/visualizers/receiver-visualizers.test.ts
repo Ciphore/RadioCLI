@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {describe, expect, it} from 'vitest';
 import {defaultReceiverStyle, receiverStyleNames, type PlaybackState, type ReceiverStyle, type Station} from '../../types.js';
 import {buildVisualizer, visualizerHeight} from './receiver-visualizers.js';
+import {migrateReceiverStyle, receiverEdition} from './receiver-style-registry.js';
 
 const station: Station = {
   id: 'station-1',
@@ -58,17 +59,13 @@ function visibleCellCount(rows: ReturnType<typeof buildVisualizer>): number {
 }
 
 const cubeGlyph = /[.:;=+*#%@/\\|_\-]/;
-const asciiAnimationStyles = ['fire', 'fireworks', 'spinning-donut', 'starfield'] as const;
+const asciiAnimationStyles = ['fire', 'spinning-donut', 'starfield'] as const;
 const newlyResponsiveStyles = [
   'ultracode',
-  'motion-contour',
   'leds',
-  'matrix',
   'hologram',
-  'equalizer',
   'cube',
   'fire',
-  'fireworks',
   'spinning-donut',
   'starfield'
 ] as const;
@@ -77,7 +74,7 @@ const immersiveReceiverStyles = [
 ] as const satisfies readonly ReceiverStyle[];
 const retiredExternalStylePrefix = `${'term'}${'flix'}-`;
 const removedReceiverStyles = [
-  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon', 'lighthouse',
+  'synthwave-sun', 'neon-alley', 'safari-dusk', 'hot-air-balloons', 'deep-sea-whale', 'meteor-shower', 'volcano', 'desert-highway', 'firefly-grove', 'cherry-blossom', 'event-horizon',
   'spectrum',
   'oscilloscope',
   'motion-bars',
@@ -231,27 +228,93 @@ describe('receiver visualizers', () => {
     expect(receiverStyleNames).toEqual(expect.arrayContaining([...immersiveReceiverStyles]));
   });
 
-  it('preserves the original receiver order and defaults to ultracode', () => {
+  it('starts with the featured receivers and groups the rest by appearance', () => {
     expect(defaultReceiverStyle).toBe('ultracode');
-    expect(receiverStyleNames.slice(0, 8)).toEqual([
-      'ultracode',
-      'pulse-grid',
-      'hex-pulse',
-      'moire',
-      'galaxy',
-      'cyclone',
-      'nebula',
-      'lava-lamp'
+    expect(receiverStyleNames).toHaveLength(159);
+    expect(new Set(receiverStyleNames).size).toBe(receiverStyleNames.length);
+    expect(receiverStyleNames.slice(0, 9)).toEqual([
+      'ultracode', 'pulse-grid', 'hex-pulse', 'moire', 'ordered-dither', 'starfield', 'spiral-arms', 'cyclone', 'vfd-spectrum'
     ]);
-    expect(receiverStyleNames[receiverStyleNames.indexOf('lava-lamp') + 1]).toBe('gallop-fine');
-    expect(receiverStyleNames[receiverStyleNames.indexOf('gallop-fine') + 1]).toBe('motion-contour');
-    expect(receiverStyleNames).toHaveLength(64);
-    expect(receiverStyleNames.slice(-3)).toEqual(['alpine', 'boat-lake', 'crossfade']);
-    expect(receiverStyleNames.indexOf('cascade')).toBe(receiverStyleNames.indexOf('matrix') + 1);
-    expect(receiverStyleNames.indexOf('equalizer')).toBe(receiverStyleNames.indexOf('hologram') + 1);
-    expect(receiverStyleNames.indexOf('braille-wave')).toBe(receiverStyleNames.indexOf('ribbon') + 1);
-    expect(receiverStyleNames.indexOf('caustics')).toBe(receiverStyleNames.indexOf('spectrogram') + 1);
-    expect(receiverStyleNames.indexOf('spinning-donut')).toBe(receiverStyleNames.indexOf('cube') + 1);
+    expect(receiverStyleNames.filter(receiverEdition)).toEqual([
+      'christmas-lights', 'wreath', 'candy-cane', 'christmas-tree', 'merry-christmas', 'santa-claus', 'santa-sleigh', 'new-year',
+      'fireworks-skyline', 'fireworks-ii'
+    ]);
+    const groups = [
+      ['lissajous', 'phase-scope', 'avs-superscope'],
+      ['silk', 'afterglow'],
+      ['bubble-wrap', 'maze-3d'],
+      ['nebula', 'star-nursery', 'gta-vi-sunset', 'liftoff', 'ribbon', 'newton', 'cascade', 'fire', 'fireside'],
+      ['pop-panels', 'pop-city', 'disco', 'planetarium', 'aurora', 'paper-lanterns', 'balloon-fiesta', 'kites'],
+      ['wind-turbines', 'train-window', 'steam-train', 'night-drive', 'alpine', 'lighthouse', 'stormfront'],
+      ['golden-gate-live', 'pier-lights', 'manhattan-harbor', 'hong-kong-harbor', 'sydney-harbor'],
+      ['seattle-drizzle', 'chicago-snow', 'cairo', 'kyoto-lanterns', 'istanbul-dusk']
+    ] as const;
+    for (const group of groups) {
+      const start = receiverStyleNames.indexOf(group[0]);
+      expect(start).toBeGreaterThan(9);
+      expect(receiverStyleNames.slice(start, start + group.length)).toEqual(group);
+    }
+    expect(receiverStyleNames.slice(-2)).toEqual(['fireworks-skyline', 'fireworks-ii']);
+  });
+
+  it('retires the rejected receivers and migrates their saved IDs', () => {
+    const retired = [
+      'infinity-mirror', 'falling-blocks', 'hourglass',
+      'tracker', 'teletext', 'slime-mold', 'starry-night', 'seurat', 'rothko',
+      'tape-loading', 'etch-a-sketch', 'gallop-silhouette', 'gallop-neon', 'gallop-quad', 'skyline-synth',
+      'chimney', 'gingerbread', 'nutcracker', 'snowman', 'winamp', 'graphic-eq',
+      'game-of-life', 'typewriter', 'drum-machine', 'gta-vi-postcard', 'win98-player', 'bathysphere',
+      'zen-garden', 'switchboard', 'marble-run', 'vice-radio-wheel', 'leonida-chase', 'vice-billboard',
+      'comet', 'bioluminescence', 'fresnel-lens', 'potters-wheel', 'owl', 'curtain-call',
+      'sound-ribbon', 'kinetic-type', 'rule-110', 'ultracode-ii', 'pulse-grid-ii', 'lava-lamp-ii',
+      'ribbon-ii', 'cascade-ii', 'twister-ii', 'neural-net-ii', 'sumi-ocean-ii', 'wave-interference',
+      'led-field', 'spiro-rose', 'sound-bloom', 'spirograph-ii', 'phyllotaxis-ii', 'goniometer-ii',
+      'julia-ii', 'twin-ribbons', 'sonique-ribbon', 'wave-braid', 'braille-wave', 'dune-sea',
+      'sunrise-eq', 'sheet-music', 'rotozoomer-ii', 'xor-texture-ii', 'log-cabin-quilt', 'quilt-stars',
+      'oel-jet', 'advent-calendar', 'stormfront-ii', 'ferris-wheel', 'havana-sunset', 'dubai-dusk',
+      'paris-dawn', 'asteroids', 'coffee-steam',
+      'loom-weave', 'kilim', 'vhs', 'television-wall', 'liftoff-ii', 'candy-lane',
+      'sea-beacon', 'boat-lake-ii', 'tide-clock', 'drive-in', 'cd-changer',
+      'bonsai', 'radial-eq-ii', 'harmonograph-ink', 'torus-knot', 'g-force-flow',
+      'topo-map', 'seismograph', 'nebula-ii', 'alpine-ii',
+      'galaxy-ii', 'chladni-ii', 'flyover-ii', 'fractal-tree-ii', 'vasarely', 'pollock',
+      'mystify', 'spin-text', 'moon-phases', 'fireworks', 'winter-village', 'brooklyn-sunset',
+      'london-night', 'harbor-cranes', 'amsterdam-canal', 'venice-dusk', 'rio-sunset',
+      'lcd-game', 'flying-toasters', 'cat-nap', 'laundromat',
+      'orbit-rings', 'sound-field', 'hex-pulse-ii', 'beehive', 'dot-lattice',
+      'moire-lines', 'ordered-dither-ii', 'cyclone-ii', 'hypno-spiral', 'tunnel-ii',
+      'sound-eclipse', 'lissajous-ii', 'lissajous-tube', 'circle-packing', 'astrolabe',
+      'hologram-ii', 'double-helix', 'fern-ii', 'motion-contour', 'pendulum-wave',
+      'swell', 'riley-waves', 'wax-flow', 'alchemy', 'ocean-mist',
+      'rain-window', 'starlings', 'dandelion', 'equalizer', 'mirror-bars',
+      'spectrogram-ii', 'light-wall', 'battery', 'sonar', 'weather-radar',
+      'pixel-crush-ii', 'pixel-sort', 'schotter', 'argyle', 'houndstooth',
+      'mosaic-drift', 'kandinsky', 'sunburst', 'defrag', 'hex-dump',
+      'dot-matrix', 'matrix', 'marquee', 'split-flap', 'sine-scroller',
+      'trilogy-orbs', 'planetarium-ii', 'fire-ii', 'bonfire', 'diwali',
+      'lunar-new-year', 'sleigh-bells', 'ornaments', 'workshop', 'snow-globe',
+      'times-square', 'shanghai-neon', 'vegas-strip', 'miami-synth', 'oel-racer',
+      'boombox', 'tape-deck', 'music-box', 'brick-breaker', 'space-invaders',
+      'serpent', 'maze-chase', 'pinball', 'minesweeper', 'oel-dolphins',
+      'terrarium',
+      'phosphene-ii', 'harmonograph', 'lorenz', 'mandala', 'newton-ii',
+      'milkdrop', 'energy-bliss', 'scope-peaks', 'retro-stripes', 'caustics',
+      'crossfade-ii', 'holi', 'led-ladder', 'rose-window', 'marbling',
+      'pipes', 'light-prism', 'head-unit', 'dial-scale', 'vu-needles',
+      'tube-amp', 'telegraph', 'minidisc', 'nixie-deck', 'metronome',
+      'marching-band', 'aquarium',
+      'ripple-code', 'ink-bloom', 'aura', 'soda-fizz', 'rubens-tube',
+      'spikes', 'piano-roll', 'arc-tiles', 'weave-lines', 'zellige',
+      'kaleidoscope-ii', 'klimt', 'glyph-tide', 'aurora-cabin', 'manhattan-henge',
+      'manhattan-snow', 'moscow-snow', 'gta-vi-neon', 'elevator', 'radio-tower',
+      'bounce-party', 'solitaire', 'gallop-ascii', 'gallop-led',
+      'breathe', 'phyllotaxis', 'kaleidoscope', 'epicycles', 'gyroscope', 'plenoptic',
+      'silk-fold', 'bars-and-waves', 'subway-map', 'paddle-ball', 'chess-match', 'heartbeat'
+    ];
+    for (const style of retired) {
+      expect(receiverStyleNames).not.toContain(style);
+      expect(migrateReceiverStyle(style)).toBe(defaultReceiverStyle);
+    }
   });
 
   it('keeps every immersive style inside its viewport with reconstructable segments', () => {
@@ -292,7 +355,7 @@ describe('receiver visualizers', () => {
 
       expect(repeated, style).toEqual(first);
     }
-  });
+  }, 20_000);
 
   it('keeps optimized Ultra Code frames byte-for-byte identical', () => {
     const expected = new Map([
@@ -337,7 +400,6 @@ describe('receiver visualizers', () => {
   it('excludes retired receiver styles from the UI cycle', () => {
     const styles = new Set<string>(receiverStyleNames);
 
-    expect(styles.has('equalizer')).toBe(true);
     expect(styles.has('ultracode')).toBe(true);
     expect(styles.has('mirror')).toBe(false);
     for (const style of removedReceiverStyles) {
@@ -441,6 +503,29 @@ describe('receiver visualizers', () => {
     expect((tallRows.match(/[─╱╲]/g) ?? []).length).toBeGreaterThan((compactRows.match(/[─╱╲]/g) ?? []).length);
   });
 
+  it('shades the ascii cube as flat faces of a rigid body', () => {
+    for (const pulse of [0, 7, 19, 40, 77, 123]) {
+      const text = frameText(buildVisualizer('cube', pulse, 64, 14, station, playback, 'green'));
+      const tones = new Set(text.replace(/[\s+\-|\\/]/g, ''));
+
+      // A convex solid shows at most three faces, and each face is one tone.
+      expect(tones.size, `pulse ${pulse}`).toBeGreaterThanOrEqual(1);
+      expect(tones.size, `pulse ${pulse}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('keeps the donut solid, with its hole open when seen face on', () => {
+    const rows = buildVisualizer('spinning-donut', 0, 64, 14, station, playback, 'green').map(row => row.text);
+    const middle = rows[Math.floor(rows.length / 2)]!;
+
+    // Face on, the middle row crosses tube, hole, tube.
+    expect(middle.trim()).toMatch(/^\S+\s+\S+$/);
+    for (const row of rows) {
+      // No stray gaps inside a run of surface: at most the hole splits a row in two.
+      expect((row.trim().match(/\S+/g) ?? []).length).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('animates the ascii cube receiver style', () => {
     const firstFrame = buildVisualizer('cube', 1, 64, 12, station, playback, 'green')
       .map(row => row.text)
@@ -475,8 +560,10 @@ describe('receiver visualizers', () => {
     expect(footprint.width).toBeGreaterThanOrEqual(14);
     expect(footprint.width).toBeLessThanOrEqual(30);
     expect(footprint.height).toBeGreaterThanOrEqual(8);
-    expect(text).toMatch(/[\\/]/);
+    // Every pose shows upright or leaning edges and at least one receding one, with corners where they meet.
+    expect(text).toMatch(/[\\/|]/);
     expect(text).toMatch(/[=-]/);
+    expect(text).toContain('+');
     expect(text).not.toMatch(/[╱╲─│═║]/);
   });
 
@@ -537,23 +624,27 @@ describe('receiver visualizers', () => {
     expect(colors).toContain('#4f9a62');
   });
 
-  it('renders constellation links with visible theme-tinted contrast', () => {
+  it('traces a named constellation in theme-tinted links over a field of stars', () => {
     const rows = buildVisualizer('constellation', 10, 80, 12, station, playback, 'ruby');
-    const colors = new Set(rows.flatMap(row => row.segments ?? []).map(segment => segment.color));
-
-    expect(frameText(rows)).toMatch(/·/);
-    expect(colors).toContain('#ffacc1');
-    expect(colors).not.toContain('#2c3340');
-  });
-
-  it('renders Manhattan with layered architecture and recognizable illuminated crowns', () => {
-    const rows = buildVisualizer('manhattan', 24, 100, 14, station, playback, 'blue');
     const text = frameText(rows);
 
-    expect(visibleCellCount(rows)).toBeGreaterThan(400);
-    expect(text).toMatch(/◆/);
-    expect(text).toMatch(/[█▄▀│]/);
-    expect(text).toMatch(/─/);
+    expect(text).toMatch(/·/);
+    expect(text).toMatch(/[⠁-⣿]{2}/);
+    expect(text).toMatch(/[✦★]/);
+    expect(text).toMatch(/ORION|URSA|CASSIOPEIA|CYGNUS|LYRA|SCORPIUS/);
+    expect(buildVisualizer('constellation', 10, 80, 12, station, playback, 'blue')).not.toEqual(rows);
+  });
+
+  it('draws all thirty-two edges of the tesseract inside the panel', () => {
+    for (const pulse of [0, 13, 40, 77]) {
+      const rows = buildVisualizer('tesseract', pulse, 80, 14, station, playback, 'violet');
+      const footprint = glyphFootprint(rows, /[⠁-⣿●]/);
+      expect(footprint.minY, `pulse ${pulse}`).toBeGreaterThanOrEqual(0);
+      expect(footprint.height, `pulse ${pulse}`).toBeGreaterThanOrEqual(8);
+      expect(footprint.width, `pulse ${pulse}`).toBeLessThan(70);
+      // Nothing is cut off at the sides: the outermost columns of the panel stay clear.
+      expect(rows.every(row => row.text.startsWith('  ') && row.text.endsWith('  ')), `pulse ${pulse}`).toBe(true);
+    }
   });
 
   it('renders sumi ocean as a continuous indigo field with moonlit quadrant ripples', () => {
@@ -564,12 +655,6 @@ describe('receiver visualizers', () => {
     expect(rows.flatMap(row => row.segments ?? []).some(segment => segment.color === '#fcfdff')).toBe(true);
     expect(rows.slice(Math.floor(rows.length * 0.4)).every(row => row.text.length === 100)).toBe(true);
     expect(rows.slice(Math.floor(rows.length * 0.4)).every(row => row.segments?.every(segment => segment.backgroundColor))).toBe(true);
-  });
-
-  it('renders the audioMotion-inspired contour with segmented color data', () => {
-    const rows = buildVisualizer('motion-contour', 8, 64, visualizerHeight('motion-contour', 12), station, playback, 'ruby');
-
-    expect(rows.some(row => row.segments && row.segments.length > 1)).toBe(true);
   });
 
   it('renders the ultracode ripple with the supplied violet sequence', () => {
@@ -639,20 +724,7 @@ describe('receiver visualizers', () => {
     expect(frameText(rows)).not.toMatch(/[▃▅▆▇█]/);
   });
 
-  it('scrolls the skyline right-to-left on a steady frame cadence', () => {
-    const height = visualizerHeight('skyline', 14);
-    const early = frameText(buildVisualizer('skyline', 2, 80, height, station, playback, 'ruby'));
-    const adjacent = frameText(buildVisualizer('skyline', 3, 80, height, station, playback, 'ruby'));
-    const next = frameText(buildVisualizer('skyline', 4, 80, height, station, playback, 'ruby'));
-    const later = frameText(buildVisualizer('skyline', 30, 80, height, station, playback, 'ruby'));
-    const firstStepChanges = [...early].filter((glyph, index) => glyph !== adjacent[index]).length;
-    const secondStepChanges = [...adjacent].filter((glyph, index) => glyph !== next[index]).length;
-
-    expect(early).toMatch(/[█▓▀]/);
-    expect(later).not.toBe(early);
-    expect(firstStepChanges).toBeGreaterThan(200);
-    expect(secondStepChanges).toBeGreaterThan(200);
-    expect(Math.abs(firstStepChanges - secondStepChanges)).toBeLessThan(80);
+  it('keeps obsolete patterns out of the gallery', () => {
     expect(receiverStyleNames).toContain('planetarium');
     expect(receiverStyleNames).not.toContain('motion-blob');
     expect(receiverStyleNames).not.toContain('honeycomb');
@@ -681,22 +753,9 @@ describe('receiver visualizers', () => {
       'aurora'
     ] as const) {
       const rows = buildVisualizer(style, 12, 64, visualizerHeight(style, 12), station, playback, 'violet');
-      const text = frameText(rows);
-      const filled = text.replace(/\s/g, '').length;
-      const total = text.replace(/\n/g, '').length;
-      expect(filled / Math.max(1, total)).toBeGreaterThan(0.25);
+      const total = frameText(rows).replace(/\n/g, '').length;
+      expect(visibleCellCount(rows) / Math.max(1, total)).toBeGreaterThan(0.25);
     }
-  });
-
-  it('moves fireworks burst origins across generations', () => {
-    const height = visualizerHeight('fireworks', 14);
-    const frames = [0, 40, 80, 120].map(p =>
-      frameText(buildVisualizer('fireworks', p, 80, height, station, playback, 'ruby'))
-    );
-    // Not all frames should be identical — bursts re-roll positions
-    const unique = new Set(frames);
-    expect(unique.size).toBeGreaterThan(1);
-    expect(frames.some(f => /[*✦★+]/.test(f))).toBe(true);
   });
 
   it('keeps the liftoff rocket in frame while the world scrolls past', () => {

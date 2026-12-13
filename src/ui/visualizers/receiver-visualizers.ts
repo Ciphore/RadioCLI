@@ -3,7 +3,34 @@ import {themeAccent, themeContributionColors} from '../theme.js';
 import {buildBoatLake} from './boat-lake.js';
 import {buildSumiOcean} from './sumi-ocean.js';
 import {retroReceiverBuilders} from './retro-receivers.js';
+import {mediaPlayerReceiverBuilders} from './media-player-receivers.js';
+import {screensaverReceiverBuilders} from './screensaver-receivers.js';
+import {nostalgiaReceiverBuilders} from './nostalgia-receivers.js';
+import {galleryReceiverBuilders} from './gallery-receivers.js';
+import {playroomReceiverBuilders} from './playroom-receivers.js';
+import {cabinetReceiverBuilders} from './cabinet-receivers.js';
+import {festiveReceiverBuilders} from './festive-receivers.js';
+import {yuletideReceiverBuilders} from './yuletide-receivers.js';
+import {deckReceiverBuilders} from './deck-receivers.js';
+import {reverieReceiverBuilders} from './reverie-receivers.js';
+import {oelReceiverBuilders} from './oel-receivers.js';
+import {playervizReceiverBuilders} from './playerviz-receivers.js';
+import {arcadeReceiverBuilders} from './arcade-receivers.js';
+import {everydayReceiverBuilders} from './everyday-receivers.js';
+import {gtaReceiverBuilders} from './gta-receivers.js';
+import {museReceiverBuilders} from './muse-receivers.js';
+import {boldReceiverBuilders} from './bold-receivers.js';
+import {encoreReceiverBuilders} from './encore-receivers.js';
+import {cityscapeReceiverBuilders} from './cityscape-receivers.js';
+import {worldtourReceiverBuilders} from './worldtour-receivers.js';
+import {finespunReceiverBuilders} from './finespun-receivers.js';
+import {liveSceneBuilders} from './live-scenes.js';
+import {lumenReceiverBuilders} from './lumen-receivers.js';
+import {constellation, rippleTank, starfield, tesseract} from './revised-receivers.js';
+import {fineReceiverBuilders} from './fine-receivers.js';
+import {goldenGateLive} from './scene-receivers.js';
 import {receiverStyleMetadata} from './receiver-style-registry.js';
+import {sceneColors, type ReceiverData} from './cell-canvas.js';
 
 type VisualLine = {
   text: string;
@@ -29,46 +56,61 @@ type VisualizerBuilder = (
   pulse: number,
   width: number,
   height: number,
-  theme: ThemeName
+  theme: ThemeName,
+  data?: ReceiverData
 ) => VisualLine[];
 
-const receiverStyleBuilders = {
+const receiverStyleBuilders: Record<ReceiverStyle, VisualizerBuilder> = {
+  ...finespunReceiverBuilders,
+  ...liveSceneBuilders,
+  ...lumenReceiverBuilders,
+  ...fineReceiverBuilders,
+  ...worldtourReceiverBuilders,
+  ...cityscapeReceiverBuilders,
+  ...encoreReceiverBuilders,
+  ...boldReceiverBuilders,
+  ...museReceiverBuilders,
+  ...gtaReceiverBuilders,
+  ...playervizReceiverBuilders,
+  ...oelReceiverBuilders,
+  ...everydayReceiverBuilders,
+  ...arcadeReceiverBuilders,
+  ...reverieReceiverBuilders,
+  ...deckReceiverBuilders,
+  ...yuletideReceiverBuilders,
   ...retroReceiverBuilders,
+  ...mediaPlayerReceiverBuilders,
+  ...screensaverReceiverBuilders,
+  ...nostalgiaReceiverBuilders,
+  ...galleryReceiverBuilders,
+  ...playroomReceiverBuilders,
+  ...cabinetReceiverBuilders,
+  ...festiveReceiverBuilders,
+  'golden-gate-live': goldenGateLive,
   'boat-lake': buildBoatLake,
   ultracode: buildUltracode,
-  'motion-contour': buildMotionContour,
   leds: buildLeds,
-  matrix: buildMatrix,
   hologram: buildHologram,
   cube: buildAsciiCube,
   fire: buildAsciiFire,
-  fireworks: buildAsciiFireworks,
   'spinning-donut': buildAsciiDonut,
-  starfield: buildAsciiStarfield,
+  starfield,
   mesh: buildMesh,
   ribbon: buildRibbon,
-  equalizer: buildEqualizer,
   tunnel: buildTunnel,
-  kaleidoscope: buildKaleidoscope,
-  constellation: buildConstellation,
+  constellation,
   'pulse-grid': buildPulseGrid,
   lissajous: buildLissajous,
-  'braille-wave': buildBrailleWave,
   'radial-eq': buildRadialEq,
   spectrogram: buildSpectrogram,
   nebula: buildNebula,
   silk: buildSilk,
-  'ripple-tank': buildRippleTank,
-  phyllotaxis: buildPhyllotaxis,
-  harmonograph: buildHarmonograph,
+  'ripple-tank': rippleTank,
   moire: buildMoire,
   galaxy: buildGalaxy,
-  caustics: buildCaustics,
-  lorenz: buildLorenz,
   fern: buildFern,
   chladni: buildChladni,
-  tesseract: buildTesseract,
-  'torus-knot': buildTorusKnot,
+  tesseract,
   rotozoomer: buildRotozoomer,
   'fractal-tree': buildFractalTree,
   julia: buildJulia,
@@ -78,16 +120,12 @@ const receiverStyleBuilders = {
   cyclone: buildCyclone,
   'lava-lamp': buildLavaLamp,
   newton: buildNewton,
-  aurora: buildAurora,
   'xor-texture': buildXorTexture,
   'hex-pulse': buildHexPulse,
   spirograph: buildSpirograph,
   liftoff: buildLiftoff,
   'neural-net': buildNeuralNet,
   flyover: buildFlyover,
-  skyline: buildSkyline,
-  'golden-gate': buildGoldenGate,
-  manhattan: buildManhattan,
   alpine: buildAlpine,
   'ordered-dither': buildOrderedDither,
   'pixel-crush': buildPixelCrush,
@@ -96,7 +134,7 @@ const receiverStyleBuilders = {
   phosphene: buildPhosphene,
   planetarium: buildPlanetarium,
   'sumi-ocean': buildSumiOcean
-} satisfies Record<ReceiverStyle, VisualizerBuilder>;
+};
 
 export function buildVisualizer(
   style: ReceiverStyle,
@@ -106,17 +144,44 @@ export function buildVisualizer(
   _station: Station | null,
   playback: PlaybackState,
   theme: ThemeName,
-  viewport: 'standard' | 'micro' = 'standard'
+  viewport: 'standard' | 'micro' = 'standard',
+  data?: ReceiverData,
+  colorLevel = 3
 ): VisualLine[] {
-  if (!playbackHasVisualSignal(style, playback)) {
-    return buildZeroSignalVisualizer(width, height, theme);
+  const rows = !playbackHasVisualSignal(style, playback) ? buildZeroSignalVisualizer(width, height, theme)
+    : viewport === 'micro' ? buildMicroVisualizer(style, pulse, width, height, theme, data)
+    : receiverStyleBuilders[style](pulse, width, height, theme, data);
+  if (colorLevel === 0 && rows.every(row => !row.text.trim())) {
+    // Some receivers paint exclusively with backgrounds on spaces. Keep those pixels visible on a plain terminal.
+    const ramp = ' .:-=+*#%@';
+    return rows.map(row => {
+      const text = row.segments?.map(segment => {
+        if (!segment.backgroundColor) return segment.text;
+        const [r, g, b] = hexToRgb(segment.backgroundColor);
+        const level = Math.round((0.3 * r + 0.59 * g + 0.11 * b) * (ramp.length - 1) / 255);
+        return segment.text.replaceAll(' ', ramp[level]!);
+      }).join('') ?? row.text;
+      return {text, color: themeAccent(theme)};
+    });
   }
-
-  if (viewport === 'micro') {
-    return buildMicroVisualizer(style, pulse, width, height, theme);
-  }
-
-  return receiverStyleBuilders[style](pulse, width, height, theme);
+  if (theme !== 'mono') return rows;
+  // Frame-local cache also handles hard-coded highlights and resampled backgrounds.
+  const palette = new Map<string, string>();
+  const grey = sceneColors(theme);
+  const tone = (color: string): string => {
+    const cached = palette.get(color);
+    if (cached) return cached;
+    const value = grey(color);
+    palette.set(color, value);
+    return value;
+  };
+  return rows.map(row => ({
+    ...row, color: tone(row.color),
+    ...(row.segments && {segments: row.segments.map(segment => ({
+      ...segment, color: tone(segment.color),
+      ...(segment.backgroundColor && {backgroundColor: tone(segment.backgroundColor)})
+    }))})
+  }));
 }
 
 function buildMicroVisualizer(
@@ -124,18 +189,19 @@ function buildMicroVisualizer(
   pulse: number,
   width: number,
   height: number,
-  theme: ThemeName
+  theme: ThemeName,
+  data?: ReceiverData
 ): VisualLine[] {
   const targetWidth = Math.max(1, width);
   const targetHeight = Math.max(1, height);
   if (microNativeScaleStyles.has(style)) {
-    return receiverStyleBuilders[style](pulse, targetWidth, targetHeight, theme);
+    return receiverStyleBuilders[style](pulse, targetWidth, targetHeight, theme, data);
   }
 
   const sourceHeight = Math.max(targetHeight, receiverStyleMetadata[style].minRows);
   const scale = sourceHeight / targetHeight;
   const sourceWidth = Math.max(targetWidth, Math.min(96, Math.round(targetWidth * scale)));
-  const sourceRows = receiverStyleBuilders[style](pulse, sourceWidth, sourceHeight, theme);
+  const sourceRows = receiverStyleBuilders[style](pulse, sourceWidth, sourceHeight, theme, data);
   return resampleVisualizer(sourceRows, sourceWidth, sourceHeight, targetWidth, targetHeight, themeAccent(theme));
 }
 
@@ -145,6 +211,32 @@ function buildMicroVisualizer(
 // supersampled fit path below.
 const microNativeScaleStyles = new Set<ReceiverStyle>([
   ...Object.keys(retroReceiverBuilders) as (keyof typeof retroReceiverBuilders)[],
+  ...Object.keys(mediaPlayerReceiverBuilders) as (keyof typeof mediaPlayerReceiverBuilders)[],
+  ...Object.keys(screensaverReceiverBuilders) as (keyof typeof screensaverReceiverBuilders)[],
+  ...Object.keys(nostalgiaReceiverBuilders) as (keyof typeof nostalgiaReceiverBuilders)[],
+  ...Object.keys(galleryReceiverBuilders) as (keyof typeof galleryReceiverBuilders)[],
+  ...Object.keys(playroomReceiverBuilders) as (keyof typeof playroomReceiverBuilders)[],
+  ...Object.keys(cabinetReceiverBuilders) as (keyof typeof cabinetReceiverBuilders)[],
+  ...Object.keys(festiveReceiverBuilders) as (keyof typeof festiveReceiverBuilders)[],
+  ...Object.keys(yuletideReceiverBuilders) as (keyof typeof yuletideReceiverBuilders)[],
+  ...Object.keys(deckReceiverBuilders) as (keyof typeof deckReceiverBuilders)[],
+  ...Object.keys(reverieReceiverBuilders) as (keyof typeof reverieReceiverBuilders)[],
+  ...Object.keys(oelReceiverBuilders) as (keyof typeof oelReceiverBuilders)[],
+  ...Object.keys(playervizReceiverBuilders) as (keyof typeof playervizReceiverBuilders)[],
+  ...Object.keys(arcadeReceiverBuilders) as (keyof typeof arcadeReceiverBuilders)[],
+  ...Object.keys(everydayReceiverBuilders) as (keyof typeof everydayReceiverBuilders)[],
+  ...Object.keys(gtaReceiverBuilders) as (keyof typeof gtaReceiverBuilders)[],
+  ...Object.keys(museReceiverBuilders) as (keyof typeof museReceiverBuilders)[],
+  ...Object.keys(boldReceiverBuilders) as (keyof typeof boldReceiverBuilders)[],
+  ...Object.keys(encoreReceiverBuilders) as (keyof typeof encoreReceiverBuilders)[],
+  ...Object.keys(cityscapeReceiverBuilders) as (keyof typeof cityscapeReceiverBuilders)[],
+  ...Object.keys(worldtourReceiverBuilders) as (keyof typeof worldtourReceiverBuilders)[],
+  ...Object.keys(finespunReceiverBuilders) as (keyof typeof finespunReceiverBuilders)[],
+  'constellation', 'tesseract', 'starfield', 'ripple-tank',
+  'golden-gate-live',
+  ...Object.keys(liveSceneBuilders) as (keyof typeof liveSceneBuilders)[],
+  ...Object.keys(lumenReceiverBuilders) as (keyof typeof lumenReceiverBuilders)[],
+  ...Object.keys(fineReceiverBuilders) as (keyof typeof fineReceiverBuilders)[],
   'pulse-grid',
   'hex-pulse',
   'galaxy',
@@ -257,83 +349,6 @@ function buildFlatZeroSignal(width: number, requestedHeight: number, theme: Them
     text: rowIndex === height - 1 ? baseline : blank,
     color: rowIndex === height - 1 ? accent : '#767676'
   }));
-}
-
-function buildEqualizer(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const bandWidth = 3;
-  const bandCount = Math.floor((width - 2) / bandWidth);
-
-  const levels = Array.from({length: bandCount}, (_, i) => {
-    const low = Math.sin(i * 0.18 + pulse * 0.46);
-    const mid = Math.cos(i * 0.32 - pulse * 0.28);
-    const high = Math.sin(i * 0.45 + pulse * 0.68);
-    const normalized = (low * 0.4 + mid * 0.35 + high * 0.25 + 1) / 2;
-    const eased = Math.pow(Math.max(0, Math.min(1, normalized)), 1.4);
-    return Math.round(eased * height);
-  });
-
-  const peaks = Array.from({length: bandCount}, (_, i) => {
-    let maxLvl = 0;
-    for (let k = 0; k < 8; k++) {
-      const p = (pulse - k + 240) % 240;
-      const low = Math.sin(i * 0.18 + p * 0.46);
-      const mid = Math.cos(i * 0.32 - p * 0.28);
-      const high = Math.sin(i * 0.45 + p * 0.68);
-      const normalized = (low * 0.4 + mid * 0.35 + high * 0.25 + 1) / 2;
-      const eased = Math.pow(Math.max(0, Math.min(1, normalized)), 1.4);
-      const lvl = Math.round(eased * height);
-      if (lvl > maxLvl) {
-        maxLvl = lvl;
-      }
-    }
-    return maxLvl;
-  });
-
-  const rows: VisualLine[] = [];
-  const colors = themeContributionColors(theme);
-
-  for (let rowIndex = 0; rowIndex < height; rowIndex++) {
-    const threshold = height - rowIndex;
-    let rowText = ' ';
-
-    for (let i = 0; i < bandCount; i++) {
-      const lvl = levels[i]!;
-      const peak = peaks[i]!;
-
-      let bandChar = '  ';
-      if (lvl >= threshold) {
-        bandChar = '██';
-      } else if (peak === threshold) {
-        bandChar = '◆◆';
-      } else {
-        bandChar = '··';
-      }
-
-      rowText += bandChar + ' ';
-    }
-
-    let color = colors[2] ?? accent;
-    if (rowIndex < Math.max(1, height * 0.3)) {
-      color = '#ff5f87';
-    } else if (rowIndex < Math.max(2, height * 0.6)) {
-      color = colors[4] ?? accent;
-    } else {
-      color = colors[3] ?? accent;
-    }
-
-    rows.push({
-      text: rowText.padEnd(width).slice(0, width),
-      color
-    });
-  }
-
-  return rows;
 }
 
 const ultracodeWavelength = 20;
@@ -459,51 +474,6 @@ function clampColor(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
 
-function buildMotionContour(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const h = Math.max(9, height);
-  const cx = (width - 1) / 2;
-  const cy = (h - 1) / 2;
-  const xScale = Math.max(1, width * 0.36);
-  const yScale = Math.max(1, h * 0.58);
-  const rings = 8;
-  const accent = themeAccent(theme);
-
-  return Array.from({length: h}, (_, y) => {
-    const cells: VisualCell[] = Array.from({length: width}, (_, x) => {
-      const nx = (x - cx) / xScale;
-      const ny = (y - cy) / yScale;
-      const radius = Math.sqrt(nx * nx + ny * ny);
-      const theta = Math.atan2(ny, nx);
-      const boundary =
-        0.62 +
-        0.08 * Math.sin(theta * 5 + pulse * 0.18) +
-        0.07 * Math.cos(theta * 8 - pulse * 0.13) +
-        0.04 * Math.sin(theta * 13 + pulse * 0.09);
-
-      for (let ring = rings; ring >= 1; ring -= 1) {
-        const target = boundary * (ring / rings);
-        const distance = Math.abs(radius - target);
-        if (distance < 0.017 + ring * 0.0015) {
-          const position = (theta + Math.PI) / (Math.PI * 2);
-          return {
-            text: ring % 3 === 0 ? '∙' : ring % 2 === 0 ? '•' : '·',
-            color: motionColorAt((position + ring * 0.08) % 1, theme)
-          };
-        }
-      }
-
-      return {text: ' ', color: accent};
-    });
-
-    return lineFromCells(cells, accent);
-  }).slice(0, height);
-}
-
 function buildLeds(
   pulse: number,
   width: number,
@@ -543,71 +513,6 @@ function buildLeds(
     const color = colors[Math.min(colors.length - 1, colorIndex + peakBoost)] ?? accent;
 
     rows.push({ text, color });
-  }
-
-  return rows;
-}
-
-function buildMatrix(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
-  const rows: VisualLine[] = [];
-  const colors = themeContributionColors(theme);
-  const primaryColor = colors[3] ?? '#00ff00';
-  const headColor = '#ffffff';
-
-  for (let y = 0; y < height; y++) {
-    let rowText = '';
-    for (let x = 0; x < width; x++) {
-      if (x % 2 === 1) {
-        rowText += ' ';
-        continue;
-      }
-
-      const speed = 0.5 + Math.abs(Math.sin(x * 123.45)) * 1.5;
-      const offset = Math.abs(Math.cos(x * 321.65)) * 100;
-      const dropY = (pulse * speed + offset) % (height * 2) - height;
-
-      const dist = y - dropY;
-      const tailLen = 4 + Math.abs(Math.sin(x * 11.11)) * 6;
-
-      if (dist === 0) {
-        const charIdx = Math.floor(Math.abs(Math.sin(x * y * pulse)) * chars.length) % chars.length;
-        rowText += chars[charIdx];
-      } else if (dist > 0 && dist < tailLen) {
-        const charIdx = Math.floor(Math.abs(Math.cos(x * y + pulse)) * chars.length) % chars.length;
-        rowText += chars[charIdx];
-      } else {
-        rowText += ' ';
-      }
-    }
-
-    rows.push({
-      text: rowText.slice(0, width),
-      color: y === Math.floor(pulse) % height ? headColor : primaryColor
-    });
-  }
-
-  for (let y = 0; y < height; y++) {
-    const rowText = rows[y]!.text;
-    let isHead = false;
-    for (let x = 0; x < width; x++) {
-      if (rowText[x] !== ' ') {
-        const speed = 0.5 + Math.abs(Math.sin(x * 123.45)) * 1.5;
-        const offset = Math.abs(Math.cos(x * 321.65)) * 100;
-        const dropY = Math.round((pulse * speed + offset) % (height * 2) - height);
-        if (y === dropY) {
-          isHead = true;
-        }
-      }
-    }
-    if (isHead) {
-      rows[y]!.color = headColor;
-    }
   }
 
   return rows;
@@ -663,82 +568,80 @@ function buildHologram(
   return rows;
 }
 
+/**
+ * A solid cube, ray-cast one cell at a time so its silhouette, faces and edges
+ * are exact instead of splatted. The motion is one rigid body: a steady spin
+ * about the cube's own vertical axis, carried by a slower steady tumble. Each
+ * face holds a single flat tone, which is what lets the eye read three planes
+ * meeting at a corner.
+ */
 function buildAsciiCube(
   pulse: number,
   width: number,
   height: number,
   theme: ThemeName
 ): VisualLine[] {
-  const grid = Array.from({length: height}, () => Array.from({length: width}, () => ' '));
-  const zBuffer = Array.from({length: height}, () => Array.from({length: width}, () => Number.NEGATIVE_INFINITY));
-  const angleY = pulse * 0.13;
-  const angleX = 0.62 + Math.sin(pulse * 0.045) * 0.28;
-  const angleZ = Math.sin(pulse * 0.035) * 0.16;
-  // Pull the camera back another notch so the cube reads as an object in space
-  // instead of pressing against its viewport.
-  const scaleY = Math.max(1.45, Math.min((height - 2) / 3.0, width / 12) * 0.7);
-  const scaleX = scaleY * 2.35;
-
-  drawCubeSurfaces(grid, zBuffer, angleX, angleY, angleZ, scaleX, scaleY, width, height);
-
-  const vertices = cubeVertices().map(point =>
-    projectRotatedCubePoint(rotateCubePoint(point, angleX, angleY, angleZ), scaleX, scaleY, width, height)
-  );
-  const edges: Array<[number, number]> = [
-    [0, 1],
-    [1, 3],
-    [3, 2],
-    [2, 0],
-    [4, 5],
-    [5, 7],
-    [7, 6],
-    [6, 4],
-    [0, 4],
-    [1, 5],
-    [2, 6],
-    [3, 7]
-  ];
-
-  for (const [from, to] of edges) {
-    const a = vertices[from];
-    const b = vertices[to];
-    if (!a || !b) {
-      continue;
-    }
-
-    drawCubeEdgeZ(grid, zBuffer, a, b);
-  }
-
-  for (const point of vertices) {
-    writeCubeSurfaceGlyph(grid, zBuffer, point.x, point.y, point.z + 0.14, cubeCornerGlyph(point.z));
-  }
-
-  // Per-glyph theme shading — always tracks display theme (skip dark empty slot).
   const accent = themeAccent(theme);
   const ramp = themeContributionColors(theme).filter((_, i) => i > 0);
   const litRamp = ramp.length > 0 ? ramp : [accent];
   const voidColor = theme === 'mono' ? '#1a1a1a' : '#0c1018';
-  const glyphOrder = ' .:-+=*#%@/\\|_;,!';
+  const spin = 0.6 + pulse * 0.085;
+  const tumble = 0.52 + pulse * 0.021;
+  const cs = Math.cos(spin), ss = Math.sin(spin), ct = Math.cos(tumble), st = Math.sin(tumble);
+  // World = tumble about X after spin about Y; the inverse takes rays into the cube's own frame.
+  const toObject = (x: number, y: number, z: number): [number, number, number] => {
+    const y1 = y * ct + z * st, z1 = z * ct - y * st;
+    return [x * cs - z1 * ss, y1, x * ss + z1 * cs];
+  };
+  const toWorld = (x: number, y: number, z: number): [number, number, number] => {
+    const x1 = x * cs + z * ss, z1 = z * cs - x * ss;
+    return [x1, y * ct - z1 * st, y * st + z1 * ct];
+  };
+  // Rows per unit: the cube spans two units a side, and a cell is about twice as tall as it is wide.
+  const cellAspect = 2.05;
+  const unit = Math.max(0.6, Math.min((height - 2) * 0.27, width / (cellAspect * 4.2)));
+  const camera = 5.4;
+  const eye = toObject(0, 0, -camera);
+  const light = [-0.47, 0.72, -0.51] as const;
+  const fills = ['.', ':', ';', '=', '*', '#', '%', '@'];
+  const edgeWidth = Math.min(0.3, 0.55 / unit);
 
   return Array.from({length: height}, (_, y) => {
     const cells: VisualCell[] = Array.from({length: width}, (_, x) => {
-      const ch = grid[y]![x] ?? ' ';
-      if (ch === ' ') {
+      const ray = toObject((x - (width - 1) / 2) / (unit * cellAspect), -(y - (height - 1) / 2) / unit, camera);
+      let enter = Number.NEGATIVE_INFINITY, exit = Number.POSITIVE_INFINITY, axis = 0;
+      for (let i = 0; i < 3; i += 1) {
+        const near = (-1 - eye[i]!) / ray[i]!, far = (1 - eye[i]!) / ray[i]!;
+        const first = Math.min(near, far);
+        if (first > enter) { enter = first; axis = i; }
+        exit = Math.min(exit, Math.max(near, far));
+      }
+      if (!(enter <= exit) || exit <= 0) {
         return {text: ' ', color: voidColor};
       }
-      // Brightness from glyph density + slight depth cue from row
-      const gi = Math.max(0, glyphOrder.indexOf(ch));
-      const density = gi <= 0 ? 0.35 : clampNumber(gi / Math.max(1, glyphOrder.length - 1), 0.15, 1);
-      const depthBoost = clampNumber(0.15 + (zBuffer[y]![x] ?? 0) * 0.35, 0, 0.35);
-      const lit = clampNumber(density * 0.75 + depthBoost + 0.15, 0.12, 1);
-      const colorIndex = Math.min(litRamp.length - 1, Math.floor(lit * (litRamp.length - 0.01)));
-      // Edges/corners punch to pure accent
-      const isEdge = /[/\\|_\-=]/.test(ch);
-      const color = isEdge ? accent : litRamp[colorIndex] ?? accent;
+
+      const hit = [eye[0] + ray[0] * enter, eye[1] + ray[1] * enter, eye[2] + ray[2] * enter];
+      const along = [(axis + 1) % 3, (axis + 2) % 3] as const;
+      const margins = [1 - Math.abs(hit[along[0]]!), 1 - Math.abs(hit[along[1]]!)] as const;
+      const onEdge = [margins[0] < edgeWidth, margins[1] < edgeWidth] as const;
+      if (onEdge[0] || onEdge[1]) {
+        if (onEdge[0] && onEdge[1]) {
+          return {text: '+', color: theme === 'mono' ? '#ffffff' : accent, bold: true};
+        }
+        // The edge runs along whichever axis is not pinned to the border; draw it with the stroke that leans the same way on screen.
+        const run = onEdge[0] ? along[1] : along[0];
+        const [dx, dy] = toWorld(run === 0 ? 1 : 0, run === 1 ? 1 : 0, run === 2 ? 1 : 0);
+        const text = Math.abs(dy) < Math.abs(dx) * 0.41 ? '-' : Math.abs(dx) < Math.abs(dy) * 0.41 ? '|' : dx * dy > 0 ? '/' : '\\';
+        return {text, color: accent, bold: true};
+      }
+
+      const sign = hit[axis]! > 0 ? 1 : -1;
+      const normal = toWorld(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0);
+      const lit = clampNumber(0.16 + 0.84 * Math.max(0, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]), 0, 1);
       return {
-        text: ch,
-        color: lit > 0.85 ? (theme === 'mono' ? '#ffffff' : accent) : color,
-        bold: lit > 0.8 || isEdge
+        text: fills[Math.round(lit * (fills.length - 1))]!,
+        color: litRamp[Math.min(litRamp.length - 1, Math.floor(lit * litRamp.length))] ?? accent,
+        bold: lit > 0.8
       };
     });
     return lineFromCells(cells, accent);
@@ -863,303 +766,72 @@ function buildAsciiFire(
   return grid.map(row => lineFromCells(row, accent));
 }
 
-function buildAsciiFireworks(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const grid = emptyMotionGrid(width, height, '#06060e');
-  const palette =
-    theme === 'mono'
-      ? ['#888888', '#b0b0b0', '#d8d8d8', '#ffffff']
-      : ['#ff5f87', '#ffd166', '#53a8ff', '#8df084', '#c06cff', '#ff9345', '#5eead4', '#ffffff'];
-
-  // Dim star dust so the sky isn't empty between bursts
-  for (let s = 0; s < Math.floor((width * height) / 28); s += 1) {
-    const sx = Math.floor(hashNoise(s, 1, 0) * width);
-    const sy = Math.floor(hashNoise(s, 2, 0) * height);
-    if (hashNoise(s, 3, Math.floor(pulse / 20)) > 0.55) {
-      paintCell(grid, sx, sy, '·', '#2a2a40');
-    }
-  }
-
-  const showCount = Math.max(5, Math.min(10, Math.floor(width / 14)));
-  // Slower overall tempo — launches and blooms linger longer
-  const tempo = 0.78;
-  // Staggered generations so bursts appear at different places over time
-  for (let show = 0; show < showCount; show += 1) {
-    const period = 52 + (show % 5) * 9;
-    const phaseOffset = show * 14.5 + hashNoise(show, 7, 0) * 22;
-    const t = ((pulse * tempo + phaseOffset) % period + period) % period;
-    // Re-roll burst origin each generation so they don't always fire in the same spot
-    const gen = Math.floor((pulse * tempo + phaseOffset) / period);
-    const originX = Math.floor(
-      width * (0.1 + hashNoise(show, gen, 11) * 0.8)
-    );
-    const peakY = Math.floor(
-      height * (0.12 + hashNoise(show, gen, 22) * 0.42)
-    );
-    const color = palette[Math.floor(hashNoise(show, gen, 33) * palette.length) % palette.length] ?? accent;
-    const secondary = palette[(show + gen + 2) % palette.length] ?? color;
-
-    // Launch trail climbing from ground
-    const launchLen = 14;
-    if (t < launchLen) {
-      const progress = t / launchLen;
-      const y = Math.round(height - 1 - progress * (height - 1 - peakY));
-      const trailLen = 2 + Math.floor(progress * 4);
-      for (let k = 0; k < trailLen; k += 1) {
-        const fade = 1 - k / trailLen;
-        const glyph = k === 0 ? (progress > 0.85 ? '●' : '│') : k < 2 ? '│' : '┊';
-        const c = fade > 0.7 ? '#ffffff' : fade > 0.4 ? color : '#555566';
-        paintCell(grid, originX, y + k, glyph, c);
-        if (k === 0 && progress > 0.5) {
-          paintCell(grid, originX - 1, y, '·', color);
-          paintCell(grid, originX + 1, y, '·', color);
-        }
-      }
-      continue;
-    }
-
-    // Explosion life: expand, glitter, then fade with gravity droop
-    const age = t - launchLen;
-    const life = 30 + (show % 4) * 4;
-    if (age > life) {
-      continue;
-    }
-    const lifeT = age / life;
-    // Expand then slow drift
-    const expand = 1 - Math.pow(1 - Math.min(1, lifeT * 1.2), 2.2);
-    const maxR = (2.2 + hashNoise(show, gen, 44) * 3.5 + (show % 3)) * Math.min(width, height * 2.2) * 0.08;
-    const radius = expand * maxR;
-    const gravity = lifeT * lifeT * height * 0.22;
-    const fade = clampNumber(1 - lifeT * 1.05, 0, 1);
-    if (fade < 0.04) {
-      continue;
-    }
-
-    const rays = 18 + (show % 6) * 4 + Math.floor(hashNoise(show, gen, 55) * 8);
-    const rings = lifeT < 0.25 ? 1 : lifeT < 0.55 ? 2 : 3;
-
-    for (let ring = 0; ring < rings; ring += 1) {
-      const ringScale = 1 - ring * 0.28;
-      const ringR = radius * ringScale;
-      for (let ray = 0; ray < rays; ray += 1) {
-        const angle =
-          (ray / rays) * Math.PI * 2 +
-          show * 0.4 +
-          gen * 0.15 +
-          Math.sin(ray + gen) * 0.08;
-        // Slight ellipse + asymmetric petal lengths
-        const petal = 0.75 + 0.45 * hashNoise(ray, show, gen);
-        const px = originX + Math.cos(angle) * ringR * petal * 1.85;
-        const py = peakY + Math.sin(angle) * ringR * petal * 0.72 + gravity * (0.6 + ring * 0.2);
-        // Sparkle trail behind each particle
-        const trailSteps = lifeT < 0.5 ? 3 : 2;
-        for (let s = 0; s < trailSteps; s += 1) {
-          const back = s * 0.35;
-          const tx = px - Math.cos(angle) * back * petal;
-          const ty = py - Math.sin(angle) * back * petal * 0.5 + s * 0.15;
-          const sparkFade = fade * (1 - s / trailSteps) * (1 - ring * 0.15);
-          if (sparkFade < 0.08) {
-            continue;
-          }
-          let glyph: string;
-          if (lifeT < 0.2 && s === 0) {
-            glyph = ['✦', '★', '*', '✸'][ray % 4]!;
-          } else if (lifeT < 0.45) {
-            glyph = s === 0 ? ['*', '+', 'x', '●'][ray % 4]! : '·';
-          } else if (lifeT < 0.7) {
-            glyph = s === 0 ? [':', '+', '.', '°'][ray % 4]! : '·';
-          } else {
-            glyph = sparkFade > 0.35 ? '·' : '˙';
-          }
-          const c =
-            sparkFade > 0.75
-              ? '#ffffff'
-              : sparkFade > 0.4
-                ? ring === 0
-                  ? color
-                  : secondary
-                : '#666680';
-          paintCell(grid, Math.round(tx), Math.round(ty), glyph, c);
-        }
-      }
-    }
-
-    // Bright flash core at detonation
-    if (lifeT < 0.12) {
-      const core = ['✸', '✦', '●'];
-      for (let dy = -1; dy <= 1; dy += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          if (dx * dx + dy * dy <= 2) {
-            paintCell(grid, originX + dx, peakY + dy, core[(dx + dy + 2) % 3]!, '#ffffff');
-          }
-        }
-      }
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
+/**
+ * The classic spinning torus, ray-marched per cell so the surface has no gaps
+ * and the hole stays a hole at every size. One tone: the shading is the glyphs.
+ */
 function buildAsciiDonut(
   pulse: number,
   width: number,
   height: number,
   theme: ThemeName
 ): VisualLine[] {
-  const grid = Array.from({length: height}, () => Array.from({length: width}, () => ' '));
-  const zBuffer = Array.from({length: height}, () => Array.from({length: width}, () => Number.NEGATIVE_INFINITY));
-  const chars = ['.', ',', '-', '~', ':', ';', '=', '!', '*', '#', '$', '@'];
+  const chars = '.,-~:;=!*#$@';
   const angleA = pulse * 0.07;
-  const angleB = pulse * 0.043;
-  const cx = width / 2;
-  const cy = height / 2;
-  // Slightly zoomed out so the full torus stays in frame with margin
-  const scale = Math.min(width * 0.165, height * 0.88);
+  const angleB = pulse * 0.035;
+  const ca = Math.cos(angleA), sa = Math.sin(angleA), cb = Math.cos(angleB), sb = Math.sin(angleB);
+  // World = roll about Z after pitch about X; the torus lies in its own XY plane.
+  const toObject = (x: number, y: number, z: number): [number, number, number] => {
+    const x1 = x * cb + y * sb, y1 = y * cb - x * sb;
+    return [x1, y1 * ca + z * sa, z * ca - y1 * sa];
+  };
+  const toWorld = (x: number, y: number, z: number): [number, number, number] => {
+    const y1 = y * ca - z * sa, z1 = y * sa + z * ca;
+    return [x * cb - y1 * sb, x * sb + y1 * cb, z1];
+  };
+  const ring = 1, tube = 0.5, reach = ring + tube;
+  const cellAspect = 2.05;
+  // Rows per unit, leaving a row of air above and below the widest pose.
+  const unit = Math.max(0.5, Math.min((height - 1.5) / (reach * 2), width / (reach * 2 * cellAspect * 1.15)));
+  const camera = 5;
+  const eye = toObject(0, 0, -camera);
+  const light = [-0.41, 0.66, -0.63] as const;
+  const bound = (reach + 0.05) ** 2;
 
-  for (let theta = 0; theta < Math.PI * 2; theta += 0.1) {
-    for (let phi = 0; phi < Math.PI * 2; phi += 0.16) {
-      const circleX = 2 + Math.cos(theta);
-      const circleY = Math.sin(theta);
-      const x =
-        circleX * (Math.cos(angleB) * Math.cos(phi) + Math.sin(angleA) * Math.sin(angleB) * Math.sin(phi)) -
-        circleY * Math.cos(angleA) * Math.sin(angleB);
-      const y =
-        circleX * (Math.sin(angleB) * Math.cos(phi) - Math.sin(angleA) * Math.cos(angleB) * Math.sin(phi)) +
-        circleY * Math.cos(angleA) * Math.cos(angleB);
-      const z = Math.cos(angleA) * circleX * Math.sin(phi) + circleY * Math.sin(angleA) + 5;
-      const inverseZ = 1 / z;
-      const screenX = Math.round(cx + scale * inverseZ * x * 1.85);
-      const screenY = Math.round(cy + scale * inverseZ * y * 0.78);
-      const luminance =
-        Math.cos(phi) * Math.cos(theta) * Math.sin(angleB) -
-        Math.cos(angleA) * Math.cos(theta) * Math.sin(phi) -
-        Math.sin(angleA) * Math.sin(theta) +
-        Math.cos(angleB) * (Math.cos(angleA) * Math.sin(theta) - Math.cos(theta) * Math.sin(angleA) * Math.sin(phi));
-
-      if (screenX < 0 || screenX >= width || screenY < 0 || screenY >= height || inverseZ <= zBuffer[screenY]![screenX]!) {
-        continue;
+  const rows = Array.from({length: height}, (_, y) => {
+    let text = '';
+    for (let x = 0; x < width; x += 1) {
+      const sx = (x - (width - 1) / 2) / (unit * cellAspect), sy = -(y - (height - 1) / 2) / unit;
+      const length = Math.hypot(sx, sy, camera);
+      const ray = toObject(sx / length, sy / length, camera / length);
+      // Skip rays that never enter the sphere around the torus, and start the rest on its surface.
+      const toward = eye[0] * ray[0] + eye[1] * ray[1] + eye[2] * ray[2];
+      const inside = toward * toward - (camera * camera - bound);
+      let glyph = ' ';
+      if (inside > 0) {
+        let travelled = -toward - Math.sqrt(inside);
+        const limit = -toward + Math.sqrt(inside);
+        for (let step = 0; step < 48 && travelled < limit; step += 1) {
+          const px = eye[0] + ray[0] * travelled, py = eye[1] + ray[1] * travelled, pz = eye[2] + ray[2] * travelled;
+          const around = Math.hypot(px, py) || 1e-6;
+          const distance = Math.hypot(around - ring, pz) - tube;
+          if (distance < 0.012) {
+            const normal = toWorld((px - px / around * ring) / tube, (py - py / around * ring) / tube, pz / tube);
+            const lit = normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2];
+            glyph = chars[lit > 0 ? Math.min(chars.length - 1, 1 + Math.floor(lit * (chars.length - 1))) : 0]!;
+            break;
+          }
+          travelled += distance;
+        }
       }
-
-      const charIndex = Math.max(0, Math.min(chars.length - 1, Math.round((luminance + 1) * 0.5 * (chars.length - 1))));
-      grid[screenY]![screenX] = chars[charIndex]!;
-      zBuffer[screenY]![screenX] = inverseZ;
+      text += glyph;
     }
-  }
+    return text;
+  });
 
   // Single display-tone coloring — shading comes from the glyphs only, no white dual-tone.
   const accent = themeAccent(theme);
-  return grid.map(cells => ({
-    text: cells.join('').slice(0, width),
-    color: accent
-  }));
-}
-
-function buildAsciiStarfield(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const ramp = themeContributionColors(theme);
-  const geometry = starfieldGeometry(width, height);
-
-  // Dense multi-layer warp field: dust nebula + mid stars + near streaks + flares
-  return Array.from({length: height}, (_, y) => {
-    const cells: VisualCell[] = Array.from({length: width}, (_, x) => {
-      const cellIndex = y * width + x;
-      const angle = geometry.angle[cellIndex] ?? 0;
-      const dist = geometry.distance[cellIndex] ?? 0.001;
-
-      // Soft nebula dust so the void isn't empty
-      const nebula =
-        0.22 * Math.sin(angle * 3 + pulse * 0.03) +
-        0.18 * Math.sin(dist * 0.12 - pulse * 0.04 + angle * 2) +
-        0.12 * Math.cos(x * 0.08 + y * 0.15 + pulse * 0.02);
-      const dust = clampNumber(0.18 + nebula * 0.5, 0, 0.55);
-
-      // Multiple star layers with different speeds (true parallax warp)
-      let best = dust * 0.35;
-      let bestGlyph = dust > 0.28 ? '·' : ' ';
-      let bestColor = ramp[1] ?? '#2a2a40';
-      let bold = false;
-
-      for (let layer = 0; layer < 4; layer += 1) {
-        const layerSpeed = 0.35 + layer * 0.55;
-        // Quantize angle into star "lanes" so stars feel discrete
-        const angDiff = geometry.angularDifference[layer]?.[cellIndex] ?? Math.PI;
-        if (angDiff > 0.04 + layer * 0.01) {
-          continue;
-        }
-
-        const seed = geometry.seed[layer]?.[cellIndex] ?? 0;
-        const phase = geometry.phase[layer]?.[cellIndex] ?? 0;
-        const depth = ((pulse * layerSpeed * 0.45 + phase * 40 + seed) % 100) / 100;
-        const starDist = Math.pow(depth, 1.55) * geometry.maxDistance * (0.15 + phase * 0.85);
-        const along = Math.abs(dist - starDist);
-        // Near stars elongate into streaks
-        const streak = layer >= 2 ? 0.8 + depth * 4.5 : 0.35 + depth * 1.2;
-        const hit = along < streak;
-
-        if (!hit) {
-          continue;
-        }
-
-        const intensity = clampNumber((1 - along / streak) * (0.35 + depth * 0.75) * (0.5 + layer * 0.2), 0, 1);
-        if (intensity <= best) {
-          continue;
-        }
-
-        best = intensity;
-        if (layer >= 3 && depth > 0.7) {
-          bestGlyph = intensity > 0.85 ? '✦' : intensity > 0.65 ? '*' : '+';
-          bestColor = '#ffffff';
-          bold = true;
-        } else if (layer >= 2) {
-          bestGlyph = depth > 0.6 ? (along < 0.5 ? '━' : '*') : depth > 0.35 ? '+' : '·';
-          bestColor = depth > 0.55 ? '#ffffff' : accent;
-        } else if (layer === 1) {
-          bestGlyph = depth > 0.55 ? '*' : depth > 0.3 ? '+' : '·';
-          bestColor = ramp[Math.min(ramp.length - 1, 2 + Math.floor(depth * 3))] ?? accent;
-        } else {
-          bestGlyph = depth > 0.5 ? '·' : '˙';
-          bestColor = ramp[1] ?? '#555566';
-        }
-      }
-
-      // Occasional cross-flare on the brightest stars
-      if (best > 0.88) {
-        // already bright center
-      }
-
-      if (best < 0.08) {
-        return {text: ' ', color: accent};
-      }
-
-      // Fill nebula with faint background tint
-      const bg =
-        dust > 0.32 && best < 0.5
-          ? theme === 'mono'
-            ? '#121218'
-            : ramp[0] ?? '#0a0a14'
-          : undefined;
-
-      return {
-        text: bestGlyph,
-        color: bestColor,
-        backgroundColor: bg,
-        bold
-      };
-    });
-
-    // Add a few hard cross-flares as post pass via bright neighbors — done per-cell above
-    return lineFromCells(cells, accent);
-  });
+  return rows.map(text => ({text, color: accent}));
 }
 
 function buildMesh(
@@ -1267,91 +939,6 @@ function buildTunnel(
   return grid.map(row => lineFromCells(row, accent));
 }
 
-function buildKaleidoscope(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const grid = emptyMotionGrid(width, height, '#070a12');
-  const accent = themeAccent(theme);
-  const palette = ['#6ee7f2', '#8df084', '#ffd166', '#ff5f87', '#c06cff', '#66a3ff'];
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  const segment = Math.PI / 3;
-  const rotation = pulse * 0.05;
-  const glyphs = [' ', '·', '∘', '*', '✦', '◆', '█'];
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const dx = (x - cx) / 2.0;
-      const dy = y - cy;
-      const r = Math.sqrt(dx * dx + dy * dy);
-      let folded = (Math.atan2(dy, dx) + rotation) % segment;
-      folded = Math.abs(((folded + segment) % segment) - segment / 2);
-      const value = Math.sin(r * 0.9 - pulse * 0.2) + Math.cos(folded * 6 + r * 0.5 - pulse * 0.12);
-      const normalized = clampNumber((value + 2) / 4, 0, 1);
-      const glyphIndex = Math.min(glyphs.length - 1, Math.floor(normalized * glyphs.length));
-      if (glyphIndex === 0) {
-        continue;
-      }
-
-      const color =
-        theme === 'mono'
-          ? motionColorAt(normalized, theme)
-          : palette[Math.floor((normalized + rotation * 0.1) * palette.length) % palette.length] ?? accent;
-      paintCell(grid, x, y, glyphs[glyphIndex] ?? '·', color);
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
-function buildConstellation(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const grid = emptyMotionGrid(width, height, '#06090f');
-  const accent = themeAccent(theme);
-  const linkColor = theme === 'mono' ? '#b8b8b8' : interpolateHex(accent, '#ffffff', 0.48);
-  const count = Math.max(8, Math.min(18, Math.floor(width / 6)));
-  const nodes: Array<{x: number; y: number}> = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const baseX = hashNoise(i * 13 + 1, 1, 0);
-    const baseY = hashNoise(i * 7 + 3, 2, 0);
-    const speedX = 0.6 + hashNoise(i, 5, 0) * 0.8;
-    const speedY = 0.4 + hashNoise(i, 9, 0) * 0.7;
-    const x = baseX * (width - 1) + Math.sin(pulse * 0.03 * speedX + i) * width * 0.16;
-    const y = baseY * (height - 1) + Math.cos(pulse * 0.025 * speedY + i * 1.3) * height * 0.2;
-    nodes.push({
-      x: ((x % (width - 1)) + (width - 1)) % (width - 1),
-      y: ((y % (height - 1)) + (height - 1)) % (height - 1)
-    });
-  }
-
-  const linkDistance = width * 0.22;
-  for (let i = 0; i < nodes.length; i += 1) {
-    for (let j = i + 1; j < nodes.length; j += 1) {
-      const a = nodes[i]!;
-      const b = nodes[j]!;
-      const dx = a.x - b.x;
-      const dy = (a.y - b.y) * 2;
-      if (Math.sqrt(dx * dx + dy * dy) < linkDistance) {
-        drawLineCells(grid, a.x, a.y, b.x, b.y, '·', linkColor);
-      }
-    }
-  }
-
-  for (const node of nodes) {
-    paintCell(grid, node.x, node.y, '✦', accent);
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
 function buildPulseGrid(
   pulse: number,
   width: number,
@@ -1428,30 +1015,6 @@ function paintCell(grid: VisualCell[][], x: number, y: number, text: string, col
   row[ix] = {text, color};
 }
 
-function drawLineCells(
-  grid: VisualCell[][],
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  text: string,
-  color: string
-): void {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const steps = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy) * 2)));
-
-  for (let step = 1; step < steps; step += 1) {
-    const t = step / steps;
-    const x = Math.round(x0 + dx * t);
-    const y = Math.round(y0 + dy * t);
-    const row = grid[y];
-    if (row?.[x]?.text === ' ') {
-      row[x] = {text, color};
-    }
-  }
-}
-
 type BrailleCanvas = {
   width: number;
   height: number;
@@ -1526,49 +1089,6 @@ function spectrumSample(band: number, p: number): number {
     0,
     1
   );
-}
-
-function buildBrailleWave(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const colors = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const mid = (dotsHigh - 1) / 2;
-  let previousY = -1;
-
-  for (let x = 0; x < dotsWide; x += 1) {
-    const nx = x / Math.max(1, dotsWide - 1);
-    const wave =
-      Math.sin(nx * Math.PI * 4 - pulse * 0.22) * 0.5 +
-      Math.sin(nx * Math.PI * 9 + pulse * 0.13) * 0.28 +
-      Math.sin(nx * Math.PI * 2 - pulse * 0.07) * 0.2;
-    const envelope = 0.35 + 0.65 * Math.sin(nx * Math.PI);
-    const amplitude = wave * envelope;
-    const y = mid - amplitude * mid * 0.82;
-    const colorIndex = Math.min(colors.length - 1, 1 + Math.round(Math.abs(amplitude) * (colors.length - 2)));
-    const color = colors[colorIndex] ?? accent;
-
-    const target = Math.round(y);
-    if (previousY < 0) {
-      previousY = target;
-    }
-
-    const low = Math.min(previousY, target);
-    const high = Math.max(previousY, target);
-    for (let yy = low; yy <= high; yy += 1) {
-      brailleSet(canvas, x, yy, color);
-    }
-
-    previousY = target;
-  }
-
-  return brailleToLines(canvas, accent);
 }
 
 function buildRadialEq(
@@ -1716,103 +1236,6 @@ function buildSilk(
 
       previous = target;
     }
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildRippleTank(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const sources = [
-    {x: dotsWide * 0.32 + Math.sin(pulse * 0.03) * dotsWide * 0.05, y: dotsHigh * 0.4},
-    {x: dotsWide * 0.68 + Math.cos(pulse * 0.025) * dotsWide * 0.05, y: dotsHigh * 0.62}
-  ];
-
-  for (let y = 0; y < dotsHigh; y += 1) {
-    for (let x = 0; x < dotsWide; x += 1) {
-      let value = 0;
-      for (const source of sources) {
-        const distance = Math.sqrt((x - source.x) ** 2 + (y - source.y) ** 2);
-        value += Math.cos(distance * 0.5 - pulse * 0.35);
-      }
-
-      const normalized = (value + 2) / 4;
-      if (normalized > 0.85) {
-        const colorIndex = Math.min(ramp.length - 1, 1 + Math.round(normalized * (ramp.length - 2)));
-        brailleSet(canvas, x, y, ramp[colorIndex] ?? accent);
-      }
-    }
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildPhyllotaxis(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const accent = themeAccent(theme);
-  const palette = ['#6ee7f2', '#8df084', '#ffd166', '#ff5f87', '#c06cff', '#66a3ff'];
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const count = Math.min(540, Math.floor((dotsWide * dotsHigh) / 6));
-  const scale = (Math.min(dotsWide, dotsHigh) * 0.46) / Math.sqrt(Math.max(1, count));
-  const breath = 0.88 + 0.12 * Math.sin(pulse * 0.12);
-
-  for (let n = 0; n < count; n += 1) {
-    const angle = n * goldenAngle + pulse * 0.03;
-    const radius = scale * Math.sqrt(n) * breath;
-    const frac = n / count;
-    const color = theme === 'mono' ? motionColorAt(frac, theme) : palette[Math.floor(frac * palette.length) % palette.length] ?? accent;
-    brailleSet(canvas, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, color);
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildHarmonograph(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const ax = dotsWide * 0.44;
-  const ay = dotsHigh * 0.44;
-  const f1 = 2 + 0.3 * Math.sin(pulse * 0.01);
-  const f2 = 3 + 0.3 * Math.cos(pulse * 0.012);
-  const phase = pulse * 0.02;
-  const samples = 900;
-
-  for (let s = 0; s < samples; s += 1) {
-    const t = s * 0.05;
-    const decay = Math.exp(-t * 0.022);
-    const x = cx + ax * decay * Math.sin(f1 * t + phase);
-    const y = cy + ay * decay * Math.sin(f2 * t + phase * 1.3);
-    const frac = s / samples;
-    const colorIndex = Math.min(ramp.length - 1, 1 + Math.round((1 - frac) * (ramp.length - 2)));
-    brailleSet(canvas, x, y, ramp[colorIndex] ?? accent);
   }
 
   return brailleToLines(canvas, accent);
@@ -1979,101 +1402,6 @@ function buildGalaxy(
   return brailleToLines(canvas, accent);
 }
 
-function buildCaustics(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const grid = emptyMotionGrid(width, height, '#04141a');
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const nx = (x / width) * 6;
-      const ny = (y / height) * 6;
-      const field =
-        Math.sin(nx + pulse * 0.06) +
-        Math.sin(ny * 1.3 - pulse * 0.05) +
-        Math.sin((nx + ny) * 0.9 + pulse * 0.04) +
-        Math.sin((nx - ny) * 1.1 - pulse * 0.045);
-      const ridged = 1 - Math.abs(field) / 4;
-      const value = Math.pow(clampNumber(ridged, 0, 1), 3);
-      let glyph = ' ';
-      if (value > 0.86) {
-        glyph = '█';
-      } else if (value > 0.72) {
-        glyph = '▓';
-      } else if (value > 0.58) {
-        glyph = '▒';
-      } else if (value > 0.45) {
-        glyph = '░';
-      } else if (value > 0.33) {
-        glyph = '·';
-      }
-
-      if (glyph !== ' ') {
-        const colorIndex = Math.min(ramp.length - 1, Math.max(1, Math.round(value * (ramp.length - 1))));
-        paintCell(grid, x, y, glyph, value > 0.86 ? '#dffaff' : ramp[colorIndex] ?? accent);
-      }
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
-function buildLorenz(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const steps = 1500;
-  const dt = 0.009;
-  const sigma = 10;
-  const rho = 28;
-  const beta = 8 / 3;
-  const points: Array<[number, number, number]> = [];
-  let x = 0.1;
-  let y = 0;
-  let z = 0;
-
-  for (let i = 0; i < steps; i += 1) {
-    x += sigma * (y - x) * dt;
-    y += (x * (rho - z) - y) * dt;
-    z += (x * y - beta * z) * dt;
-    points.push([x, y, z]);
-  }
-
-  const angle = pulse * 0.02;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const scaleX = (dotsWide * 0.42) / 26;
-  const scaleZ = (dotsHigh * 0.46) / 26;
-  const head = Math.floor(pulse * 6) % steps;
-
-  for (let i = 0; i < steps; i += 1) {
-    const point = points[i]!;
-    const rx = point[0] * cos - point[1] * sin;
-    const sx = cx + rx * scaleX;
-    const sy = cy - (point[2] - 25) * scaleZ;
-    const distance = (i - head + steps) % steps;
-    const depth = clampNumber((point[2] - 5) / 40, 0, 1);
-    const color = distance < 45 ? '#ffffff' : ramp[Math.min(ramp.length - 1, 1 + Math.round(depth * (ramp.length - 2)))] ?? accent;
-    brailleSet(canvas, sx, sy, color);
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
 function buildFern(
   pulse: number,
   width: number,
@@ -2156,105 +1484,6 @@ function buildChladni(
         brailleSet(canvas, xx, yy, ramp[Math.min(ramp.length - 1, 2 + Math.floor(v * (ramp.length - 2)))] ?? accent);
       }
     }
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildTesseract(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const angleA = pulse * 0.025;
-  const angleB = pulse * 0.017;
-  const scale = Math.min(dotsWide, dotsHigh) * 0.26;
-
-  const projected = Array.from({length: 16}, (_, i) => {
-    let x = i & 1 ? 1 : -1;
-    let y = i & 2 ? 1 : -1;
-    let z = i & 4 ? 1 : -1;
-    let w = i & 8 ? 1 : -1;
-    const xw = x * Math.cos(angleA) - w * Math.sin(angleA);
-    w = x * Math.sin(angleA) + w * Math.cos(angleA);
-    x = xw;
-    const yz = y * Math.cos(angleB) - z * Math.sin(angleB);
-    z = y * Math.sin(angleB) + z * Math.cos(angleB);
-    y = yz;
-    const w4 = 2.2 / (2.2 - w);
-    const x3 = x * w4;
-    const y3 = y * w4;
-    const z3 = z * w4;
-    const persp = 2.6 / (2.6 - z3);
-    return {x: x3 * persp, y: y3 * persp, z: z3};
-  });
-
-  for (let i = 0; i < 16; i += 1) {
-    for (let j = i + 1; j < 16; j += 1) {
-      const diff = i ^ j;
-      if ((diff & (diff - 1)) === 0) {
-        const a = projected[i]!;
-        const b = projected[j]!;
-        const depth = clampNumber((a.z + 1.6) / 3.2, 0, 1);
-        const color = ramp[Math.min(ramp.length - 1, 1 + Math.round(depth * (ramp.length - 2)))] ?? accent;
-        drawBrailleLine(canvas, cx + a.x * scale, cy + a.y * scale, cx + b.x * scale, cy + b.y * scale, color);
-      }
-    }
-  }
-
-  return brailleToLines(canvas, accent);
-}
-
-function buildTorusKnot(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const canvas = createBraille(width, height);
-  const ramp = themeContributionColors(theme);
-  const accent = themeAccent(theme);
-  const dotsWide = width * 2;
-  const dotsHigh = height * 4;
-  const cx = (dotsWide - 1) / 2;
-  const cy = (dotsHigh - 1) / 2;
-  const p = 2;
-  const q = 3;
-  const tilt = 0.6 + 0.3 * Math.sin(pulse * 0.01);
-  const spin = pulse * 0.02;
-  const scale = Math.min(dotsWide, dotsHigh) * 0.17;
-  const samples = 1400;
-  let previous: {x: number; y: number} | null = null;
-
-  for (let i = 0; i <= samples; i += 1) {
-    const theta = (i / samples) * Math.PI * 2;
-    const r = Math.cos(q * theta) + 2;
-    let x = r * Math.cos(p * theta);
-    let y = r * Math.sin(p * theta);
-    let z = -Math.sin(q * theta);
-    const xs = x * Math.cos(spin) + z * Math.sin(spin);
-    z = -x * Math.sin(spin) + z * Math.cos(spin);
-    x = xs;
-    const ys = y * Math.cos(tilt) - z * Math.sin(tilt);
-    z = y * Math.sin(tilt) + z * Math.cos(tilt);
-    y = ys;
-    const persp = 3.2 / (3.2 - z);
-    const sx = cx + x * scale * persp;
-    const sy = cy + y * scale * persp;
-    const color = ramp[Math.min(ramp.length - 1, 1 + Math.round(clampNumber((z + 3) / 6, 0, 1) * (ramp.length - 2)))] ?? accent;
-    if (previous) {
-      drawBrailleLine(canvas, previous.x, previous.y, sx, sy, color);
-    }
-
-    previous = {x: sx, y: sy};
   }
 
   return brailleToLines(canvas, accent);
@@ -2625,96 +1854,6 @@ function buildNewton(
   }
 
   return grid.map(row => lineFromCells(row, accent));
-}
-
-function buildAurora(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  // Northern-lights palette: deep night → teal → green → violet → white fringe
-  const night = theme === 'mono' ? '#0a0a0a' : '#040814';
-  const ramp =
-    theme === 'mono'
-      ? ['#0e0e12', '#1a1a24', '#2e2e3a', '#4a4a5a', '#787888', '#a8a8b8', '#d0d0dc', '#ffffff']
-      : ['#061018', '#0a2a28', '#0d4a3c', '#128a5a', '#2ecf7a', '#7dffb0', '#a8ffe0', '#c8b0ff', '#e8f0ff'];
-  const glyphs = [' ', '·', '┊', '│', '║', '░', '▒', '▓', '█'];
-  const curtains = 6;
-
-  return Array.from({length: height}, (_, y) => {
-    const ny = y / Math.max(1, height - 1);
-    const curtainRows = Array.from({length: curtains}, (_, c) => {
-      const fold =
-        0.08 +
-        c * 0.15 +
-        0.06 * Math.sin(pulse * 0.035 + c * 1.9) +
-        0.03 * Math.sin(y * 0.28 + pulse * 0.05 + c) +
-        0.02 * Math.sin(y * 0.55 - pulse * 0.04 + c * 0.7);
-      const halfWidth = 0.045 + 0.02 * Math.sin(pulse * 0.03 + c) + 0.015 * Math.sin(y * 0.4 + c);
-      const vertical =
-        0.35 +
-        0.65 * Math.sin(Math.PI * clampNumber(ny * 1.15 - 0.05, 0, 1)) *
-          (0.7 + 0.3 * Math.sin(pulse * 0.06 + c * 1.1 + y * 0.15));
-      return {c, fold, halfWidth, vertical};
-    });
-    const cells: VisualCell[] = Array.from({length: width}, (_, x) => {
-      const nx = x / Math.max(1, width - 1);
-      let field = 0;
-      let filament = 0;
-
-      for (const curtain of curtainRows) {
-        // Curtain folds drift slowly; each sheet has different phase & width.
-        const dist = Math.abs(nx - curtain.fold);
-        // Soft body of the curtain (filled, not holey)
-        const body = Math.exp(-Math.pow(dist / curtain.halfWidth, 2));
-        field += body * curtain.vertical * (0.85 + 0.15 * Math.sin(pulse * 0.08 + curtain.c));
-
-        // Fine vertical filaments inside the curtain
-        if (body > 0.15) {
-          const micro = Math.sin(x * (2.8 + curtain.c * 0.4) + pulse * 0.25 + y * 0.1);
-          filament += body * Math.max(0, micro) * 0.35;
-        }
-      }
-
-      // Background night sky stars
-      const star = hashNoise(x, y, 3) > 0.992 ? 0.55 : 0;
-      // Horizontal shimmer bands
-      const shimmer = 0.08 * Math.sin(x * 0.55 + pulse * 0.18 + y * 0.08);
-      const intensity = clampNumber(field * 0.7 + filament + shimmer + star * 0.3, 0, 1);
-
-      // Always paint night background so there are no "holes"
-      if (intensity < 0.06) {
-        const starGlyph = star > 0 ? '·' : ' ';
-        return {
-          text: starGlyph,
-          color: star > 0 ? '#8899aa' : accent,
-          backgroundColor: night
-        };
-      }
-
-      const level = Math.min(ramp.length - 1, Math.floor(intensity * (ramp.length - 0.01)));
-      const gi = Math.min(glyphs.length - 1, Math.floor(intensity * glyphs.length));
-      // Prefer vertical glyphs for curtain fibers, blocks for dense cores
-      let glyph = glyphs[gi] ?? '█';
-      if (intensity > 0.25 && intensity < 0.7 && filament > 0.12) {
-        glyph = intensity > 0.5 ? '║' : '│';
-      }
-      if (star > 0 && intensity < 0.35) {
-        glyph = '✦';
-      }
-
-      return {
-        text: glyph,
-        color: intensity > 0.82 ? '#ffffff' : ramp[Math.min(ramp.length - 1, level + 1)] ?? accent,
-        backgroundColor: ramp[level] ?? night,
-        bold: intensity > 0.75
-      };
-    });
-
-    return lineFromCells(cells, accent);
-  });
 }
 
 function buildXorTexture(
@@ -3154,268 +2293,6 @@ function buildFlyover(
   return grid.map(row => lineFromCells(row, accent));
 }
 
-/** Downtown night drive — parallax towers, window grids, streetlamps and passing traffic. */
-function buildSkyline(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const P = (color: string, mono: string): string => artColor(theme, color, mono);
-  const skyTop = P('#040610', '#0a0a0e');
-  const skyMid = P('#0b1128', '#14141c');
-  const skyGlow = P('#3c2a1e', '#2a2a30');
-  const farBody = P('#131c33', '#202028');
-  const farWindow = P('#4a5a7e', '#5c5c5c');
-  const bodyA = P('#0d1428', '#17171e');
-  const bodyB = P('#111a32', '#1d1d26');
-  const bodyEdge = P('#25324e', '#3c3c46');
-  const winWarm = P('#ffd166', '#e2e2e2');
-  const winCool = P('#a9d4ff', '#c8c8c8');
-  const winDim = P('#5a6f9e', '#8a8a8a');
-  const shopGlow = P('#ffb45c', '#d4d4d4');
-  const lampWarm = P('#ffe9b0', '#f0f0f0');
-  const moonTint = P('#e8ecf8', '#e8e8e8');
-  const starTint = P('#9fb2e8', '#8a8a8a');
-  const curbBg = P('#1a2030', '#26262e');
-  const roadBg = P('#090b12', '#101014');
-  const dashPaint = P('#c8b06a', '#9a9a9a');
-  const headlight = P('#fff6dc', '#f8f8f8');
-  const taillight = P('#ff4455', '#b8b8b8');
-  const carBody = P('#232b3e', '#33333c');
-  const beacon = P('#ff5f87', '#dcdcdc');
-  const tankWood = P('#6b5340', '#585858');
-  const grid = emptyMotionGrid(width, height, skyTop);
-
-  const sidewalkY = height - 2;
-  const ground = sidewalkY;
-  // Advance the rigid city and road exactly one cell on every Skyline frame.
-  // A style-specific timer controls the actual speed; keeping positions
-  // integral here eliminates duplicate frames and fractional-rounding jumps.
-  const cityScroll = pulse;
-  const starScroll = Math.floor(pulse / 4);
-  const roadScroll = cityScroll;
-  const trafficScroll = pulse;
-  const worldPeriod = Math.max(80, width * 3);
-
-  // Night-sky gradient sinking into a sodium glow on the roofline.
-  for (let y = 0; y < sidewalkY; y += 1) {
-    const t = y / Math.max(1, sidewalkY - 1);
-    const bg = t < 0.6 ? interpolateHex(skyTop, skyMid, t / 0.6) : interpolateHex(skyMid, skyGlow, (t - 0.6) / 0.4);
-    for (let x = 0; x < width; x += 1) {
-      sceneCell(grid, x, y, ' ', bg, bg);
-    }
-  }
-
-  // Parallax stars and a crescent moon drift slower than the towers.
-  for (let s = 0; s < Math.floor(width / 2); s += 1) {
-    const sx = (Math.floor(hashNoise(s, 4, 0) * width * 2) - starScroll + width * 4) % (width + 8) - 4;
-    const sy = Math.floor(hashNoise(s, 5, 0) * Math.max(1, sidewalkY * 0.45));
-    if (sx >= 0 && sx < width && hashNoise(s, 6, 0) > 0.27) {
-      sceneOverlay(grid, sx, sy, s % 5 === 0 ? '+' : '·', starTint);
-    }
-  }
-
-  const moonX = Math.round(width * 0.84);
-  const moonY = Math.max(1, Math.round(sidewalkY * 0.16));
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -2; dx <= 1; dx += 1) {
-      if (Math.abs(dx) + Math.abs(dy) * 2 > 2) {
-        continue;
-      }
-
-      sceneOverlay(grid, moonX + dx, moonY + dy, dx === 1 ? '·' : '•', dx === 1 ? interpolateHex(moonTint, skyMid, 0.5) : moonTint);
-    }
-  }
-
-  // Hazy midtown backdrop sliding past at a fraction of street speed.
-  type Tower = {id: number; x: number; w: number; h: number};
-  const farTowers: Tower[] = [];
-  let farCursor = 0;
-  let farId = 0;
-  while (farCursor < worldPeriod + width + 20) {
-    const w = 5 + Math.floor(hashNoise(farId, 41, 0) * 8);
-    const h = 2 + Math.floor(hashNoise(farId, 42, 0) * Math.max(2, Math.round(sidewalkY * 0.5)));
-    farTowers.push({id: farId, x: farCursor, w, h});
-    farCursor += w + 1 + Math.floor(hashNoise(farId, 43, 0) * 4);
-    farId += 1;
-  }
-
-  for (const b of farTowers) {
-    const farScroll = Math.floor(pulse / 2);
-    let screenX = b.x - (farScroll % worldPeriod);
-    if (screenX + b.w < -2) {
-      screenX += worldPeriod;
-    }
-
-    if (screenX > width + 2) {
-      continue;
-    }
-
-    const top = sidewalkY - 1 - b.h;
-    for (let y = Math.max(0, top); y < sidewalkY; y += 1) {
-      for (let dx = 0; dx < b.w; dx += 1) {
-        const sx = Math.round(screenX + dx);
-        if (sx < 0 || sx >= width) {
-          continue;
-        }
-
-        sceneCell(grid, sx, y, ' ', farBody, farBody);
-      }
-    }
-
-    for (let y = Math.max(0, top) + 1; y < sidewalkY - 1; y += 2) {
-      for (let dx = 1; dx < b.w - 1; dx += 3) {
-        const sx = Math.round(screenX + dx);
-        if (sx >= 0 && sx < width && hashNoise(b.id * 3, y, dx) > 0.68) {
-          sceneOverlay(grid, sx, y, '·', farWindow);
-        }
-      }
-    }
-  }
-
-  // Near towers: setbacks, parapets, water tanks and blinking masts.
-  const towers: Tower[] = [];
-  let cursor = 0;
-  let id = 0;
-  while (cursor < worldPeriod + width + 20) {
-    const w = 4 + Math.floor(hashNoise(id, 1, 0) * 7);
-    const h = 3 + Math.floor(hashNoise(id, 2, 0) * Math.max(3, sidewalkY - 3));
-    towers.push({id, x: cursor, w, h});
-    cursor += w + 1 + Math.floor(hashNoise(id, 3, 0) * 3);
-    id += 1;
-  }
-
-  for (const b of towers) {
-    let screenX = b.x - (cityScroll % worldPeriod);
-    if (screenX + b.w < -2) {
-      screenX += worldPeriod;
-    }
-
-    if (screenX > width + 2) {
-      continue;
-    }
-
-    const top = ground - b.h;
-    const body = b.id % 2 === 0 ? bodyA : bodyB;
-    const inset = b.w >= 7 && hashNoise(b.id, 6, 0) > 0.5 ? 1 : 0;
-    const shoulderY = top + Math.max(1, Math.round(b.h * 0.28));
-    for (let y = Math.max(0, top); y < ground; y += 1) {
-      for (let dx = 0; dx < b.w; dx += 1) {
-        if (inset > 0 && y < shoulderY && (dx < inset || dx >= b.w - inset)) {
-          continue;
-        }
-
-        const sx = Math.round(screenX + dx);
-        if (sx < 0 || sx >= width) {
-          continue;
-        }
-
-        const edge = dx === 0 || dx === b.w - 1 || y === Math.max(0, top);
-        const fleck = hashNoise(b.id * 7 + dx, y * 3, 0);
-        sceneCell(grid, sx, y, edge ? '█' : fleck > 0.88 ? '▒' : '▓', edge ? bodyEdge : body, body);
-      }
-    }
-
-    // Office windows in a mullioned grid; a few flicker as tenants move.
-    for (let y = Math.max(0, top) + 1; y < ground - 1; y += 1) {
-      for (let dx = 1; dx < b.w - 1; dx += 2) {
-        if (inset > 0 && y < shoulderY && (dx < inset || dx >= b.w - inset)) {
-          continue;
-        }
-
-        const sx = Math.round(screenX + dx);
-        if (sx < 0 || sx >= width) {
-          continue;
-        }
-
-        const roll = hashNoise(b.id * 13 + dx, y * 5, 0);
-        if (roll < 0.4) {
-          continue;
-        }
-
-        const color = roll > 0.86 ? winCool : roll > 0.62 ? winWarm : winDim;
-
-        sceneOverlay(grid, sx, y, roll > 0.7 ? '▀' : '·', color);
-      }
-    }
-
-    // Storefront glow spilling onto the sidewalk.
-    for (let dx = 0; dx < b.w; dx += 1) {
-      const sx = Math.round(screenX + dx);
-      if (sx < 0 || sx >= width) {
-        continue;
-      }
-
-      const lit = hashNoise(b.id, dx, 17) > 0.3 && dx % 2 === 0;
-      sceneCell(grid, sx, ground - 1, lit ? '▀' : '▄', lit ? shopGlow : bodyEdge, curbBg);
-    }
-
-    // Rooftop furniture: parapet cap, water tank or blinking mast.
-    if (top >= 1) {
-      for (let dx = 0; dx < b.w; dx += 1) {
-        const sx = Math.round(screenX + dx);
-        if (sx >= 0 && sx < width && !(inset > 0 && (dx < inset || dx >= b.w - inset))) {
-          sceneOverlay(grid, sx, top, '▀', bodyEdge);
-        }
-      }
-
-      const tankRoll = hashNoise(b.id, 9, 0);
-      const cx = Math.round(screenX + b.w / 2);
-      if (tankRoll > 0.68 && b.w >= 5 && top >= 3) {
-        sceneOverlay(grid, cx - 1, top - 1, '│', bodyEdge);
-        sceneOverlay(grid, cx, top - 1, '│', bodyEdge);
-        sceneOverlay(grid, cx - 1, top - 2, '▄', tankWood);
-        sceneOverlay(grid, cx, top - 2, '▄', tankWood);
-        sceneOverlay(grid, cx - 1, top - 3, '▀', tankWood);
-        sceneOverlay(grid, cx, top - 3, '▀', tankWood);
-      } else if (top >= 2) {
-        sceneOverlay(grid, cx, top - 1, '│', bodyEdge);
-        if ((Math.floor(pulse / 8) + b.id) % 2 === 0) {
-          sceneOverlay(grid, cx, top - 2, '•', beacon);
-        }
-      }
-    }
-  }
-
-  // Sidewalk and asphalt: the roadside blurs past quickest of all.
-  for (let x = 0; x < width; x += 1) {
-    sceneCell(grid, x, sidewalkY, ' ', curbBg, curbBg);
-    const grit = hashNoise(x, 71, 0) > 0.72 ? '·' : ' ';
-    sceneCell(grid, x, height - 1, grit, interpolateHex(roadBg, '#ffffff', 0.14), roadBg);
-    if ((x + roadScroll) % 9 < 4) {
-      sceneOverlay(grid, x, height - 1, '─', dashPaint);
-    }
-  }
-
-  // Streetlamps pool their light between the towers and the road.
-  for (let lx = -(roadScroll % 13); lx < width; lx += 13) {
-    sceneOverlay(grid, lx, sidewalkY, '•', lampWarm, true);
-    sceneOverlay(grid, lx, sidewalkY - 1, '·', interpolateHex(lampWarm, curbBg, 0.35));
-    if (hashNoise(lx + roadScroll, 0, 0) > 0.5) {
-      sceneOverlay(grid, lx, height - 1, '˙', interpolateHex(lampWarm, roadBg, 0.55));
-    }
-  }
-
-  // Oncoming headlights sweep by; the car ahead keeps its red distance.
-  const oncoming = width + 4 - (trafficScroll % (width + 10));
-  sceneOverlay(grid, oncoming, sidewalkY, '•', headlight, true);
-  sceneOverlay(grid, oncoming + 1, sidewalkY, '•', headlight, true);
-  sceneOverlay(grid, oncoming + 2, sidewalkY, '█', carBody);
-  sceneOverlay(grid, oncoming + 3, sidewalkY, '█', carBody);
-  const oncomingTwo = width + 4 - ((trafficScroll + Math.round(width * 0.55)) % (width + 10));
-  sceneOverlay(grid, oncomingTwo, sidewalkY, '•', headlight, true);
-  sceneOverlay(grid, oncomingTwo + 1, sidewalkY, '█', carBody);
-
-  const ahead = Math.round(width * 0.62);
-  sceneOverlay(grid, ahead, sidewalkY, '•', taillight, true);
-  sceneOverlay(grid, ahead + 1, sidewalkY, '•', taillight, true);
-  sceneOverlay(grid, ahead + 2, sidewalkY, '█', carBody);
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
 /** Scenic painters keep their own art palettes; the mono theme falls back to greys. */
 function artColor(theme: ThemeName, color: string, mono: string): string {
   return theme === 'mono' ? mono : color;
@@ -3451,701 +2328,6 @@ function sceneOverlay(grid: VisualCell[][], x: number, y: number, text: string, 
   row[Math.round(x)] = bold
     ? {text, color, backgroundColor: cell.backgroundColor, bold}
     : {text, color, backgroundColor: cell.backgroundColor};
-}
-
-/** Golden Gate at midday — stippled cumulus, international-orange span, shimmering bay. */
-function buildGoldenGate(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const P = (color: string, mono: string): string => artColor(theme, color, mono);
-  const skyTop = P('#0f3c8e', '#12121a');
-  const skyMid = P('#4a90d8', '#34343e');
-  const skyLow = P('#aad4f4', '#5c5c68');
-  const cloudCore = P('#fff8e6', '#f2f2f2');
-  const cloudMid = P('#f6e4bc', '#d2d2d2');
-  const cloudShade = P('#d9c298', '#9e9e9e');
-  const headland = P('#4c5c40', '#24242c');
-  const bluff = P('#2e3f26', '#17171d');
-  const bluffLight = P('#4c6234', '#2e2e36');
-  const waterNear = P('#1a5a9e', '#26262e');
-  const waterFar = P('#0d3160', '#121218');
-  const glint = P('#d9ecfc', '#c4c4c4');
-  const orange = P('#e0521f', '#7c7c7c');
-  const orangeLight = P('#ff8148', '#b4b4b4');
-  const orangeDark = P('#a83a12', '#4e4e4e');
-  const sunCore = P('#fffdf4', '#ffffff');
-  const sunHalo = P('#fff2c8', '#e8e8e8');
-  const fogTint = P('#e8ecf2', '#c8c8c8');
-  const carWhite = P('#e8e8e8', '#d0d0d0');
-  const carRed = P('#c8352a', '#6a6a6a');
-  const carBlue = P('#2a4a7c', '#4a4a4a');
-  const grid = emptyMotionGrid(width, height, skyTop);
-
-  const horizon = Math.max(2, Math.round(height * 0.58));
-  const deckY = horizon;
-  const towerTopY = Math.max(1, Math.round(height * 0.15));
-  const towerAX = Math.round(width * 0.26);
-  const towerBX = Math.round(width * 0.64);
-  const waterStart = Math.min(height - 1, deckY + 1);
-
-  // Sky wash with a fine offset dot grain.
-  const skyBg: string[] = [];
-  for (let y = 0; y < horizon; y += 1) {
-    const t = y / Math.max(1, horizon - 1);
-    const bg = t < 0.55 ? interpolateHex(skyTop, skyMid, t / 0.55) : interpolateHex(skyMid, skyLow, (t - 0.55) / 0.45);
-    skyBg.push(bg);
-    for (let x = 0; x < width; x += 1) {
-      const dot = (x + y) % 2 === 0 && hashNoise(x * 0.9, y * 1.7, 0) > 0.66;
-      sceneCell(grid, x, y, dot ? '˙' : ' ', dot ? interpolateHex(bg, '#ffffff', 0.3) : bg, bg);
-    }
-  }
-
-  // High afternoon sun with a soft halo over the ocean side.
-  const sunX = Math.round(width * 0.8);
-  const sunY = Math.max(1, Math.round(horizon * 0.22));
-  const sunR = Math.max(1.1, height * 0.08);
-  for (let y = Math.floor(sunY - sunR * 2.2); y <= Math.ceil(sunY + sunR * 2.2); y += 1) {
-    if (y < 0 || y >= horizon) {
-      continue;
-    }
-
-    for (let x = Math.floor(sunX - sunR * 2); x <= Math.ceil(sunX + sunR * 2); x += 1) {
-      if (x < 0 || x >= width) {
-        continue;
-      }
-
-      const dx = (x - sunX) / 1.9;
-      const dy = y - sunY;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      if (d <= sunR) {
-        sceneCell(grid, x, y, d < sunR * 0.62 ? '●' : '•', d < sunR * 0.55 ? sunCore : sunHalo, skyBg[y], d < sunR * 0.5);
-      } else if (d <= sunR * 1.9 && hashNoise(x, y, 0) > 0.84) {
-        sceneOverlay(grid, x, y, '˙', sunHalo);
-      }
-    }
-  }
-
-  // Slow-drifting stippled cumulus with shaded bellies.
-  const clouds = [
-    {cx: 0.14, cy: 0.18, rx: 0.11, ry: 0.2, seed: 5},
-    {cx: 0.42, cy: 0.1, rx: 0.15, ry: 0.16, seed: 9},
-    {cx: 0.72, cy: 0.26, rx: 0.1, ry: 0.18, seed: 13},
-    {cx: 0.93, cy: 0.08, rx: 0.09, ry: 0.13, seed: 19}
-  ];
-  for (const cloud of clouds) {
-    const drift = ((cloud.cx + pulse * 0.0016) % 1.3) - 0.15;
-    const cx = drift * width;
-    const cy = cloud.cy * horizon;
-    const rx = Math.max(3, cloud.rx * width);
-    const ry = Math.max(1.2, cloud.ry * horizon);
-    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
-      if (y < 0 || y >= horizon) {
-        continue;
-      }
-
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
-        if (x < 0 || x >= width) {
-          continue;
-        }
-
-        const dx = (x - cx) / rx;
-        const dy = (y - cy) / ry;
-        const d = dx * dx + dy * dy * 1.3;
-        if (d > 1) {
-          continue;
-        }
-
-        const fluff = (1 - d) * (0.5 + 0.5 * hashNoise(x * 1.9 + cloud.seed, y * 2.7, cloud.seed));
-        if (fluff < 0.3) {
-          continue;
-        }
-
-        const shade = dy > 0.32;
-        sceneCell(
-          grid,
-          x,
-          y,
-          fluff > 0.64 ? '●' : fluff > 0.44 ? '•' : '·',
-          shade ? cloudShade : fluff > 0.6 ? cloudCore : cloudMid,
-          skyBg[y],
-          fluff > 0.8
-        );
-      }
-    }
-  }
-
-  // Tiny gulls high above the strait, bobbing on the wind.
-  for (let b = 0; b < 4; b += 1) {
-    const bx = Math.floor((hashNoise(b, 21, 0) * width + pulse * 0.06) % width);
-    const by = Math.floor(hashNoise(b, 22, 0) * Math.max(1, horizon * 0.45)) + (Math.sin(pulse * 0.18 + b * 2.2) > 0.55 ? 1 : 0);
-    sceneOverlay(grid, bx, by, '~', P('#2c3c58', '#686868'));
-  }
-
-  // Distant Marin ridgeline just above the horizon.
-  for (let x = 0; x < width; x += 1) {
-    const lift = 0.5 + 0.5 * Math.sin((x / Math.max(1, width)) * 7.3 + 1.2);
-    const ridge = horizon - 1 - Math.round(lift * height * 0.04);
-    sceneCell(grid, x, ridge, '░', headland, skyBg[ridge]);
-    if (ridge + 1 < horizon) {
-      sceneCell(grid, x, ridge + 1, '▒', headland, headland);
-    }
-  }
-
-  // Bay water: gradient body, tidal streaks, lapping glints, whitecap flecks.
-  for (let y = waterStart; y < height; y += 1) {
-    const depth = (y - waterStart) / Math.max(1, height - 1 - waterStart);
-    const bg = interpolateHex(waterNear, waterFar, depth);
-    for (let x = 0; x < width; x += 1) {
-      const lap = hashNoise(x * 0.6, y * 3.1, Math.floor(pulse / 3));
-      const still = hashNoise(x * 1.7, y * 2.9, 0);
-      const streak = depth < 0.4 && hashNoise(x * 0.35, y * 6.3, Math.floor(pulse / 4)) > 0.94;
-      const text = streak ? '~' : lap > 0.9 ? '·' : still > 0.86 ? '˙' : ' ';
-      const color = lap > 0.965 ? glint : streak ? interpolateHex(glint, bg, 0.35) : interpolateHex(glint, bg, 0.55);
-      sceneCell(grid, x, y, text, color, bg);
-    }
-  }
-
-  // Sunlight glitter lane wobbling across the channel.
-  for (let y = waterStart; y < height; y += 1) {
-    const depth = (y - waterStart) / Math.max(1, height - 1 - waterStart);
-    const laneX = Math.round(sunX + Math.sin(y * 0.9 + pulse * 0.22) * (1 + depth * 2));
-    for (let dx = -1; dx <= 1; dx += 1) {
-      if (hashNoise(laneX + dx, y * 3.7, Math.floor(pulse / 2)) > 0.52) {
-        sceneOverlay(grid, laneX + dx, y, hashNoise(laneX + dx, y, 3) > 0.5 ? '·' : '˙', interpolateHex(glint, waterFar, depth * 0.35));
-      }
-    }
-  }
-
-  // Foreground bluff on the left anchorage side.
-  const bluffW = Math.max(3, Math.round(width * 0.09));
-  for (let x = 0; x < bluffW; x += 1) {
-    const falloff = x / bluffW;
-    const ridge = Math.round(height * (0.68 + falloff * 0.22) + hashNoise(x, 3, 0) * 1.5);
-    for (let y = Math.max(waterStart, ridge); y < height; y += 1) {
-      const fleck = hashNoise(x * 1.9, y * 2.3, 0);
-      sceneCell(grid, x, y, fleck > 0.62 ? '▒' : fleck > 0.3 ? '░' : ' ', fleck > 0.62 ? bluffLight : bluff, bluff);
-    }
-  }
-
-  // Fort Point crouched at the waterline under the south anchorage.
-  const fortBrick = P('#7a5a44', '#4a4a4a');
-  const fortRoof = P('#3a2c22', '#2c2c2c');
-  const fortX = Math.min(bluffW + 1, Math.max(1, width - 8));
-  sceneCell(grid, fortX, waterStart, '█', fortBrick, fortRoof);
-  sceneCell(grid, fortX + 1, waterStart, '░', P('#d9c8a8', '#9a9a9a'), fortBrick);
-  sceneCell(grid, fortX + 2, waterStart, '█', fortBrick, fortRoof);
-
-  // Broken tower reflections trembling in the water.
-  for (const tx of [towerAX, towerBX]) {
-    for (let y = waterStart + 1; y < height; y += 1) {
-      const depth = (y - waterStart) / Math.max(1, height - 1 - waterStart);
-      for (let dx = -2; dx <= 3; dx += 1) {
-        const shimmerX = tx + dx + (hashNoise(y, dx * 7, 15) > 0.5 ? 1 : 0);
-        if (hashNoise(shimmerX * 2.9, y * 1.3, Math.floor(pulse / 4)) > 0.5 + depth * 0.25) {
-          sceneOverlay(grid, shimmerX, y, depth > 0.45 ? '·' : '•', depth > 0.45 ? orangeDark : orange);
-        }
-      }
-    }
-  }
-
-  // Main cables: straight backstays, parabolic main span, dotted suspenders.
-  const sagBottom = deckY - 2;
-  const mainSpan = Math.max(1, towerBX - towerAX);
-  const cableY = (x: number): number => {
-    if (x < towerAX) {
-      return deckY - 1 + (towerTopY - (deckY - 1)) * clampNumber(x / Math.max(1, towerAX), 0, 1);
-    }
-
-    if (x > towerBX) {
-      return towerTopY + (deckY - 1 - towerTopY) * clampNumber((x - towerBX) / Math.max(1, width - 1 - towerBX), 0, 1);
-    }
-
-    const t = (x - towerAX) / mainSpan;
-    return towerTopY + (sagBottom - towerTopY) * 4 * t * (1 - t);
-  };
-
-  for (let x = 0; x < width; x += 1) {
-    sceneOverlay(grid, x, cableY(x), '•', orangeDark);
-  }
-
-  for (let x = 2; x < width - 1; x += 2) {
-    const top = Math.round(cableY(x));
-    for (let y = top + 1; y < deckY; y += 1) {
-      sceneOverlay(grid, x, y, '│', orangeDark);
-    }
-  }
-
-  // Deck with a sunlit top chord.
-  for (let x = 0; x < width; x += 1) {
-    sceneCell(grid, x, deckY, '▀', orangeLight, orange);
-  }
-
-  // Commuter traffic humming across the deck in both directions.
-  for (let i = 0; i < Math.max(2, Math.floor(width / 26)); i += 1) {
-    const east = Math.round((pulse * 0.7 + i * 29) % (width + 4)) - 2;
-    const west = Math.round(width + 1 - ((pulse * 0.55 + i * 23) % (width + 4)));
-    const eastPaint = [carWhite, carRed, carBlue][i % 3] ?? carWhite;
-    sceneCell(grid, east, deckY, '▀', eastPaint, orangeDark);
-    sceneCell(grid, west, deckY, '▀', i % 2 === 0 ? carRed : carWhite, orangeDark);
-  }
-
-  // Art-deco towers: tapered saddles, portal struts, woven brace under the deck.
-  for (const tx of [towerAX, towerBX]) {
-    const legL = tx - 3;
-    const legR = tx + 1;
-    const base = Math.min(height - 1, waterStart + 2);
-    const taperRows = Math.max(1, Math.round((deckY - towerTopY) * 0.18));
-    for (let y = towerTopY; y <= base; y += 1) {
-      const legs = y < towerTopY + taperRows ? [legL, legR + 1] : [legL, legL + 1, legR, legR + 1];
-      for (const lx of legs) {
-        const edge = lx === legL || lx === legR + 1;
-        sceneCell(grid, lx, y, '█', edge ? orangeLight : orange, orangeDark);
-      }
-
-      if (y > deckY) {
-        const weave = (y - deckY) % 3;
-        if (weave !== 2) {
-          sceneCell(grid, legL + 2 + weave, y, weave === 0 ? '╲' : '╱', orange, orangeDark);
-          sceneCell(grid, legR - 1 - weave, y, weave === 0 ? '╱' : '╲', orange, orangeDark);
-        }
-      }
-    }
-
-    for (let s = 0; s < 4; s += 1) {
-      const sy = towerTopY + Math.round(((deckY - towerTopY) * s) / 3);
-      for (let x = legL; x <= legR + 1; x += 1) {
-        sceneCell(grid, x, sy, '█', orangeLight, orangeDark);
-      }
-    }
-
-    sceneOverlay(grid, legL, towerTopY - 1, '▀', orangeLight);
-    sceneOverlay(grid, legR, towerTopY - 1, '▀', orangeLight);
-    if (towerTopY >= 2 && Math.sin(pulse * 0.3 + tx) > 0) {
-      sceneOverlay(grid, legL, towerTopY - 2, '•', P('#ff5566', '#ffffff'));
-    }
-  }
-
-  // A lone sloop heeling across the strait, wake trailing astern.
-  const sail = P('#f4f2e8', '#e2e2e2');
-  const hullWood = P('#3a3a34', '#4c4c4c');
-  const boatX = 2 + Math.floor((width * 0.4 + pulse * 0.11) % Math.max(1, width - 6));
-  const boatY = Math.min(height - 2, waterStart + 1);
-  sceneOverlay(grid, boatX, boatY - 1, '│', hullWood);
-  sceneOverlay(grid, boatX - 1, boatY, '▲', sail);
-  sceneOverlay(grid, boatX + 1, boatY, '▲', sail);
-  sceneOverlay(grid, boatX, boatY, '│', hullWood);
-  sceneOverlay(grid, boatX - 1, boatY + 1, '▄', hullWood);
-  sceneOverlay(grid, boatX, boatY + 1, '▄', hullWood);
-  sceneOverlay(grid, boatX + 1, boatY + 1, '▄', hullWood);
-  sceneOverlay(grid, boatX - 2, boatY + 1, '·', glint);
-  sceneOverlay(grid, boatX - 3, boatY + 1, '˙', interpolateHex(glint, waterFar, 0.4));
-
-  // Karl the Fog spilling through the Gate while the towers poke clear.
-  const fogDrift = Math.floor(pulse * 0.15);
-  const fogBase = towerTopY + Math.max(2, Math.round((deckY - towerTopY) * 0.55));
-  for (let y = fogBase; y <= Math.min(height - 1, waterStart + 1); y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const bank = hashNoise((x - fogDrift) * 0.16, y * 2.3, 5);
-      const shred = hashNoise((x - fogDrift) * 0.55, y * 4.1, 0);
-      if (x < width * (0.3 + bank * 0.45) && shred > 0.58 && bank > 0.42) {
-        sceneOverlay(grid, x, y, shred > 0.8 ? '░' : '·', fogTint);
-      }
-    }
-  }
-
-  return grid.map(row => lineFromCells(row, accent));
-}
-
-/** Manhattan at night — landmark silhouettes, lit windows, Hudson reflections. */
-function buildManhattan(
-  pulse: number,
-  width: number,
-  height: number,
-  theme: ThemeName
-): VisualLine[] {
-  const accent = themeAccent(theme);
-  const P = (color: string, mono: string): string => artColor(theme, color, mono);
-  const skyTop = P('#030510', '#08080c');
-  const skyMid = P('#0a1534', '#15151e');
-  const skyGlow = P('#2c2450', '#262630');
-  const starDim = P('#7a8ab8', '#5c5c5c');
-  const starBright = P('#dce6ff', '#eaeaea');
-  const body = P('#0b1128', '#111116');
-  const bodyAlt = P('#0e1732', '#191920');
-  const bodyFleck = P('#1a2444', '#2b2b34');
-  const farBody = P('#111a35', '#202028');
-  const facadeLine = P('#26375c', '#4a4a52');
-  const crownLight = P('#edf3ff', '#ffffff');
-  const winWarm = P('#ffd166', '#e2e2e2');
-  const winCool = P('#a9d4ff', '#bebebe');
-  const winDim = P('#5a6f9e', '#787878');
-  const waterTop = P('#060b1c', '#0d0d12');
-  const waterDeep = P('#030612', '#07070a');
-  const beacon = P('#ff4455', '#ffffff');
-  const silver = P('#c7d2e8', '#d8d8d8');
-  const tankWood = P('#4a4038', '#3c3c3c');
-  const shopGlow = P('#ffb45c', '#d0d0d0');
-  const headlight = P('#fff6dc', '#f4f4f4');
-  const taillight = P('#ff4455', '#a8a8a8');
-  const ferryHull = P('#1c2a24', '#242428');
-  const grid = emptyMotionGrid(width, height, skyTop);
-
-  const ground = Math.max(3, Math.round(height * 0.78));
-
-  // Night sky gradient with a warm city glow at the roofline.
-  const skyBg: string[] = [];
-  for (let y = 0; y < ground; y += 1) {
-    const t = y / Math.max(1, ground - 1);
-    const bg = t < 0.62 ? interpolateHex(skyTop, skyMid, t / 0.62) : interpolateHex(skyMid, skyGlow, (t - 0.62) / 0.38);
-    skyBg.push(bg);
-    for (let x = 0; x < width; x += 1) {
-      sceneCell(grid, x, y, ' ', bg, bg);
-    }
-  }
-
-  const skyAt = (y: number): string => skyBg[clampNumber(Math.round(y), 0, skyBg.length - 1)] ?? skyMid;
-
-  // Sparse stars with a slow twinkle.
-  const starCount = Math.floor(width * ground * 0.026);
-  for (let s = 0; s < starCount; s += 1) {
-    const sx = Math.floor(hashNoise(s, 1, 0) * width);
-    const sy = Math.floor(hashNoise(s, 2, 0) * ground * 0.7);
-    const twinkle = 0.5 + 0.5 * Math.sin(pulse * (0.05 + hashNoise(s, 3, 0) * 0.12) + s * 1.7);
-    if (twinkle < 0.42) {
-      continue;
-    }
-
-    const bright = hashNoise(s, 4, 0) * twinkle;
-    sceneOverlay(grid, sx, sy, bright > 0.72 ? '•' : bright > 0.5 ? '·' : '˙', bright > 0.6 ? starBright : starDim);
-  }
-
-  // Crescent moon with a faint dotted halo.
-  const moonX = Math.round(width * 0.84);
-  const moonY = Math.round(ground * 0.2);
-  const moonR = Math.max(1.2, height * 0.07);
-  for (let y = Math.floor(moonY - moonR * 2.4); y <= Math.ceil(moonY + moonR * 1.4); y += 1) {
-    for (let x = Math.floor(moonX - moonR * 2.2); x <= Math.ceil(moonX + moonR * 2.2); x += 1) {
-      const dx = (x - moonX) / 1.9;
-      const dy = y - moonY;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      const shadow = Math.sqrt((dx - moonR * 0.5) ** 2 + dy * dy);
-      if (d <= moonR && shadow > moonR * 0.9) {
-        sceneCell(grid, x, y, d < moonR * 0.62 ? '●' : '•', P('#e8ecf8', '#f0f0f0'), skyAt(y), d < moonR * 0.5);
-      } else if (d > moonR && d <= moonR * 2.1 && hashNoise(x, y, 0) > 0.78) {
-        sceneOverlay(grid, x, y, '˙', P('#8a94b8', '#6a6a6a'));
-      }
-    }
-  }
-
-  // A distant borough layer gives the island depth behind the hero towers.
-  let farX = 0;
-  let farId = 0;
-  while (farX < width) {
-    const farW = 2 + Math.floor(hashNoise(farId, 121, 0) * 5);
-    const farH = 2 + Math.floor(hashNoise(farId, 122, 0) * Math.max(2, ground * 0.34));
-    const farTop = ground - farH;
-    for (let y = Math.max(1, farTop); y < ground; y += 1) {
-      for (let x = farX; x < Math.min(width, farX + farW); x += 1) {
-        const edge = x === farX || x === farX + farW - 1;
-        sceneCell(grid, x, y, edge ? '░' : ' ', farBody, farBody);
-      }
-    }
-    for (let y = farTop + 1; y < ground - 1; y += 2) {
-      for (let x = farX + 1; x < Math.min(width, farX + farW - 1); x += 2) {
-        if (hashNoise(farId, x, y) > 0.52) {
-          sceneOverlay(grid, x, y, '·', winDim);
-        }
-      }
-    }
-    farX += farW + 1;
-    farId += 1;
-  }
-
-  // Manhattan's stepped silhouette, anchored by three recognizable crowns.
-  type TowerBlock = {x: number; w: number; top: number; seed: number; kind: 'slab' | 'empire' | 'chrysler' | 'wtc'};
-  const landmarks = [
-    {cx: Math.round(width * 0.28), w: Math.max(9, Math.round(width * 0.1)), top: Math.max(3, Math.round(height * 0.16)), kind: 'empire' as const},
-    {cx: Math.round(width * 0.5), w: Math.max(7, Math.round(width * 0.07)), top: Math.max(3, Math.round(height * 0.21)), kind: 'chrysler' as const},
-    {cx: Math.round(width * 0.72), w: Math.max(8, Math.round(width * 0.085)), top: Math.max(2, Math.round(height * 0.12)), kind: 'wtc' as const}
-  ];
-  const blocks: TowerBlock[] = landmarks.map(l => ({x: Math.max(0, l.cx - Math.floor(l.w / 2)), w: l.w, top: l.top, seed: l.cx, kind: l.kind}));
-  const reserved = (x: number, w: number): boolean =>
-    blocks.some(b => x < b.x + b.w + 1 && x + w > b.x - 1);
-
-  let cursor = 0;
-  let slabId = 0;
-  while (cursor < width) {
-    const w = 3 + Math.floor(hashNoise(slabId, 7, 0) * 6);
-    if (!reserved(cursor, w)) {
-      const tallest = Math.max(2, ground - 4);
-      const h = 2 + Math.floor(hashNoise(slabId, 11, 0) * tallest * 0.7);
-      blocks.push({x: cursor, w: Math.min(w, width - cursor), top: ground - 1 - h, seed: slabId + 100, kind: 'slab'});
-    }
-
-    cursor += w + (hashNoise(slabId, 13, 0) > 0.68 ? 2 : 1);
-    slabId += 1;
-  }
-
-  const reflections: {x: number; color: string}[] = [];
-  const paintWindows = (b: TowerBlock, litRatio: number, coolBias: number): void => {
-    for (let y = b.top + 1; y < ground; y += 1) {
-      for (let x = b.x + 1; x < Math.min(width - 1, b.x + b.w - 1); x += 2) {
-        const roll = hashNoise(x * 3 + b.seed * 17, y * 7, 0);
-        if (roll >= litRatio) {
-          continue;
-        }
-
-        const tone = hashNoise(x * 5, y * 3, b.seed);
-        const color = tone < coolBias ? winCool : tone < 0.86 ? winWarm : winDim;
-        sceneOverlay(grid, x, y, tone > 0.86 ? '▪' : tone < 0.3 ? '•' : '·', color);
-        if (hashNoise(x, y, 45) > 0.5) {
-          reflections.push({x, color});
-        }
-      }
-    }
-  };
-
-  const carveSky = (x: number, y: number): void => {
-    sceneCell(grid, x, y, ' ', skyAt(y), skyAt(y));
-  };
-
-  for (const b of blocks) {
-    const bodyBg = hashNoise(b.seed, 5, 0) > 0.5 ? body : bodyAlt;
-    for (let y = b.top; y < ground; y += 1) {
-      for (let x = b.x; x < Math.min(width, b.x + b.w); x += 1) {
-        const fleck = hashNoise(x * 2.3, y * 3.1, b.seed);
-        const edge = x === b.x || x === b.x + b.w - 1;
-        const roof = y === b.top;
-        const mullion = !edge && (x - b.x) % 4 === 0;
-        const glyph = roof ? '▀' : edge ? '█' : mullion ? '│' : fleck > 0.84 ? '░' : ' ';
-        const color = roof || edge || mullion ? facadeLine : fleck > 0.84 ? bodyFleck : bodyBg;
-        sceneCell(grid, x, y, glyph, color, bodyBg);
-      }
-    }
-
-    // Narrow masonry cornices break the facades into believable floor groups.
-    for (let y = b.top + 3; y < ground - 1; y += 3) {
-      for (let x = b.x + 1; x < Math.min(width, b.x + b.w - 1); x += 1) {
-        if ((x - b.x) % 3 !== 0) {
-          sceneOverlay(grid, x, y, '▄', interpolateHex(facadeLine, bodyBg, 0.45));
-        }
-      }
-    }
-
-    // Shoulder setbacks give the wider slabs a stepped profile.
-    if (b.kind === 'slab' && b.w >= 8) {
-      for (let y = b.top; y < Math.min(ground, b.top + 2); y += 1) {
-        carveSky(b.x, y);
-        carveSky(b.x + b.w - 1, y);
-      }
-    }
-
-    paintWindows(b, b.kind === 'slab' ? 0.34 : 0.42, b.kind === 'wtc' ? 0.62 : 0.2);
-
-    // Street-level lobby glow washing the sidewalk.
-    for (let x = b.x; x < Math.min(width, b.x + b.w); x += 1) {
-      const glow = hashNoise(b.seed, x, 31) > 0.42;
-      sceneCell(grid, x, ground - 1, glow && x % 2 === 0 ? '░' : ' ', glow ? shopGlow : bodyBg, bodyBg);
-    }
-
-    // Cedar water tanks and blinking masts on the roofline.
-    if (b.kind === 'slab' && b.w >= 6 && hashNoise(b.seed, 21, 0) > 0.55 && b.top >= 3) {
-      const tx = b.x + 1 + Math.floor(hashNoise(b.seed, 22, 0) * Math.max(1, b.w - 4));
-      sceneOverlay(grid, tx, b.top - 1, '│', bodyFleck);
-      sceneOverlay(grid, tx + 1, b.top - 1, '│', bodyFleck);
-      sceneOverlay(grid, tx, b.top - 2, '▄', tankWood);
-      sceneOverlay(grid, tx + 1, b.top - 2, '▄', tankWood);
-      sceneOverlay(grid, tx, b.top - 3, '▀', interpolateHex(tankWood, '#ffffff', 0.15));
-      sceneOverlay(grid, tx + 1, b.top - 3, '▀', interpolateHex(tankWood, '#ffffff', 0.15));
-    }
-
-    if (b.kind === 'slab' && b.w >= 4 && hashNoise(b.seed, 8, 0) > 0.55 && b.top > 1) {
-      const ax = b.x + Math.floor(b.w / 2);
-      sceneOverlay(grid, ax, b.top - 1, '│', bodyFleck);
-      if (Math.sin(pulse * 0.15 + b.seed) > 0.4) {
-        sceneOverlay(grid, ax, b.top - 1, '•', beacon);
-      }
-    }
-  }
-
-  // Landmark profiles, drawn over their slabs.
-  for (const b of blocks) {
-    const cxB = b.x + Math.floor(b.w / 2);
-
-    if (b.kind === 'empire') {
-      const h = ground - b.top;
-      // Three setbacks stepping in toward the crown.
-      const setbacks = [
-        {until: 0.3, inset: 3},
-        {until: 0.55, inset: 2},
-        {until: 1, inset: 0}
-      ];
-      let previousUntil = 0;
-      for (const section of setbacks) {
-        for (let y = b.top + Math.round(h * previousUntil); y < b.top + Math.round(h * section.until); y += 1) {
-          for (let i = 0; i < section.inset; i += 1) {
-            carveSky(b.x + i, y);
-            carveSky(b.x + b.w - 1 - i, y);
-          }
-        }
-
-        previousUntil = section.until;
-      }
-
-      // Floodlit crown: denser white windows over a pale wash.
-      const crownBg = P('#8f9cc0', '#565660');
-      for (let y = b.top; y < b.top + Math.round(h * 0.3); y += 1) {
-        for (let x = b.x + 3; x <= b.x + b.w - 4; x += 1) {
-          const lit = hashNoise(x * 7, y * 3, 0) > 0.42;
-          sceneCell(grid, x, y, lit ? '•' : ' ', lit ? crownLight : crownBg, crownBg);
-        }
-      }
-
-      const observationY = Math.min(ground - 2, b.top + Math.max(2, Math.round(h * 0.3)));
-      for (let x = b.x + 1; x < b.x + b.w - 1; x += 1) {
-        sceneOverlay(grid, x, observationY, '▀', x % 2 === 0 ? crownLight : silver);
-      }
-
-      sceneOverlay(grid, cxB, b.top - 1, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 2, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 3, '•', Math.sin(pulse * 0.3) > -0.2 ? beacon : P('#5a1a22', '#4a4a4a'));
-    }
-
-    if (b.kind === 'chrysler') {
-      // Tiered steel crown arcs, then the needle.
-      for (let arc = 0; arc < 4; arc += 1) {
-        const y = b.top + arc;
-        const inset = (3 - arc) <= 1 ? (3 - arc) : 2;
-        for (let x = b.x; x < b.x + b.w; x += 1) {
-          const edge = x - b.x;
-          if (edge < inset || edge > b.w - 1 - inset) {
-            carveSky(x, y);
-            continue;
-          }
-
-          const centerDistance = Math.abs(x - cxB);
-          const crownGlyph = centerDistance === 0 ? '◆' : x < cxB ? '╱' : '╲';
-          sceneCell(grid, x, y, crownGlyph, arc < 2 ? crownLight : silver, body);
-        }
-      }
-
-      for (let y = b.top + 4; y < Math.min(ground, b.top + 7); y += 1) {
-        sceneOverlay(grid, cxB, y, '│', silver);
-      }
-
-      sceneOverlay(grid, cxB, b.top - 1, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 2, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 3, '•', P('#f2f6ff', '#ffffff'));
-    }
-
-    if (b.kind === 'wtc') {
-      const h = ground - b.top;
-      // Chamfered taper plus glass pinstripes and a lit parapet.
-      for (let y = b.top; y < ground; y += 1) {
-        const t = (y - b.top) / Math.max(1, h);
-        const inset = Math.round((1 - t) * 2.2);
-        for (let i = 0; i < inset; i += 1) {
-          carveSky(b.x + i, y);
-          carveSky(b.x + b.w - 1 - i, y);
-        }
-      }
-
-      for (let y = b.top + 1; y < ground; y += 1) {
-        for (const sx of [b.x + 2, b.x + b.w - 3]) {
-          const cell = grid[y]?.[sx];
-          if (cell && cell.text === ' ') {
-            sceneOverlay(grid, sx, y, '│', P('#2a4a86', '#484858'));
-          }
-        }
-      }
-
-      const tInset = 2;
-      for (let x = b.x + tInset; x <= b.x + b.w - 1 - tInset; x += 1) {
-        sceneCell(grid, x, b.top, '▀', P('#3a5a9e', '#585860'), body);
-      }
-
-      sceneOverlay(grid, cxB, b.top - 1, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 2, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 3, '│', silver);
-      sceneOverlay(grid, cxB, b.top - 4, '•', Math.sin(pulse * 0.3 + 2.1) > -0.2 ? beacon : P('#5a1a22', '#4a4a4a'));
-    }
-  }
-
-  // The Hudson: dark water carrying trembling columns of window light.
-  for (let y = ground; y < height; y += 1) {
-    const depth = (y - ground) / Math.max(1, height - 1 - ground);
-    const bg = interpolateHex(waterTop, waterDeep, depth);
-    for (let x = 0; x < width; x += 1) {
-      const ripple = hashNoise(x * 0.55, y * 4.2, Math.floor(pulse / 4));
-      const glyph = ripple > 0.94 ? '─' : ripple > 0.84 ? '˙' : ' ';
-      sceneCell(grid, x, y, glyph, interpolateHex(silver, bg, 0.55 + depth * 0.2), bg);
-    }
-  }
-
-  for (const source of reflections) {
-    const reach = Math.min(height - ground, 4);
-    for (let d = 0; d < reach; d += 1) {
-      const y = ground + d;
-      const strength = (0.72 - d * 0.16) * (0.55 + 0.45 * Math.sin(pulse * 0.18 + source.x * 1.3 + d));
-      if (hashNoise(source.x * 3, y * 7, 12) < strength) {
-        const jx = source.x + (hashNoise(y, source.x, 33) > 0.6 ? 1 : 0);
-        sceneOverlay(grid, jx, y, d === 0 ? '•' : '·', d === 0 ? source.color : interpolateHex(source.color, waterDeep, 0.45));
-      }
-    }
-  }
-
-  // A worn silver path on the water beneath the moon.
-  for (let y = ground; y < height; y += 1) {
-    const depth = (y - ground) / Math.max(1, height - 1 - ground);
-    const laneX = Math.round(moonX + Math.sin(y * 1.15 + pulse * 0.18) * 1.5);
-    if (hashNoise(y * 7, Math.floor(pulse / 2), 5) > 0.42) {
-      sceneOverlay(grid, laneX, y, depth > 0.5 ? '·' : '•', interpolateHex(silver, waterDeep, 0.3 + depth * 0.45));
-    }
-  }
-
-  // Headlights and taillights streaming the West Side Highway.
-  for (const flow of [{speed: 0.9, color: headlight, seed: 3}, {speed: -0.7, color: taillight, seed: 11}]) {
-    for (let c = 0; c < Math.max(2, Math.floor(width / 22)); c += 1) {
-      const raw = pulse * flow.speed + c * Math.floor(width / 2.4) + flow.seed * 7;
-      const cx = ((Math.round(raw) % width) + width) % width;
-      sceneOverlay(grid, cx, ground, '•', flow.color);
-      if (ground + 1 < height) {
-        sceneOverlay(grid, cx, ground + 1, '·', interpolateHex(flow.color, waterDeep, 0.5));
-      }
-    }
-  }
-
-  // The Staten Island ferry churning across with lit decks.
-  const ferryX = Math.round(width + 5 - ((pulse * 0.24) % (width + 12)));
-  const ferryY = Math.min(height - 1, ground + 1);
-  sceneOverlay(grid, ferryX, ferryY, '▄', ferryHull);
-  sceneOverlay(grid, ferryX + 1, ferryY, '▄', ferryHull);
-  sceneOverlay(grid, ferryX + 2, ferryY, '▄', ferryHull);
-  sceneOverlay(grid, ferryX, ferryY - 1, '•', winWarm);
-  sceneOverlay(grid, ferryX + 1, ferryY - 1, '•', winWarm);
-  sceneOverlay(grid, ferryX + 2, ferryY - 1, '·', winDim);
-  sceneOverlay(grid, ferryX + 3, ferryY, '·', interpolateHex(silver, waterDeep, 0.45));
-  sceneOverlay(grid, ferryX + 4, ferryY, '˙', interpolateHex(silver, waterDeep, 0.7));
-
-  // Quay lamps strung along the waterline.
-  for (let x = 4; x < width; x += 9) {
-    sceneOverlay(grid, x, ground, '•', winWarm);
-    sceneOverlay(grid, x, ground + 1, '·', interpolateHex(winWarm, waterDeep, 0.4));
-  }
-
-  // A red-eye blinking its way across the Hudson sky.
-  const planeX = Math.round((pulse * 0.5) % (width + 18)) - 9;
-  const planeY = Math.max(1, Math.round(ground * 0.14));
-  sceneOverlay(grid, planeX, planeY, '─', silver);
-  sceneOverlay(grid, planeX + 1, planeY, '•', Math.sin(pulse * 0.6) > 0 ? beacon : silver);
-  sceneOverlay(grid, planeX - 2, planeY, '·', interpolateHex(silver, skyAt(planeY), 0.55));
-  sceneOverlay(grid, planeX - 4, planeY, '˙', interpolateHex(silver, skyAt(planeY), 0.75));
-
-  return grid.map(row => lineFromCells(row, accent));
 }
 
 /** Alpine at night — moonlit peaks, festive chalet, snowy pines and soft drifts. */
@@ -5129,229 +3311,12 @@ export function visualizerHeight(style: ReceiverStyle, availableRows: number, wi
   return Math.min(safeAvailableRows, Math.max(metadata.minRows, maxRows));
 }
 
-type CubePoint = {
-  x: number;
-  y: number;
-  z: number;
-};
-
-function cubeVertices(): CubePoint[] {
-  return [
-    {x: -1, y: -1, z: -1},
-    {x: 1, y: -1, z: -1},
-    {x: -1, y: 1, z: -1},
-    {x: 1, y: 1, z: -1},
-    {x: -1, y: -1, z: 1},
-    {x: 1, y: -1, z: 1},
-    {x: -1, y: 1, z: 1},
-    {x: 1, y: 1, z: 1}
-  ];
-}
-
-type CubeFace = {
-  normal: CubePoint;
-  pointAt: (u: number, v: number) => CubePoint;
-};
-
-function cubeFaces(): CubeFace[] {
-  return [
-    {normal: {x: 0, y: 0, z: 1}, pointAt: (u, v) => ({x: u, y: v, z: 1})},
-    {normal: {x: 0, y: 0, z: -1}, pointAt: (u, v) => ({x: -u, y: v, z: -1})},
-    {normal: {x: 1, y: 0, z: 0}, pointAt: (u, v) => ({x: 1, y: v, z: -u})},
-    {normal: {x: -1, y: 0, z: 0}, pointAt: (u, v) => ({x: -1, y: v, z: u})},
-    {normal: {x: 0, y: 1, z: 0}, pointAt: (u, v) => ({x: u, y: 1, z: -v})},
-    {normal: {x: 0, y: -1, z: 0}, pointAt: (u, v) => ({x: u, y: -1, z: v})}
-  ];
-}
-
-function rotateCubePoint(point: CubePoint, angleX: number, angleY: number, angleZ: number): CubePoint {
-  const cosX = Math.cos(angleX);
-  const sinX = Math.sin(angleX);
-  const cosY = Math.cos(angleY);
-  const sinY = Math.sin(angleY);
-  const cosZ = Math.cos(angleZ);
-  const sinZ = Math.sin(angleZ);
-  const yRotatedX = point.y * cosX - point.z * sinX;
-  const zRotatedX = point.y * sinX + point.z * cosX;
-  const xRotatedY = point.x * cosY + zRotatedX * sinY;
-  const zRotatedY = -point.x * sinY + zRotatedX * cosY;
-
-  return {
-    x: xRotatedY * cosZ - yRotatedX * sinZ,
-    y: xRotatedY * sinZ + yRotatedX * cosZ,
-    z: zRotatedY
-  };
-}
-
-function projectRotatedCubePoint(rotated: CubePoint, scaleX: number, scaleY: number, width: number, height: number): CubePoint {
-  const perspective = 4.4 / (4.4 - rotated.z * 0.68);
-
-  return {
-    x: Math.round((width - 1) / 2 + rotated.x * scaleX * perspective),
-    y: Math.round((height - 1) / 2 - rotated.y * scaleY * perspective),
-    z: rotated.z
-  };
-}
-
-function drawCubeSurfaces(
-  grid: string[][],
-  zBuffer: number[][],
-  angleX: number,
-  angleY: number,
-  angleZ: number,
-  scaleX: number,
-  scaleY: number,
-  width: number,
-  height: number
-): void {
-  const light = normalizeCubePoint({x: -0.5, y: 0.72, z: 0.9});
-
-  for (const face of cubeFaces()) {
-    const normal = rotateCubePoint(face.normal, angleX, angleY, angleZ);
-    if (normal.z <= 0.04) {
-      continue;
-    }
-
-    const glyph = cubeSurfaceGlyph(clampNumber(dotCubePoint(normal, light) * 0.6 + 0.42, 0.08, 1));
-    for (let u = -1; u <= 1.001; u += 0.07) {
-      for (let v = -1; v <= 1.001; v += 0.07) {
-        const rotated = rotateCubePoint(face.pointAt(u, v), angleX, angleY, angleZ);
-        const projected = projectRotatedCubePoint(rotated, scaleX, scaleY, width, height);
-        writeCubeSurfaceGlyph(grid, zBuffer, projected.x, projected.y, projected.z, glyph);
-      }
-    }
-  }
-}
-
-function normalizeCubePoint(point: CubePoint): CubePoint {
-  const length = Math.sqrt(point.x * point.x + point.y * point.y + point.z * point.z) || 1;
-  return {
-    x: point.x / length,
-    y: point.y / length,
-    z: point.z / length
-  };
-}
-
-function dotCubePoint(left: CubePoint, right: CubePoint): number {
-  return left.x * right.x + left.y * right.y + left.z * right.z;
-}
-
-function cubeSurfaceGlyph(value: number): string {
-  const chars = ['.', ':', '-', '=', '+', '*', '#', '%', '@'];
-  return chars[Math.max(0, Math.min(chars.length - 1, Math.round(value * (chars.length - 1))))] ?? '+';
-}
-
-function writeCubeSurfaceGlyph(grid: string[][], zBuffer: number[][], x: number, y: number, z: number, glyph: string): void {
-  const width = grid[0]?.length ?? 0;
-  const height = grid.length;
-  if (x < 0 || x >= width || y < 0 || y >= height || z < (zBuffer[y]?.[x] ?? Number.NEGATIVE_INFINITY)) {
-    return;
-  }
-
-  grid[y]![x] = glyph;
-  zBuffer[y]![x] = z;
-}
-
-function drawCubeEdgeZ(grid: string[][], zBuffer: number[][], from: CubePoint, to: CubePoint): void {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
-
-  for (let step = 0; step <= steps; step += 1) {
-    const t = step / steps;
-    const z = from.z + (to.z - from.z) * t + 0.08;
-    writeCubeSurfaceGlyph(grid, zBuffer, Math.round(from.x + dx * t), Math.round(from.y + dy * t), z, cubeEdgeGlyph(dx, dy, z, step));
-  }
-}
-
-function cubeEdgeGlyph(dx: number, dy: number, depth: number, step: number): string {
-  if (Math.abs(dx) > Math.abs(dy) * 2.3) {
-    return depth > 0.62 ? '=' : '-';
-  }
-
-  if (Math.abs(dy) > Math.abs(dx) * 1.45) {
-    return '|';
-  }
-
-  const diagonal = dx * dy > 0 ? '\\' : '/';
-  return depth < -0.7 && step % 4 === 2 ? '.' : diagonal;
-}
-
-function cubeCornerGlyph(depth: number): string {
-  if (depth > 0.78) {
-    return '@';
-  }
-
-  if (depth > 0.28) {
-    return '#';
-  }
-
-  if (depth < -0.78) {
-    return '.';
-  }
-
-  return '+';
-}
-
 function hashNoise(x: number, y: number, pulse: number): number {
   const value = Math.sin(x * 12.9898 + y * 78.233 + pulse * 0.037) * 43758.5453;
   return value - Math.floor(value);
 }
 
-type StarfieldGeometry = {
-  angle: Float64Array;
-  distance: Float64Array;
-  maxDistance: number;
-  angularDifference: Float64Array[];
-  seed: Int32Array[];
-  phase: Float64Array[];
-};
-
 const STARFIELD_GEOMETRY_CACHE_LIMIT = 4;
-const starfieldGeometryCache = new Map<string, StarfieldGeometry>();
-
-function starfieldGeometry(width: number, height: number): StarfieldGeometry {
-  const key = `${width}x${height}`;
-  const cached = starfieldGeometryCache.get(key);
-  if (cached) return cached;
-
-  const size = Math.max(0, width * height);
-  const angle = new Float64Array(size);
-  const distance = new Float64Array(size);
-  const angularDifference = Array.from({length: 4}, () => new Float64Array(size));
-  const seed = Array.from({length: 4}, () => new Int32Array(size));
-  const phase = Array.from({length: 4}, () => new Float64Array(size));
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  const maxDistance = Math.sqrt(cx * cx + (cy * 2.05) ** 2);
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x;
-      const dx = x - cx;
-      const dy = (y - cy) * 2.05;
-      const cellAngle = Math.atan2(dy, dx);
-      angle[index] = cellAngle;
-      distance[index] = Math.sqrt(dx * dx + dy * dy) + 0.001;
-      for (let layer = 0; layer < 4; layer += 1) {
-        const laneCount = 48 + layer * 36;
-        const lane = Math.floor(((cellAngle + Math.PI) / (Math.PI * 2)) * laneCount);
-        const laneAngle = (lane / laneCount) * Math.PI * 2 - Math.PI;
-        angularDifference[layer]![index] = Math.abs(
-          Math.atan2(Math.sin(cellAngle - laneAngle), Math.cos(cellAngle - laneAngle))
-        );
-        const cellSeed = lane * 17 + layer * 91;
-        seed[layer]![index] = cellSeed;
-        phase[layer]![index] = hashNoise(cellSeed, layer, 0);
-      }
-    }
-  }
-
-  const geometry = {angle, distance, maxDistance, angularDifference, seed, phase};
-  rememberGeometry(starfieldGeometryCache, key, geometry);
-  return geometry;
-}
-
 function rememberGeometry<T>(cache: Map<string, T>, key: string, value: T): void {
   if (cache.size >= STARFIELD_GEOMETRY_CACHE_LIMIT) {
     const oldest = cache.keys().next().value;

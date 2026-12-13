@@ -56,12 +56,19 @@ const locationSchema = z
     city: z.string().optional(),
     region: z.string().optional(),
     country_name: z.string().optional(),
+    country: z.string().optional(),
+    success: z.boolean().optional(),
     country_code: z.string().optional(),
-    latitude: z.number().optional(),
-    longitude: z.number().optional()
+    error: z.boolean().optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional()
   })
   .passthrough();
 
+const locationSources = [
+  {url: 'https://ipapi.co/json/', source: 'ipapi.co'},
+  {url: 'https://ipwho.is/', source: 'ipwho.is'}
+] as const;
 const geoAtlasLimit = 100_000;
 const geoAtlasMaxBytes = 32 * 1024 * 1024;
 const geoAtlasMaxAgeMs = 6 * 60 * 60 * 1000;
@@ -415,28 +422,32 @@ export class RadioBrowserProvider {
 
   async detectLocation(options: {signal?: AbortSignal} = {}): Promise<LocationGuess | null> {
     options.signal?.throwIfAborted();
-    try {
-      return await withExternalResponse('https://ipapi.co/json/', {
-        timeoutMs: 5000,
-        init: {headers: {'User-Agent': userAgent()}, signal: options.signal}
-      }, async response => {
-        if (!response.ok) return null;
-        const parsed = locationSchema.parse(await response.json());
-        if (typeof parsed.latitude !== 'number' || typeof parsed.longitude !== 'number') return null;
-        return {
-          city: parsed.city,
-          region: parsed.region,
-          country: parsed.country_name,
-          countryCode: parsed.country_code,
-          latitude: parsed.latitude,
-          longitude: parsed.longitude,
-          source: 'ipapi.co'
-        };
-      });
-    } catch {
-      options.signal?.throwIfAborted();
-      return null;
+    for (const {url, source} of locationSources) {
+      try {
+        const location = await withExternalResponse(url, {
+          timeoutMs: 5000,
+          init: {headers: {'User-Agent': userAgent()}, signal: options.signal}
+        }, async response => {
+          if (!response.ok) return null;
+          const parsed = locationSchema.parse(await response.json());
+          if (parsed.error || parsed.success === false || typeof parsed.latitude !== 'number' || typeof parsed.longitude !== 'number') return null;
+          return {
+            city: parsed.city,
+            region: parsed.region,
+            country: parsed.country_name ?? parsed.country,
+            countryCode: parsed.country_code,
+            latitude: parsed.latitude,
+            longitude: parsed.longitude,
+            source
+          };
+        });
+        if (location) return location;
+      } catch {
+        options.signal?.throwIfAborted();
+        if (networkPolicy().offline) return null;
+      }
     }
+    return null;
   }
 
   private normalizeStations(rows: unknown[]): Station[] {
@@ -587,7 +598,7 @@ export class RadioBrowserProvider {
     if (options.maxAgeMs) {
       const cached = await abortable(this.cache.getAsync<T>(cacheKey, options.maxAgeMs), options.signal);
       options.signal?.throwIfAborted();
-      if (cached) {
+      if (cached !== null && validEndpointResponse(path, cached)) {
         return cached;
       }
     }
@@ -596,7 +607,7 @@ export class RadioBrowserProvider {
     if (policy.offline || options.cacheOnly) {
       const stale = options.maxAgeMs ? await abortable(this.cache.getStaleAsync<T>(cacheKey), options.signal) : null;
       options.signal?.throwIfAborted();
-      if (stale !== null) return stale;
+      if (stale !== null && validEndpointResponse(path, stale)) return stale;
       throw new ProviderUnavailableError(policy.offline
         ? `${this.label} is offline: no cached response is available.`
         : `${this.label} is in low-bandwidth mode: no cached atlas is available. Disable RADIOCLI_LOW_BANDWIDTH to download it.`);
@@ -628,6 +639,7 @@ export class RadioBrowserProvider {
         );
         const value = await fetchJsonWithTimeout<T>(url, attemptTimeoutMs, this.runtime, options.signal);
         options.signal?.throwIfAborted();
+        if (!validEndpointResponse(path, value)) throw new Error('Radio Browser returned an invalid response shape.');
         this.activeBaseUrl = baseUrl;
         if (options.maxAgeMs) {
           try {
@@ -656,7 +668,7 @@ export class RadioBrowserProvider {
 
     const stale = await abortable(this.cache.getStaleAsync<T>(cacheKey), options.signal);
     options.signal?.throwIfAborted();
-    if (stale) {
+    if (stale !== null && validEndpointResponse(path, stale)) {
       return stale;
     }
 
@@ -675,6 +687,11 @@ export class RadioBrowserProvider {
     if (mirrors.length === 0 && this.mirrorDiscoveryPromise === discovery) this.mirrorDiscoveryPromise = null;
     return mirrors;
   }
+}
+
+function validEndpointResponse(path: string, value: unknown): boolean {
+  if (path === '/json/countries' || path.startsWith('/json/stations/')) return Array.isArray(value);
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function describeRequestError(error: Error | null): string {

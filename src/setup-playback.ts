@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {sanitizeTerminalText} from './safety.js';
 import {resolveCommand} from './platform/executables.js';
 
 type LocalBackend = 'mpv' | 'ffplay' | 'vlc';
@@ -50,7 +51,7 @@ export async function verifyLocalPlayback(backends: string[], options: Rehearsal
         continue;
       }
       const args = backend === 'mpv'
-        ? ['--no-config', '--no-video', '--ao=null', '--ao-null-untimed', '--idle=no', '--term-status-msg=', '--term-playing-msg=RADIOCLI_DECODER_READY', fixture]
+        ? ['--no-config', '--no-video', '--audio-display=no', '--input-terminal=no', '--osc=no', '--load-scripts=no', '--ao=null', '--ao-null-untimed', '--idle=no', '--term-status-msg=', '--term-playing-msg=RADIOCLI_DECODER_READY', fixture]
         : backend === 'ffplay'
           ? ['-nodisp', '-autoexit', '-hide_banner', '-loglevel', 'info', fixture]
           : ['--ignore-config', '--intf', 'dummy', '--no-video', '--aout=dummy', '--no-one-instance', '--no-media-library', '--no-repeat', '--no-loop', '--play-and-exit', '--verbose=2', fixture];
@@ -65,12 +66,14 @@ export async function verifyLocalPlayback(backends: string[], options: Rehearsal
         completed = {code: null, output: '', failure: 'The playback process could not be started.'};
       }
       options.signal?.throwIfAborted();
-      const fatal = hasPlaybackFailure(backend, completed.output);
+      const fatal = playbackFailure(backend, completed.output);
       const observed = backend === 'mpv' ? completed.output.includes('RADIOCLI_DECODER_READY')
         : backend === 'ffplay' ? /Audio:\s*pcm_s16le/i.test(completed.output)
           : /using audio output module "(?:adummy|dummy)"/i.test(completed.output) && /(?:end of file|EOF)/i.test(completed.output);
+      const detail = sanitizeTerminalText(fatal)?.slice(0, 240);
+      const exit = completed.code === null ? '' : ` (exit ${completed.code})`;
       results.push(completed.failure || completed.code !== 0 || fatal
-        ? result(backend, 'failed', completed.failure ?? `Local WAV playback failed${completed.code !== null ? ` (exit ${completed.code})` : ''}. Run radiocli doctor and check this backend's native dependencies.`)
+        ? result(backend, 'failed', completed.failure ?? `Local WAV playback failed${exit}.${detail ? ` ${detail}` : ''} Run radiocli doctor and check this backend's native dependencies.`)
         : observed ? result(backend, 'passed', 'Local WAV playback completed with a null or dummy audio output.')
           : result(backend, 'unverified', 'The process exited successfully, but it did not expose the expected playback evidence.'));
     }
@@ -80,8 +83,8 @@ export async function verifyLocalPlayback(backends: string[], options: Rehearsal
   }
 }
 
-function hasPlaybackFailure(backend: LocalBackend, output: string): boolean {
-  return output.split(/\r?\n/).some(line => {
+function playbackFailure(backend: LocalBackend, output: string): string | undefined {
+  return output.split(/\r?\n/).find(line => {
     if (!/\b(?:error|failed|could not|cannot|invalid data)\b/i.test(line)) return false;
     // The null-output rehearsal does not render OSD text. Minimal Linux installs
     // can lack fonts while the audio decoder and output complete successfully.

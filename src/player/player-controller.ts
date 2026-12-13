@@ -13,6 +13,7 @@ import {safeMediaTarget, sanitizeTerminalText} from '../safety.js';
 import {MpvIpcClient} from './mpv-ipc-client.js';
 import {mpvIpcPath} from '../platform/ipc.js';
 import {desktopMediaPolicy} from '../platform/desktop-media.js';
+import {diagnoseCommand} from './command-diagnostics.js';
 import {canRetryPlainHttp, ffmpegCertificateFailure, ffmpegInputArguments, ffmpegInputFailure} from './ffmpeg-input.js';
 
 export type PlayerEvent = (state: PlaybackState) => void;
@@ -75,6 +76,7 @@ export class PlayerController {
   private selectedAirPlayDeviceId: string | null = null;
   private pendingAirPlayPasscode: string | null = null;
   private currentMpvMediaTitle: string | null = null;
+  private mpvVersion: {executable: string; version: string} | undefined;
   private metadataPollInFlight = false;
   private playbackStatePollInFlight = false;
   private mpvLiveRetuneInFlight = false;
@@ -258,7 +260,7 @@ export class PlayerController {
     await this.stopPlayback();
     assertCurrent();
     this.backend = backend;
-    this.stationIsRadio = station.provider !== 'playlist';
+    this.stationIsRadio = station.provider !== 'playlist' || /^(?:online-\d+|icecast-[a-f0-9]{64})$/.test(station.id);
     this.mpvMediaIsLive = false;
     this.mpvProgress = null;
     this.setState({
@@ -447,6 +449,21 @@ export class PlayerController {
 
   adjustVolume(delta: number): Promise<PlaybackControlResult> {
     return this.setVolume(this.state.volume + delta);
+  }
+
+  async fadeOut(durationMs: number, signal?: AbortSignal): Promise<void> {
+    const steps = Math.max(1, Math.round(durationMs / 500));
+    let lowered = false;
+    for (let step = 1; step <= steps && durationMs > 0 && !signal?.aborted; step += 1) {
+      await abortableDelay(durationMs / steps, signal);
+      if (signal?.aborted) break;
+      if (this.backend !== 'mpv' || !this.process || !this.state.ready || this.state.state !== 'playing' || this.state.muted) continue;
+      lowered = true;
+      await this.sendMpv({command: ['set_property', 'volume', Math.round(this.state.volume * (1 - step / steps))]}).catch(() => undefined);
+    }
+    if (signal?.aborted && lowered && this.backend === 'mpv') {
+      await this.sendMpv({command: ['set_property', 'volume', this.state.volume]}).catch(() => undefined);
+    }
   }
 
   async toggleMute(): Promise<PlaybackControlResult> {
@@ -668,8 +685,10 @@ export class PlayerController {
     // Release the application service before an incompatible mpv process can
     // autoload its own service, including config changes made between tunes.
     this.setState({...this.state});
+    const executable = resolveCommand('mpv') ?? 'mpv';
+    const audioOutput = recoveredAudioOutput || this.mpvAudioOutput(executable);
     this.process = spawn(
-      resolveCommand('mpv') ?? 'mpv',
+      executable,
       [
         '--no-video',
         '--msg-level=all=warn',
@@ -677,11 +696,10 @@ export class PlayerController {
         // Several supported mpv/FFmpeg builds default to accepting any certificate.
         // Apply to every input, including HTTP redirects and nested playlists.
         '--tls-verify=yes',
+        '--mute=no',
         ...(startPaused ? ['--pause=yes'] : []),
         ...desktopMedia.mpvArgs,
-        ...(recoveredAudioOutput || this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT
-          ? [`--ao=${recoveredAudioOutput ?? this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT}`]
-          : []),
+        ...(audioOutput ? [`--ao=${audioOutput}`] : []),
         `--force-media-title=${this.currentMpvMediaTitle}`,
         `--volume=${this.getSettings().volume}`,
         `--input-ipc-server=${this.ipcPath}`,
@@ -692,6 +710,23 @@ export class PlayerController {
       }
     );
     this.wireProcess();
+  }
+
+  private mpvAudioOutput(executable: string): string | undefined {
+    const explicit = this.runtime.env.RADIOCLI_MPV_AUDIO_OUTPUT;
+    if (explicit || this.runtime.platform !== 'darwin') return explicit;
+
+    if (this.mpvVersion?.executable !== executable) {
+      const {version} = diagnoseCommand(executable);
+      if (version) this.mpvVersion = {executable, version};
+    }
+    // mpv 0.41 can leave a dangling CoreAudio device-change listener after
+    // output initialization fails. The cleanup fix shipped in mpv 0.42.
+    // Prefer AVFoundation on 0.41, with CoreAudio available on custom builds.
+    // https://github.com/mpv-player/mpv/issues/18274
+    return this.mpvVersion?.executable === executable && /^mpv\s+v?0\.41\.[0-9]+\b/i.test(this.mpvVersion.version)
+      ? 'avfoundation,coreaudio'
+      : undefined;
   }
 
   private playWithFfplay(url: string, plainHttp = false): Promise<void> {
@@ -1285,13 +1320,15 @@ export class PlayerController {
       if (event.event !== 'property-change') return;
       if (event.name === 'pause' && typeof event.data === 'boolean' && this.state.ready) {
         void this.applyMpvPause(event.data).catch(() => undefined);
+      } else if (event.name === 'mute' && typeof event.data === 'boolean' && this.state.muted !== event.data) {
+        this.setState({...this.state, muted: event.data});
       } else if (event.name === 'metadata' && event.data && typeof event.data === 'object') {
         void this.applyMpvMetadata(event.data as Record<string, string>, client, session);
       } else if (event.name === 'paused-for-cache' && typeof event.data === 'boolean' && this.state.buffering !== event.data) {
         this.setState({...this.state, buffering: event.data});
       }
     });
-    if (client) void Promise.all(['pause', 'metadata', 'paused-for-cache'].map((property, id) => client.observe(id + 1, property)))
+    if (client) void Promise.all(['pause', 'metadata', 'paused-for-cache', 'mute'].map((property, id) => client.observe(id + 1, property)))
       .then(() => {
         if (client !== this.mpvIpcClient || session !== this.mpvSessionId) return;
         this.mpvObserved = true;
@@ -1508,6 +1545,16 @@ function waitForChildExit(child: ChildProcessWithoutNullStreams, timeoutMs: numb
       resolve(false);
     }, timeoutMs);
     child.once('exit', onExit);
+  });
+}
+
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    if (signal?.aborted) { resolve(); return; }
+    const finish = (): void => { clearTimeout(timer); signal?.removeEventListener('abort', finish); resolve(); };
+    const timer = setTimeout(finish, ms);
+    timer.unref();
+    signal?.addEventListener('abort', finish, {once: true});
   });
 }
 

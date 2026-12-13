@@ -1,9 +1,8 @@
 'use client';
 
-import {useEffect, useRef, useState} from 'react';
-import {receiverStyleNames, receiverColorBehavior, themeNames, themeAccent, type ReceiverStyle, type ThemeName} from '@/lib/receiver-engine';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {receiverEdition, receiverName, receiverNumber, receiverStyleNames, receiverColorBehavior, themeNames, themeAccent, wallClockReceiverStyles, type ReceiverStyle, type ThemeName} from '@/lib/receiver-engine';
 
-const names: Record<string, string> = {ultracode: 'Ultra Code', 'gallop-fine': 'Gallop', leds: 'LEDs', 'radial-eq': 'Radial EQ', 'xor-texture': 'XOR Texture'};
 function paletteLabel(id: ReceiverStyle) {
   const behavior = receiverColorBehavior[id];
   if (behavior === 'original') return 'Fixed palette — receiver colors do not change this visual';
@@ -12,12 +11,8 @@ function paletteLabel(id: ReceiverStyle) {
   if (id === 'liftoff') return 'Fixed palette with adaptive accents — rocket and flame keep their original colors';
   return 'Fixed palette with adaptive accents — only parts of this visual follow the selected receiver color';
 }
-function receiverName(id: string) {
-  return names[id] ?? id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
-}
-
+const liveLabel = (id: ReceiverStyle) => `Live scene — follows the real time of day where it is set. ${paletteLabel(id)}`;
 const previewStyles = ['stormfront', 'flyover', 'fire'] satisfies ReceiverStyle[];
-
 type Preview = {
   button: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -32,7 +27,21 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
   const [motion, setMotion] = useState<boolean | null>(null);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [theme, setTheme] = useState<ThemeName>('violet');
+  const [query, setQuery] = useState('');
   const playing = motion ?? !reducedMotion;
+  const search = query.trim().toLowerCase();
+  const matches = useMemo(() => search
+    ? receiverStyleNames.filter(id => /^#?\d+$/.test(search) ? receiverNumber(id) === Number(search.replace(/^#/, '')) : id.includes(search) || receiverName(id).toLowerCase().includes(search) || receiverEdition(id).toLowerCase().includes(search))
+    : receiverStyleNames, [search]);
+  const displayedStyles = preview ? previewStyles : matches;
+
+  useEffect(() => {
+    if (preview) return;
+    try {
+      const saved = localStorage.getItem('radiocli.receiver-color');
+      if (themeNames.some(name => name === saved)) setTheme(saved as ThemeName);
+    } catch { /* Storage is optional. */ }
+  }, [preview]);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +69,9 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
     let loading = false;
 
     const paint = (item: Preview) => {
-      const pulse = Math.floor((item.elapsed % 10_000) / (item.style === 'skyline' ? 120 : 80));
+      // Ultra Code keeps its preview cycle. Other receivers keep advancing on their own clocks.
+      const elapsed = item.style === 'ultracode' ? item.elapsed % 10_000 : item.elapsed;
+      const pulse = Math.floor(elapsed / 80);
       let color = theme;
       if (preview && item.style === 'flyover') color = 'violet';
       draw?.(item.canvas, item.style, pulse, color);
@@ -105,8 +116,8 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
       }
       sync();
     }, {threshold: [0, 0.35]});
+    for (const {button} of previews) observer.observe(button);
     const cleanups = previews.map(({button}) => {
-      observer.observe(button);
       const enter = (event: PointerEvent) => {
         if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
         hovered = button; interaction = 'hover'; sync();
@@ -138,51 +149,69 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
       document.removeEventListener('visibilitychange', sync);
       cleanups.forEach(cleanup => cleanup());
     };
-  }, [playing, theme, preview]);
-
-  const cycleTheme = () => {
-    setTheme(current => themeNames[(themeNames.indexOf(current) + 1) % themeNames.length]);
-  };
+  }, [displayedStyles, playing, theme, preview]);
 
   return (
     <section id="receivers" className="rc-section rc-receivers" aria-labelledby="receiver-heading">
       <div className="rc-receiver-heading">
         <div className="rc-heading">
-          <h2 id="receiver-heading">{preview ? '64 animated receiver styles' : 'Receiver styles'}</h2>
-          <p>{preview ? 'Choose from ASCII patterns, waves, cityscapes, and more.' : '64 animated playback visuals, from flowing patterns to cityscapes and landscapes.'}</p>
+          <h2 id="receiver-heading">{preview ? `${receiverStyleNames.length} animated receiver styles` : 'Receiver styles'}</h2>
+          <p>{preview ? 'Choose from ASCII patterns, waves, cityscapes, and more.' : `In RadioCLI, type :v followed by a number and press Enter. Try :v ${receiverNumber('starfield')} for Starfield.`}</p>
         </div>
-        {!preview && <div className="rc-receiver-controls">
-          <button className="rc-color-toggle" type="button" onClick={cycleTheme} aria-label={`Receiver color: ${theme}. Next color`}>
-            <span className="rc-color-dot" style={{backgroundColor: themeAccent(theme)}} aria-hidden="true" />
-          </button>
-          <button className="rc-motion-toggle" type="button" onClick={() => setMotion(!playing)}
+      </div>
+      {!preview && <div className="rc-review-toolbar">
+        <div className="rc-review-controls">
+          <input className="rc-review-search" type="search" aria-label="Search receivers" placeholder="Name or number"
+            value={query} onChange={event => setQuery(event.currentTarget.value)} />
+          <label className="rc-review-color">
+            <span className="rc-review-swatch" style={{backgroundColor: themeAccent(theme)}} aria-hidden="true" />
+            <select aria-label="Receiver color" value={theme} onChange={event => {
+              const theme = event.currentTarget.value as ThemeName;
+              setTheme(theme);
+              try { localStorage.setItem('radiocli.receiver-color', theme); } catch { /* Storage is optional. */ }
+            }}>
+              {themeNames.map(name => <option key={name} value={name}>{name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</option>)}
+            </select>
+          </label>
+          <button className="rc-review-motion" type="button" onClick={() => setMotion(!playing)}
             aria-label={playing ? 'Pause motion' : 'Play motion'} title={playing ? 'Pause motion' : 'Play motion'}>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">{playing
               ? <path d="M3 2h4v12H3zm6 0h4v12H9z" />
               : <path d="m4 2 10 6-10 6z" />}</svg>
           </button>
-        </div>}
-      </div>
+        </div>
+        <span className="sr-only" role="status">{displayedStyles.length} receivers shown.</span>
+      </div>}
+      {!displayedStyles.length && <p className="rc-review-empty">
+        No receivers match this search.
+      </p>}
       <div className={`rc-receiver-grid${preview ? ' rc-receiver-teaser' : ''}`} ref={gridRef} data-theme={theme}>
-        {(preview ? previewStyles : receiverStyleNames).map(id => {
+        {displayedStyles.map(id => {
+          const edition = receiverEdition(id);
           const content = <>
             <canvas className="rc-receiver-visual" width={1200} height={600} aria-hidden="true" />
-            <span className="rc-receiver-caption"><span className="rc-receiver-name">{receiverName(id)}</span>
-              {!preview && <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img"
-                aria-label={paletteLabel(id)}>
-                <title>{paletteLabel(id)}</title>
-                {receiverColorBehavior[id] === 'original'
-                  ? <><path d="M8 1.5a6.5 6.5 0 1 0 0 13h1a1.5 1.5 0 0 0 1-2.6c-.6-.6-.2-1.6.6-1.6h1.2A2.7 2.7 0 0 0 14.5 8 6.5 6.5 0 0 0 8 1.5Z" fill="none" stroke="currentColor" /><circle cx="4.5" cy="7" r="1" fill="currentColor" /><circle cx="7.5" cy="4.5" r="1" fill="currentColor" /><circle cx="11" cy="6" r="1" fill="currentColor" /></>
-                  : receiverColorBehavior[id] === 'themed'
-                    ? <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><circle cx="8" cy="8" r="3" fill="currentColor" /></>
-                    : <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor" /></>}
-              </svg>}
+            <span className="rc-receiver-caption"><span className="rc-receiver-name"><span className="rc-receiver-number">#{receiverNumber(id)}</span> {receiverName(id)}</span>
+              {!preview && (wallClockReceiverStyles.has(id)
+                // Live scenes carry their own mark, a clock, in place of the palette mark.
+                ? <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img" aria-label={liveLabel(id)}>
+                    <title>{liveLabel(id)}</title>
+                    <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                : <svg className="rc-receiver-palette" viewBox="0 0 16 16" role="img" aria-label={paletteLabel(id)}>
+                    <title>{paletteLabel(id)}</title>
+                    {receiverColorBehavior[id] === 'original'
+                      ? <><path d="M8 1.5a6.5 6.5 0 1 0 0 13h1a1.5 1.5 0 0 0 1-2.6c-.6-.6-.2-1.6.6-1.6h1.2A2.7 2.7 0 0 0 14.5 8 6.5 6.5 0 0 0 8 1.5Z" fill="none" stroke="currentColor" /><circle cx="4.5" cy="7" r="1" fill="currentColor" /><circle cx="7.5" cy="4.5" r="1" fill="currentColor" /><circle cx="11" cy="6" r="1" fill="currentColor" /></>
+                      : receiverColorBehavior[id] === 'themed'
+                        ? <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><circle cx="8" cy="8" r="3" fill="currentColor" /></>
+                        : <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" /><path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor" /></>}
+                  </svg>)}
             </span>
+            {edition && <span className="rc-receiver-edition">{edition}</span>}
           </>;
-          return preview
-            ? <figure className="rc-receiver" key={id} data-style={id} aria-label={receiverName(id)}>{content}</figure>
-            : <button className="rc-receiver" type="button" key={id} data-style={id}
-                onClick={cycleTheme} title={paletteLabel(id)} aria-label={`${receiverName(id)}. ${paletteLabel(id)}. Change gallery color`}>{content}</button>;
+          return <figure className="rc-receiver" key={id} data-style={id} tabIndex={0}
+            aria-label={`#${receiverNumber(id)} ${receiverName(id)}${edition ? ', ' + edition : ''}`} title={wallClockReceiverStyles.has(id) ? liveLabel(id) : paletteLabel(id)}>
+            {content}
+          </figure>;
         })}
       </div>
     </section>

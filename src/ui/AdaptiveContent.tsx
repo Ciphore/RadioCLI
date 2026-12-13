@@ -25,9 +25,9 @@ import {panelBorderStyle, useDisplay} from './display-context.js';
 import {toAsciiSafe} from './ascii.js';
 import {buildVisualizer, visualizerHeight} from './visualizers/receiver-visualizers.js';
 import {Logo} from './components/Logo.js';
-import {useReceiverPulse} from './receiver-animation.js';
+import {useReceiverFrame} from './receiver-frame.js';
 import type {ExploreCursor} from './app-state.js';
-import {formatExploreCursor} from './app-state.js';
+import {formatExploreCursor, isNewListener, newListenerHint} from './app-state.js';
 import {buildCosmoWorldMap, type CosmoMapCellKind, type CosmoMapRow} from './cosmo-world-map.js';
 import {adaptiveExploreFrameMetrics, computeAdaptiveExploreLayout} from './adaptive-explore-layout.js';
 import {AdaptiveMarquee} from './components/AdaptiveMarquee.js';
@@ -146,6 +146,7 @@ function AdaptiveContentBody(props: AdaptiveContentProps): React.ReactElement {
         ascii={ascii}
         theme={theme}
         receiverStyle={library.settings.receiverStyle}
+        listeningSessions={library.activity.sessions}
         reduceMotion={reduceMotion}
       />
     );
@@ -532,14 +533,14 @@ function AdaptiveHome({
           const detail = mode === 'compact' && width >= 52 ? ` · ${item.detail}` : '';
           return (
             <Text key={item.screen} color={active ? accent : undefined} bold={active} aria-label={`${active ? 'Selected: ' : ''}${absoluteIndex + 1}. ${item.label}. ${item.detail}`}>
-              {active ? '> ' : '  '}{absoluteIndex + 1} {a(truncate(`${item.label}${detail}`, Math.max(1, width - 4)))}
+              {active ? '> ' : '  '}{(absoluteIndex + 1) % 10} {a(truncate(`${item.label}${detail}`, Math.max(1, width - 4)))}
             </Text>
           );
         })}
       </Box>
       {showSummary ? (
-        <Text color={textMuted}>
-          {a(truncate(`${library.recent.length} recent · ${library.favorites.length} favorites · ${library.imported.length} imported`, width))}
+        <Text color={isNewListener(library) ? accent : textMuted}>
+          {a(isNewListener(library) ? newListenerHint(width) : truncate(`${library.recent.length} recent · ${library.favorites.length} favorites · ${library.imported.length} imported`, width))}
         </Text>
       ) : null}
       {gapRows ? <Box height={gapRows} flexShrink={0} /> : null}
@@ -615,6 +616,7 @@ function AdaptiveNowPlaying({
   ascii,
   theme,
   receiverStyle,
+  listeningSessions,
   reduceMotion
 }: {
   mode: 'compact' | 'micro';
@@ -626,13 +628,20 @@ function AdaptiveNowPlaying({
   ascii: boolean;
   theme: ThemeName;
   receiverStyle: LibraryState['settings']['receiverStyle'];
+  listeningSessions: LibraryState['activity']['sessions'];
   reduceMotion: boolean;
 }): React.ReactElement {
-  const pulse = useReceiverPulse();
-  const {screenReader, app: appBackground} = useDisplay();
+  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
+  const {screenReader, colorLevel, app: appBackground} = useDisplay();
   const accent = themeAccent(theme);
   const stationName = station?.name ?? 'No station tuned';
-  const showMetadata = Boolean(metadata?.title) && (screenReader || mode === 'compact' && height >= 9);
+  const showMetadata = Boolean(metadata?.title) && (screenReader || height >= (mode === 'compact' ? 9 : 8));
+  const foldedTrack = metadata?.title && !showMetadata ? metadata.title : '';
+  const summary = [
+    ...(playback.state === 'playing' ? [] : [playback.state]),
+    ...(foldedTrack ? [foldedTrack] : playback.state === 'playing' ? ['playing'] : []),
+    playback.muted ? 'muted' : `vol ${playback.volume}`
+  ].join(' · ');
   const headerRows = mode === 'compact' ? 2 : 1;
   const metadataRows = showMetadata ? 1 : 0;
   const gapRows = height >= 5 ? 1 : 0;
@@ -646,21 +655,22 @@ function AdaptiveNowPlaying({
     station,
     playback,
     theme,
-    mode === 'micro' ? 'micro' : 'standard'
+    mode === 'micro' ? 'micro' : 'standard',
+    data, colorLevel
   );
   const header = mode === 'micro'
-    ? `${stationName} · ${playback.state}`
+    ? `${stationName} · ${summary}`
     : 'RADIOCLI  Now playing';
-  const status = `${stationName}  ${playback.state}${playback.muted ? ' · muted' : ` · vol ${playback.volume}`}`;
+  const status = `${stationName}  ${summary}`;
 
   return (
     <Box flexDirection="column" height={height} width={width} overflow="hidden">
-      <Text color={accent} bold aria-label={mode === 'micro' ? `Now playing. Station: ${stationName}. Playback: ${playback.state}, ${playback.muted ? 'muted' : `volume ${playback.volume}`}` : undefined}>
+      <Text color={accent} bold aria-label={mode === 'micro' ? `Now playing. Station: ${stationName}. Playback: ${playback.state}, ${playback.muted ? 'muted' : `volume ${playback.volume}`}${foldedTrack ? `. Track: ${metadata?.title}` : ''}` : undefined}>
         {mode === 'micro'
           ? <AdaptiveMarquee text={header} width={width} active reduceMotion={reduceMotion} />
           : truncate(header, width)}
       </Text>
-      {mode === 'compact' ? <Text color={textMuted} aria-label={`Station: ${stationName}. Playback: ${playback.state}, ${playback.muted ? 'muted' : `volume ${playback.volume}`}`}>{ascii ? toAsciiSafe(truncate(status, width)) : truncate(status, width)}</Text> : null}
+      {mode === 'compact' ? <Text color={textMuted} aria-label={`Station: ${stationName}. Playback: ${playback.state}, ${playback.muted ? 'muted' : `volume ${playback.volume}`}${foldedTrack ? `. Track: ${metadata?.title}` : ''}`}><AdaptiveMarquee text={status} width={width} active reduceMotion={reduceMotion} /></Text> : null}
       {gapRows ? <Box height={gapRows} flexShrink={0} /> : null}
       {!screenReader ? <Box flexDirection="column" height={availableVisualRows} overflow="hidden" aria-hidden>
         {visualRows.map((row, index) => (

@@ -96,6 +96,21 @@ describe('library writer ownership', () => {
     release();
   });
 
+  it('retries when macOS removes a released lock during reclamation', () => {
+    const directory = fixture(); mkdirSync(directory);
+    const released = `released-${process.pid}-${randomUUID()}`;
+    writeFileSync(join(directory, released), '');
+    vi.spyOn(fs, 'renameSync').mockImplementationOnce(() => {
+      fs.unlinkSync(join(directory, released));
+      fs.rmdirSync(directory);
+      throw Object.assign(new Error('parent removed during rename'), {code: 'EINVAL'});
+    });
+    const release = acquireFileLock(directory, 1000, 'darwin');
+    expect(readdirSync(directory)).toHaveLength(1);
+    release();
+    expect(fs.existsSync(directory)).toBe(false);
+  });
+
   it('rechecks ownership after a Windows denial while claiming a dead generation', () => {
     const directory = fixture(); mkdirSync(directory);
     const dead = `owner-12345-${randomUUID()}`;

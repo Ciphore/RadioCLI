@@ -50,12 +50,36 @@ describe('receiver output boundary', () => {
   });
 
   it.each([0, 1, 2, 3])('preserves scenery at color level %s with ASCII and transparent backgrounds', async level => {
-    for (const style of ['manhattan', 'skyline', 'golden-gate', 'alpine', 'flyover', 'planetarium', 'sumi-ocean', 'equalizer'] as const) {
+    for (const style of ['manhattan-harbor', 'seattle-drizzle', 'golden-gate-live', 'alpine', 'flyover', 'planetarium', 'sumi-ocean'] as const) {
       for (const ascii of [false, true]) {
         for (const transparent of [false, true]) await compare(style, sizes[1], ascii, level, transparent);
       }
     }
   }, 30_000);
+
+  it.each(['ultracode', 'mondrian', 'crossfade'] as const)('draws %s with visible plain characters at zero color depth', style => {
+    for (const {width, height, viewport} of sizes) {
+      const rows = buildVisualizer(style, 37, width, height, null, playback, 'green', viewport, undefined, 0);
+      expect(rows.some(row => row.text.trim())).toBe(true);
+      expect(rows.every(row => /^[ -~]+$/.test(row.text) && row.text.length === width)).toBe(true);
+    }
+  });
+
+  it('keeps receiver foregrounds and backgrounds achromatic in Mono', () => {
+    const colors = new Set<string>();
+    for (const style of receiverStyleNames) {
+      for (const {width, height, viewport} of sizes) {
+        for (const row of buildVisualizer(style, 37, width, height, null, playback, 'mono', viewport)) {
+          colors.add(row.color);
+          for (const segment of row.segments ?? []) {
+            colors.add(segment.color);
+            if (segment.backgroundColor) colors.add(segment.backgroundColor);
+          }
+        }
+      }
+    }
+    for (const color of colors) expect(color).toMatch(/^#([0-9a-f]{2})\1\1$/i);
+  });
 
   it('respects a narrower parent clip without overwriting its neighbor', async () => {
     await configureTerminalRenderer({FORCE_COLOR: '0'});

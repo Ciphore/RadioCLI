@@ -1,0 +1,191 @@
+import {panelBackground} from '../theme.js';
+import {TAU, braille, clamp, fract, grid, hash, mix, mulberry, pixels, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+
+// No two alike: six arms and their mirror images, branching as they freeze outward, then gone.
+const snowflake: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const b = braille(g);
+  const t = seconds(pulse);
+  for (let i = 0; i < Math.round(g.w * g.h / 28); i++) {
+    const x = Math.floor(hash(i, 1) * g.w + Math.sin(t * 0.3 + i) * 2), y = Math.floor(fract(hash(i, 2) + t * (0.015 + 0.02 * hash(i, 3))) * g.h);
+    g.set(x, y, '·', g.paint.ink(0.16 + 0.2 * hash(i, 4)));
+  }
+  const flake = (cx: number, cy: number, reach: number, clock: number, ice: string): void => {
+    const epoch = Math.floor(clock / 17), local = clock - epoch * 17;
+    const grown = smooth(local / 10), melt = smooth((local - 14.2) / 2.8);
+    const random = mulberry(epoch * 8191 + Math.round(cx));
+    const count = 2 + Math.floor(random() * 2);
+    const limbs = Array.from({length: count}, (_, j) => {
+      const at = 0.22 + 0.66 * (j + random() * 0.6) / count;
+      return {at, long: (0.16 + 0.2 * random()) * (1.2 - at * 0.85), twig: random() < 0.3};
+    });
+    const plate = random() < 0.6 ? 0.16 + 0.14 * random() : 0;
+    const size = reach * (1 - melt * 0.35), color = mix(ice, panelBackground, melt);
+    const turn = clock * 0.05;
+    for (let arm = 0; arm < 6; arm++) {
+      const a = turn + arm * Math.PI / 3, ax = Math.cos(a), ay = Math.sin(a);
+      b.line(cx, cy, cx + ax * size * grown, cy + ay * size * grown, color);
+      if (plate) b.line(cx + ax * size * plate * grown, cy + ay * size * plate * grown, cx + Math.cos(a + Math.PI / 3) * size * plate * grown, cy + Math.sin(a + Math.PI / 3) * size * plate * grown, color);
+      for (const limb of limbs) {
+        if (grown <= limb.at) continue;
+        const long = size * limb.long * Math.min(1, (grown - limb.at) / (1 - limb.at) * 1.5);
+        const bx = cx + ax * size * limb.at, by = cy + ay * size * limb.at;
+        for (const mirror of [-1, 1]) {
+          const d = a + mirror * Math.PI / 3, ex = Math.cos(d), ey = Math.sin(d);
+          b.line(bx, by, bx + ex * long, by + ey * long, color);
+          // A twig runs parallel to the arm it grew beside.
+          if (limb.twig && long > size * 0.1) b.line(bx + ex * long * 0.55, by + ey * long * 0.55, bx + ex * long * 0.55 + ax * long * 0.45, by + ey * long * 0.55 + ay * long * 0.45, color);
+        }
+      }
+    }
+  };
+  const reach = Math.min(b.dh * 0.47, b.dw * 0.47);
+  if (b.dw / b.dh > 3) {
+    flake(b.dw * 0.17, b.dh * 0.5, reach * 0.62, t + 6.1, g.paint.fan(-0.6));
+    flake(b.dw * 0.83, b.dh * 0.5, reach * 0.62, t + 11.7, g.paint.fan(0.6));
+  }
+  flake(b.dw / 2, b.dh / 2, reach, t, mix(g.paint.accent, '#ffffff', 0.7));
+  b.flush();
+  return g.finish();
+};
+
+// One compass, one radius: each new circle is centred where two others cross, and the petals appear on their own.
+const flowerOfLife: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const b = braille(g);
+  const t = seconds(pulse);
+  const radius = Math.max(3, b.dh * 0.235);
+  const centres: {x: number; y: number; ring: number}[] = [];
+  const rows = Math.ceil(b.dh / 2 / (radius * 0.866)) , columns = Math.ceil(b.dw / 2 / radius) + 1;
+  for (let j = -rows; j <= rows; j++) for (let i = -columns; i <= columns; i++) {
+    const x = (i + (j & 1) / 2) * radius, y = j * radius * 0.866;
+    if (Math.abs(x) > b.dw / 2 + radius * 0.2 || Math.abs(y) > b.dh / 2 - radius * 0.72) continue;
+    centres.push({x, y, ring: Math.round(Math.hypot(x, y) / radius)});
+  }
+  centres.sort((a, c) => a.ring - c.ring || Math.atan2(a.y, a.x) - Math.atan2(c.y, c.x));
+  const each = Math.max(0.2, Math.min(0.6, 22 / centres.length));
+  const span = centres.length * each + 6;
+  // Open with the seed of the pattern already on the page.
+  const local = (t + each * 4) % span;
+  const fade = 1 - smooth((local - (span - 2.2)) / 2);
+  const steps = Math.ceil(TAU * radius * 1.2);
+  let tip: [number, number] | undefined;
+  centres.forEach((centre, index) => {
+    const done = clamp((local - index * each) / each);
+    if (done <= 0) return;
+    const color = mix(panelBackground, g.paint.fan(tri(centre.ring * 0.22) * 2 - 1), (0.55 + 0.45 * (done < 1 ? 1 : 0.6)) * fade);
+    for (let i = 0; i <= steps * done; i++) {
+      const a = i / steps * TAU - Math.PI / 2;
+      b.dot(b.dw / 2 - 0.5 + centre.x + Math.cos(a) * radius, b.dh / 2 - 0.5 + centre.y + Math.sin(a) * radius, color);
+    }
+    if (done < 1) tip = [b.dw / 2 + centre.x + Math.cos(done * TAU - Math.PI / 2) * radius, b.dh / 2 + centre.y + Math.sin(done * TAU - Math.PI / 2) * radius];
+  });
+  b.flush();
+  if (tip) g.set(Math.floor(tip[0] / 2), Math.floor(tip[1] / 4), '●', g.paint.ink(1), undefined, true);
+  return g.finish();
+};
+
+// A three-strand plait, properly over and under, with a glint running down each cord.
+const knotwork: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const bands = p.ph >= 44 ? 2 : 1;
+  const tall = p.ph / bands;
+  const swing = tall * 0.33, half = Math.max(0.8, tall * 0.085);
+  const pace = TAU / (tall * 1.7);
+  const edge = mix('#05070a', g.paint.accent, 0.04);
+  for (let band = 0; band < bands; band++) {
+    const cy = (band + 0.5) * tall - 0.5;
+    for (const rail of [-1, 1]) for (let x = 0; x < p.pw; x++) p.px(x, Math.round(cy + rail * (tall / 2 - 0.6)), g.paint.ink(0.34));
+    for (let x = 0; x < p.pw; x++) {
+      const cords = [0, 1, 2].map(cord => {
+        const phase = (x + t * 7 * (band ? -1 : 1)) * pace + cord * TAU / 3;
+        return {cord, y: cy + Math.sin(phase) * swing, depth: Math.cos(phase), slope: Math.cos(phase) * swing * pace};
+      }).sort((a, c) => a.depth - c.depth);
+      // Painted back to front, so the nearer cord covers the further one where they cross.
+      for (const {cord, y, depth, slope} of cords) {
+        const thick = half * Math.sqrt(1 + slope * slope);
+        const glint = Math.exp(-(((fract(x / p.pw - t * 0.16 - cord / 3) - 0.5) * 9) ** 2));
+        const tone = g.paint.ink(0.37 + cord * 0.16 + 0.07 * depth + 0.24 * glint);
+        for (let dy = -Math.ceil(thick) - 1; dy <= Math.ceil(thick) + 1; dy++) {
+          const off = Math.abs(dy + Math.round(y) - y);
+          if (off <= thick + 1) p.px(x, Math.round(y) + dy, off <= thick ? tone : edge);
+        }
+      }
+    }
+  }
+  p.flush();
+  return g.finish();
+};
+
+const SETT: [number, number][] = [[0, 9], [1, 2], [0, 2], [2, 7], [3, 1], [2, 2], [4, 1]];
+
+// Tartan the way it is woven: one striped sett for the warp, the same for the weft, and a twill that lets each show through the other.
+const tartan: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const p = pixels(g);
+  const t = seconds(pulse);
+  const yarns = [g.paint.ink(0.26), g.paint.accent, g.paint.ink(0.54), mix('#07090c', g.paint.accent, 0.04), g.paint.ink(0.97)];
+  // Stripes breathe a thread or two, then the sett is mirrored so it reads the same both ways.
+  const half: number[] = [];
+  SETT.forEach(([yarn, threads], i) => { for (let n = 0; n < Math.max(1, Math.round(threads * (1 + 0.3 * Math.sin(t * 0.13 + i * 1.9)))); n++) half.push(yarn); });
+  const sett = [...half, ...half.slice().reverse()];
+  const at = (n: number): number => sett[((n % sett.length) + sett.length) % sett.length]!;
+  const blends = yarns.map(warp => yarns.map(weft => [mix(warp, '#ffffff', 0.05), mix(weft, '#000000', 0.12)] as const));
+  const slideX = Math.floor(t * 5), slideY = Math.floor(t * 2.2);
+  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
+    const warp = at(x + slideX), weft = at(y + slideY);
+    // Two over, two under, stepping one thread each row: the diagonal rib of a twill.
+    p.px(x, y, blends[warp]![weft]![((x + slideX + y + slideY) & 3) < 2 ? 0 : 1]!);
+  }
+  p.flush();
+  return g.finish();
+};
+
+const MOTIFS: {rows: number[]; yarn: number; ground: number}[] = [
+  {rows: [0], yarn: 0, ground: -0.9},
+  {rows: [0b10101010], yarn: 0.9, ground: -0.9},
+  {rows: [0], yarn: 0, ground: -0.9},
+  {rows: [0b00010000, 0b00111000, 0b01111100, 0b11111110, 0b01111100, 0b00111000, 0b00010000], yarn: 0.2, ground: -0.55},
+  {rows: [0], yarn: 0, ground: 0.9},
+  {rows: [0b10001000, 0b01010101, 0b00100010], yarn: -0.9, ground: 0.9},
+  {rows: [0], yarn: 0, ground: 0.9},
+  {rows: [0b00010000, 0b01010100, 0b00111000, 0b11111110, 0b00111000, 0b01010100, 0b00010000], yarn: 0.95, ground: -0.2},
+  {rows: [0b11111111], yarn: 0.5, ground: -0.2}
+];
+const KNIT_ROWS = MOTIFS.flatMap(motif => motif.rows.map(bits => ({bits, yarn: motif.yarn, ground: motif.ground})));
+
+// A jumper being knitted from the top row down the screen: two yarns at a time, one stitch after another.
+const fairIsle: Builder = (pulse, width, height, theme) => {
+  const g = grid(width, height, theme);
+  const t = seconds(pulse);
+  const perRow = g.w / 42 + 0.25;
+  // The piece is already a panel deep when we look in.
+  const current = Math.floor(t / perRow) + g.h;
+  const done = Math.min(g.w, Math.floor((t - (current - g.h) * perRow) * 42));
+  for (let y = 0; y < g.h; y++) {
+    const row = current - y;
+    if (row < 0) continue;
+    const {bits, yarn, ground} = KNIT_ROWS[row % KNIT_ROWS.length]!;
+    const backwards = row % 2 === 1;
+    for (let x = 0; x < g.w; x++) {
+      const knitted = y > 0 || (backwards ? x >= g.w - done : x < done);
+      const stitch = (bits >> (7 - (x + Math.floor(row / KNIT_ROWS.length) * 3) % 8)) & 1;
+      if (knitted) g.set(x, y, 'V', stitch ? g.paint.fan(yarn) : mix(panelBackground, g.paint.fan(ground), 0.62), undefined, stitch === 1);
+      // Stitches still waiting on the needle are bare loops.
+      else g.set(x, y, 'o', g.paint.ink(0.2));
+    }
+    if (y === 0 && done < g.w) g.set(backwards ? g.w - 1 - done : done, 0, backwards ? '<' : '>', g.paint.ink(1), undefined, true);
+  }
+  return g.finish();
+};
+
+
+export const cabinetReceiverBuilders = {
+  snowflake,
+  'flower-of-life': flowerOfLife,
+  knotwork,
+  tartan,
+  'fair-isle': fairIsle,
+};

@@ -16,9 +16,10 @@ world without leaving your terminal. No account. No cloud library.
   codec, and bitrate, or browse country lists. The interactive world map uses a
   cached station atlas to find broadcasts around the map cursor and sort them by
   distance. Cached directory results remain available during provider outages.
-- **64 receiver styles:** Switch between braille animation, ASCII geometry,
+- **159 receiver styles:** Switch between braille animation, ASCII geometry,
   waves, fire, cityscapes, and the Gallop display without interrupting
-  playback. Choose from 48 color themes independently. Receivers animate during
+  playback. Type `:v 6` for Starfield or `:receiver ribbon` for Ribbon.
+  Choose from 48 color themes independently. Receivers animate during
   active playback and return to a zero-signal display when audio is inactive.
 - **Listening stats:** A 52-week activity graph, listening time, session counts,
   active days, streaks, and your most-listened station. Stats are recorded locally
@@ -27,6 +28,13 @@ world without leaving your terminal. No account. No cloud library.
   volume, fade-in, fallback stations, snooze, and auto-stop. Native OS scheduling
   allows alarms to run after the terminal closes. See the
   [alarm guide](apps/docs/content/docs/alarms.mdx) for setup and power requirements.
+- **Games:** Eighteen keyboard games in Overview to play while you listen:
+  Snake, Falling Blocks, Maze Chase, Coin Runner (a side-scrolling platformer),
+  Invaders, Paddle Ball, Paddle Duel, Flap, Dino Run, Space Rocks, Road
+  Crossing, Night Racer, 2048, Mines, Sudoku, Four in a Row, Tic-Tac-Toe, and
+  Chess against a computer that thinks several moves ahead. Each fills the
+  terminal it is given, from micro layouts to full screen, answers a key press
+  at once, and falls back to plain ASCII where needed.
 - **Agent control:** An optional Model Context Protocol (MCP) server exposes
   typed tools for discovery, playback, favorites, stats, alarms, AirPlay, and
   appearance. Coding assistants can operate RadioCLI directly; `radiocli agent`
@@ -54,6 +62,17 @@ world without leaving your terminal. No account. No cloud library.
 - **Shell commands:** Start background playback by station name, save named
   presets, and watch the current track from your prompt. Shell completion and
   JSON or plain output support interactive use and scripting.
+
+## Search directories
+
+Radio Browser is the default. Radio Garden is experimental and can be enabled in Settings.
+Use a prefix to search a single additional directory in the terminal, CLI or MCP `radio_search`.
+
+- `:search online:jazz` or `radiocli search online:jazz` queries HTTPS stations.
+  [Radio data by Online Radios](https://www.onlineradios.app/radio-api).
+- `:search icecast:ambient` or `radiocli search icecast:ambient` searches the
+  [Xiph Icecast directory](https://dir.xiph.org/) locally. The first download is
+  about 10 MB. Offline and low-bandwidth modes require a cached copy.
 
 ## Quick start
 
@@ -86,7 +105,7 @@ to start playback.
 | `↑` / `↓`, then `Enter` | Select and tune a station |
 | `space` | Pause or resume |
 | `f` | Toggle a favorite |
-| `v` / `t` | Change receiver style / color theme on Playing |
+| `v` / `t` | Change receiver style / color theme |
 | `?` / `q` | Show shortcuts / quit |
 
 The footer shows controls for the current screen. See the
@@ -149,6 +168,15 @@ network requests and data flow.
 
 Want to contribute? [CONTRIBUTING.md](CONTRIBUTING.md) covers development and
 checks. RadioCLI is [MIT licensed](LICENSE).
+
+## Sponsors
+
+Huge thanks to [Cognition](https://cognition.ai), the makers of
+[Devin](https://devin.ai/), for supporting the development of RadioCLI in
+November and December 2026.
+
+Want to support the development of RadioCLI? Reach out to me personally at
+[neal@ciphore.com](mailto:neal@ciphore.com).
 
 ---
 

@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {isDirectRun, runCommand} from './cli.js';
+import {isDirectRun, runCommand, unsupportedNodeMessage} from './cli.js';
 import {detectPlaybackBackends} from './player/backend-install.js';
 import {JsonLibraryStore} from './storage/store.js';
 import {defaultAgentControlSettings} from './types.js';
@@ -14,6 +14,8 @@ import {identifyPlatform} from './platform/runtime.js';
 import * as nativeDiagnostics from './platform/diagnostics.js';
 import * as airPlayReadiness from './player/airplay-readiness.js';
 import * as commandDiagnostics from './player/command-diagnostics.js';
+import * as updates from './update-check.js';
+import * as updateRepair from './update-repair.js';
 
 vi.mock('./player/backend-install.js', async importOriginal => {
   const actual = await importOriginal<typeof import('./player/backend-install.js')>();
@@ -99,6 +101,24 @@ describe('CLI command dispatch', () => {
 
     expect(logs.join('\n')).toMatch(/^\d+\.\d+\.\d+/);
     expect(existsSync(join(radioCliHome, 'radiocli.json'))).toBe(false);
+  });
+
+  it('rejects npx self-updates before installing or preparing registration repair', async () => {
+    const check = vi.spyOn(updates, 'checkForUpdate').mockResolvedValue({
+      checkedAt: new Date().toISOString(), currentVersion: '0.2.6', latestVersion: '9.0.0', updateAvailable: true
+    });
+    const method = vi.spyOn(updates, 'updateCommandForInstall').mockReturnValue({
+      method: 'npx', command: 'npx @ciphore/radiocli@latest'
+    });
+    const install = vi.spyOn(updates, 'installUpdate').mockResolvedValue({ok: false, command: 'fixture', output: ''});
+    const prepare = vi.spyOn(updateRepair, 'prepareUpdateRepair');
+    try {
+      await expect(runCommand(['update', '--install'])).rejects.toThrow(updates.npxUpdateMessage);
+      expect(install).not.toHaveBeenCalled();
+      expect(prepare).not.toHaveBeenCalled();
+    } finally {
+      for (const spy of [check, method, install, prepare]) spy.mockRestore();
+    }
   });
 
   // Doctor permits a bounded 10-second PowerShell scheduler probe on Windows.
@@ -357,6 +377,12 @@ describe('CLI command dispatch', () => {
     symlinkSync(moduleFile, linkedFile);
 
     expect(isDirectRun(linkedFile, pathToFileURL(moduleFile).href)).toBe(true);
+  });
+
+  it('explains the Node.js requirement instead of failing later on an older runtime', () => {
+    expect(unsupportedNodeMessage('18.19.1', '/usr/bin/node')).toContain('RadioCLI needs Node.js 22 or newer. This is Node.js 18.19.1 (/usr/bin/node).');
+    expect(unsupportedNodeMessage('v20.11.0')).toContain('https://nodejs.org');
+    for (const supported of ['22.0.0', 'v24.3.0', '26.13.1']) expect(unsupportedNodeMessage(supported)).toBeNull();
   });
 
   it('rejects malformed agent values without corrupting persisted settings', async () => {

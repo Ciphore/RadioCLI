@@ -8,6 +8,20 @@ import {displayWidth} from './format.js';
 const controls = /\u001B(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001B]*(?:\u0007|\u001B\\)|[78@-_])|[\u0000-\u001F\u007F]/gu;
 const sgr = /^\u001B\[[\d;:]*m$/u;
 const segmenter = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
+// One row as Ink's incremental renderer rewrites it: column 1, styled text, erase to end of line.
+const rewrittenRow = /\u001B\[1G((?:[^\n\u001B]|\u001B\[[\d;:]*m)*)\u001B\[K/gu;
+
+/**
+ * A row that fills the terminal leaves the cursor parked on its last column,
+ * and the erase Ink sends next would blank that cell to the terminal's own
+ * background: the right-hand margin loses the app colour on every repaint.
+ * Such a row has nothing after it to erase, so drop the erase and keep it for
+ * shorter rows.
+ */
+function keepLastColumn(frame: string, columns: number | undefined): string {
+  if (!columns || !frame.includes('\u001B[K')) return frame;
+  return frame.replace(rewrittenRow, (row, line: string) => displayWidth(stripVTControlCharacters(line)) >= columns ? `\u001B[1G${line}` : row);
+}
 
 /**
  * Yoga's boxes become a single terminal row, not independently positioned
@@ -112,7 +126,7 @@ export function rtlSafeOutput(stdout: WriteStream, env: NodeJS.ProcessEnv = proc
     // Ink frames are strings. Preserve other writes and their encoding/callback
     // contract; resume anchoring only after a known cursor position or newline.
     if (typeof chunk !== 'string') column = undefined;
-    return Reflect.apply(stdout.write, stdout, [typeof chunk === 'string' ? transform(chunk) : chunk, ...args]) as boolean;
+    return Reflect.apply(stdout.write, stdout, [typeof chunk === 'string' ? transform(keepLastColumn(chunk, stdout.columns)) : chunk, ...args]) as boolean;
   };
   return new Proxy(stdout, {
     get(target, key) {

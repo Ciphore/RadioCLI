@@ -46,6 +46,9 @@ npm run docs:build
 ```
 
 Install documentation dependencies with `npm --prefix apps/docs ci` first.
+To preview holiday visuals, run `RADIOCLI_HOLIDAYS=1 npm --prefix apps/docs run dev`.
+Set the same flag when building the site to enable them in production.
+Leave it unset and rebuild to turn them off.
 Run `npm run smoke:playback` when changing playback code. Its default fixture is
 a local WAV file; mpv uses null audio in deterministic package
 checks. These checks exercise the player process and controls, and do not prove

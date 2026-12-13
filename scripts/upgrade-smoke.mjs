@@ -22,6 +22,8 @@ function details(error) {
 process.on('message', ({id, method, args = []}) => {
   try {
     const store = new JsonLibraryStore(file);
+    if (method === 'startListeningSession') args[1] = new Date(args[1]);
+    if (method === 'finishActiveListeningSession') args[0] = new Date(args[0]);
     const result = method === 'choices' ? {receivers: receiverStyleNames, themes: themeNames}
       : method === 'snapshot' ? store.snapshot() : store[method](...args);
     process.send({id, result});
@@ -114,6 +116,15 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(upgraded[key], before[key], `Upgrade lost ${key}.`);
     assert.equal(upgraded.settings.receiverStyle, 'mesh', 'Upgrade changed the saved legacy receiver.');
     assert.equal(upgraded.settings.theme, 'amber');
+    const started = '2030-01-01T08:00:00.000Z';
+    const owner = `alarm:${started}`;
+    await candidate.call('startListeningSession', station, started);
+    await candidate.call('startListeningSession', station, started, owner);
+    await old.call('updateSettings', {volume: 39});
+    const finished = await candidate.call('finishActiveListeningSession', '2030-01-01T08:00:10.000Z', owner);
+    assert.equal(finished.activity.sessions.find(session => session.owner === owner)?.listenedSeconds, 10);
+    assert.ok(finished.activity.sessions.some(session => !session.owner && !session.endedAt));
+    await candidate.call('finishActiveListeningSession', '2030-01-01T08:00:20.000Z');
     const rendered = JSON.parse(runCommand(process.execPath, ['--input-type=module', '-e', `
       import {createHash} from 'node:crypto';
       const m = await import(process.argv[1]);
@@ -126,10 +137,12 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     pathToFileURL(join(packageRoot, 'dist', 'ui', 'visualizers', 'receiver-visualizers.js')).href], {cwd: project, env}).stdout);
     const registry = rendered.names;
     assert.equal(rendered.defaultStyle, 'ultracode');
-    assert.equal(registry[0], 'ultracode');
-    assert.equal(registry[8], 'gallop-fine');
-    assert.equal(registry.length, 64);
-    assert.deepEqual(registry.slice(-3), ['alpine', 'boat-lake', 'crossfade']);
+    assert.deepEqual(registry.slice(0, 4), ['ultracode', 'pulse-grid', 'hex-pulse', 'moire']);
+    assert.equal(registry.length, 159);
+    assert.equal(new Set(registry).size, registry.length);
+    for (const style of ['gallop-fine', 'alpine', 'boat-lake', 'crossfade']) {
+      assert.ok(registry.includes(style), `Missing receiver style ${style}.`);
+    }
     assert.equal(rendered.hashes.length, registry.length);
     for (const receiverStyle of registry) {
       await candidate.call('updateSettings', {receiverStyle});
@@ -140,6 +153,11 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
       assert.equal(retained.settings.receiverStyle, receiverStyle);
       assert.equal(retained.settings.volume, 41);
       for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(retained[key], before[key], `Mixed-version writes lost ${key}.`);
+    }
+    if (legacyChoices.receivers.includes('boat-lake')) {
+      await candidate.call('updateSettings', {receiverStyle: 'christmas-tree'});
+      await old.call('updateSettings', {receiverStyle: 'boat-lake'});
+      assert.equal((await candidate.call('snapshot')).settings.receiverStyle, 'boat-lake');
     }
     await candidate.call('updateSettings', {receiverStyle: 'boat-lake'});
     await delay(1200);
@@ -158,15 +176,22 @@ export async function runUpgradeSmoke(tarball, {baseline, source = null, evidenc
     assert.equal(readdirSync(home).some(name => name.includes('.bad-')), false, 'An old process quarantined the shared library.');
     await candidate.call('updateSettings', {receiverStyle: 'ultracode'});
     assert.equal((await candidate.call('snapshot')).settings.receiverStyle, 'ultracode');
-    writeFileSync(`${file}.receiver.json`, JSON.stringify({version: 1, receiverStyle: 'lighthouse', libraryReceiverStyle: 'ultracode'}));
-    const migrated = await candidate.call('snapshot');
-    assert.equal(migrated.settings.receiverStyle, 'ultracode', 'A retired preview selection did not migrate.');
-    for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(migrated[key], before[key], `Preview migration lost ${key}.`);
+    // Polling continues during preview migration. Publish the fixture atomically
+    // just as the preview did, including Windows sharing-violation retries.
+    const {replaceFileSync} = await import(pathToFileURL(join(packageRoot, 'dist', 'storage', 'replace-file.js')).href);
+    const preference = `${file}.receiver-v3.json`;
+    for (const receiverStyle of ['minidisc', 'manhattan-snow', 'breathe', 'paddle-ball', 'chess-match', 'heartbeat', 'falling-blocks', 'infinity-mirror', 'hourglass']) {
+      writeFileSync(`${preference}.tmp`, JSON.stringify({version: 1, receiverStyle, libraryReceiverStyle: 'ultracode'}));
+      replaceFileSync(`${preference}.tmp`, preference);
+      const migrated = await candidate.call('snapshot');
+      assert.equal(migrated.settings.receiverStyle, 'ultracode', `The retired receiver selection ${receiverStyle} did not migrate.`);
+      for (const key of ['favorites', 'recent', 'trackHistory', 'searchHistory', 'alarms']) assert.deepEqual(migrated[key], before[key], `Preview migration lost ${key}.`);
+    }
     await candidate.call('updateSettings', {volume: 42});
     const evidence = {schemaVersion: 1, checkedAt: new Date().toISOString(), source, baseline, tarballSha256: sha256(tarball),
       package: JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version,
       platform: process.platform, architecture: process.arch, node: process.version,
-      checks: ['in-place-install', 'saved-library-preservation', 'legacy-style-preservation', 'canonical-style-order', 'all-supported-receivers', 'all-supported-colors', 'installed-renderers', 'retired-style-migration', 'old-process-live-reads-and-writes', 'background-polling', 'return-to-default'], result: 'passed'};
+      checks: ['in-place-install', 'saved-library-preservation', 'legacy-style-preservation', 'canonical-style-order', 'all-supported-receivers', 'all-supported-colors', 'installed-renderers', 'retired-style-migration', 'owned-alarm-session', 'old-process-live-reads-and-writes', 'background-polling', 'return-to-default'], result: 'passed'};
     if (evidencePath) { mkdirSync(dirname(evidencePath), {recursive: true}); writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`); }
     console.log(`upgrade_smoke=${JSON.stringify(evidence)}`);
     return evidence;
