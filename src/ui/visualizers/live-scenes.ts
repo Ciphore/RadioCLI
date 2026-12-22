@@ -1,4 +1,4 @@
-import {TAU, clamp, fract, grid, hash, noise, seconds, smooth, tri, type Builder} from './cell-canvas.js';
+import {TAU, clamp, fract, grid, hash, noise, noiseRow, seconds, smooth, tri, type Builder} from './cell-canvas.js';
 import {daylightAt, duskAt, type Daylight} from './daylight.js';
 import {along, blend, raster, rgb, type Raster} from './fine-canvas.js';
 
@@ -65,12 +65,16 @@ const celestial = (s: Stage, horizon: number, moonAt: readonly [number, number] 
 /** Drifting cloud, lit from above and shaded underneath, in whatever the hour makes of it. */
 const clouds = (s: Stage, horizon: number, cover: number, seed = 0, lit = s.tone(0x232a44, 0xffc9b4, 0xffffff, 0xffa37a), shade = s.tone(0x0c1020, 0x8f6f92, 0xb9c8dc, 0x6f4a72)): void => {
   const {r, W, t} = s;
-  const mass = (x: number, y: number): number => noise(x * 0.012 + t * 0.012, y * 0.2, 20 + seed) * 0.62 + noise(x * 0.04 + t * 0.03, y * 0.55, 21 + seed) * 0.38;
+  const layer = (y: number) => {
+    const coarse = noiseRow(y * 0.2, 20 + seed), fine = noiseRow(y * 0.55, 21 + seed);
+    return (x: number) => coarse(x * 0.012 + t * 0.012) * 0.62 + fine(x * 0.04 + t * 0.03) * 0.38;
+  };
   for (let y = 0; y < horizon * 0.9; y++) {
+    const mass = layer(y), shadow = layer(y + 1.3);
     const thin = 1 - (y / (horizon * 0.9)) ** 3;
     for (let x = 0; x < W; x++) {
-      const n = mass(x, y), body = smooth((n - (1 - cover)) / 0.16);
-      if (body > 0) r.mix(x, y, blend(shade, lit, clamp(0.5 + (n - mass(x + 2, y + 1.3)) * 9)), body * 0.85 * thin);
+      const n = mass(x), body = smooth((n - (1 - cover)) / 0.16);
+      if (body > 0) r.mix(x, y, blend(shade, lit, clamp(0.5 + (n - shadow(x + 2)) * 9)), body * 0.85 * thin);
     }
   }
 };
@@ -81,13 +85,14 @@ const waters = (s: Stage, line: number, shallow: number, deep: number, lights?: 
   const crest = s.tone(0x5a6a9a, 0xffe0d0, 0xffffff, 0xffc8a0);
   const moonX = W * (lights?.moonX ?? 0.14);
   for (let y = line; y < H; y++) {
+    const wave = noiseRow(y * 3.7, 6);
     const reach = y - line, f = reach / Math.max(1, H - line), base = blend(shallow, deep, f);
     for (let x = 0; x < W; x++) {
       const sway = (Math.sin(y * 2.3 + t * 1.6 + x * 0.07) * (0.6 + f * 2.4) + Math.sin(x * 0.03 - t * 0.8 + y * 0.9) * f * 1.6) * chop;
       const source = r.get(Math.round(x + sway), line - 1 - Math.floor(reach * 1.5));
       let c = source < 0 ? base : blend(base, source, strength * (1 - 0.55 * f) * (0.8 + 0.2 * Math.sin(y * 3.1 + x * 0.05 + t)));
       // Wavelets: short level dashes that catch the sky.
-      const dash = noise(x * 0.045 + t * 0.3 * (y % 2 ? 1 : -1), y * 3.7, 6);
+      const dash = wave(x * 0.045 + t * 0.3 * (y % 2 ? 1 : -1));
       if (dash > 0.78 - 0.08 * (chop - 1)) c = blend(c, crest, 0.16 + 0.1 * f);
       if (lights && lights.sun > 0) {
         const road = lights.sun * (1 - 0.6 * d.high) * Math.exp(-(((x - lights.sunX) / (lights.sunR * 2 * (0.9 + f * 3.5))) ** 2));

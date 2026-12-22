@@ -36,6 +36,7 @@ export function ProductDemo({ src, poster, label, width = 1280, height = 760 }: 
 
   return <figure className="rc-demo">
     <video ref={ref} src={src} poster={poster} width={width} height={height}
+      style={{ aspectRatio: `${width} / ${height}`, objectFit: 'contain' }}
       muted loop playsInline preload="none" aria-label={label}
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
     <button className="rc-demo-toggle" type="button" onClick={() => setPaused(playing)}

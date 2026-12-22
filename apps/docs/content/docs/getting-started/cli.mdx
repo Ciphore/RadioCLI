@@ -78,10 +78,16 @@ refused while an alarm occurrence is active.
 
 ```bash
 radiocli search jazz --pick
+radiocli search online:jazz
+radiocli search icecast:ambient
 radiocli search jazz --country US --language english --limit 10
 radiocli search ambient --codec MP3 --min-bitrate 128
 radiocli countries --limit 20
 ```
+
+Use `online:` to search Online Radios or `icecast:` to search the Xiph
+Icecast directory locally. The same prefixes work in the terminal's
+`:search` command. See [directory privacy and caching](../privacy-security.mdx).
 
 Search shows a table with station name, country, audio quality, and a `*` for
 favorites. `--pick` lets you enter a result number to start playback. Enter `q`,

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { vhsFont } from '@/lib/vhs-font';
 import { getHomeJsonLd, serializeJsonLd, siteDescription, socialImage } from '@/lib/seo';
-import { receiverStyleNames, themeNames } from '@/lib/receiver-engine';
+import { receiverName, receiverStyleNames, themeNames } from '@/lib/receiver-engine';
 import { ProductDemo } from '@/components/product-demo';
 import { InstallCommand } from '@/components/install-command';
 import { version } from '@/package.json';
@@ -59,7 +59,7 @@ export default function HomePage() {
                 Star on GitHub ↗
               </a>
             </div>
-            <LiveDemo />
+            <LiveDemo styles={receiverStyleNames.map(id => ({ id, name: receiverName(id) }))} />
             <div className="strip">
               <div>
                 <b>{receiverStyleNames.length}</b>
@@ -316,6 +316,7 @@ export default function HomePage() {
                 <a href="/docs/getting-started/cli">MCP setup →</a>
               </div>
               <ProductDemo
+                height={836}
                 poster="/demo/radiocli-codex-birdsong.png"
                 src="/demo/radiocli-codex-birdsong.mp4"
                 label="An AI assistant finding and playing a birdsong station through RadioCLI"
@@ -500,7 +501,9 @@ export default function HomePage() {
               </Question>
               <Question title="Where do the stations come from?">
                 Station discovery uses the public Radio Browser directory, with cached results that stay available
-                during provider outages. You can also add any direct HTTP(S) stream URL and import M3U, PLS, or
+                during provider outages. In the terminal, try <code>:search online:jazz</code> for Online Radios
+                or <code>:search icecast:ambient</code> for the Xiph directory. You can also add a direct
+                HTTP(S) stream URL and import M3U, PLS, or
                 XSPF playlists.
               </Question>
               <Question title="Can an AI assistant control RadioCLI?">

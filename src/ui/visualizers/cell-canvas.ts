@@ -70,7 +70,8 @@ export function grid(width: number, height: number, theme: ThemeName) {
   const w = Math.max(1, Math.floor(width));
   const h = Math.max(1, Math.floor(height));
   const paint = paintFor(theme);
-  const cells: Cell[] = Array.from({length: w * h}, () => ({text: ' ', color: paint.accent}));
+  // set replaces cells and finish copies segments, so empty cells can share one value.
+  const cells = new Array<Cell>(w * h).fill({text: ' ', color: paint.accent});
   const set = (x: number, y: number, text: string, color: string, backgroundColor?: string, bold?: boolean): void => {
     if (x < 0 || x >= w || y < 0 || y >= h || !Number.isInteger(x) || !Number.isInteger(y)) return;
     cells[y * w + x] = {text, color, backgroundColor, bold};
@@ -174,6 +175,24 @@ export const noise = (x: number, y: number, seed = 0): number => {
   const at = (dx: number, dy: number): number => hash(ix + dx + seed * 57, iy + dy);
   return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fy) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fy;
 };
+
+// Adjacent samples share four lattice corners. Keep just the current
+// square per scanline, with the same interpolation order as noise().
+export function noiseRow(y: number, seed: number): (x: number) => number {
+  const iy = Math.floor(y), fy = smooth(y - iy);
+  let previous = NaN, a = 0, b = 0, c = 0, d = 0;
+  return x => {
+    const ix = Math.floor(x), fx = smooth(x - ix);
+    if (ix !== previous) {
+      const left = ix + seed * 57, right = ix + 1 + seed * 57;
+      a = hash(left, iy); b = hash(right, iy);
+      c = hash(left, iy + 1); d = hash(right, iy + 1);
+      previous = ix;
+    }
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  };
+}
+
 export type Pixels = ReturnType<typeof pixels>;
 /** A round-ended stroke in pixel space. */
 export const stroke = (p: Pixels, x0: number, y0: number, x1: number, y1: number, radius: number, color: string): void => {

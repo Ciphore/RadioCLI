@@ -18,6 +18,27 @@ scheduling and recorded delivery health. An available player does not establish 
 desktop session, system mixer, or scheduler is usable. See
 [Platforms](/docs/platforms) for runtime requirements and verified coverage.
 
+## Why is Node still running?
+
+Check the command line in your process viewer. Several RadioCLI features use Node.
+
+- **`radiocli agent-host`** owns playback for the terminal and shell. Run
+  `radiocli now` to check the station. Pause keeps the session available.
+  Use `radiocli stop` to end background playback or quit the terminal normally.
+  If a tune fails or an idle terminal crashes, an unused host exits after
+  two consecutive idle checks, 15 seconds apart. A playing or paused session
+  stays available for recovery.
+- **`radiocli mcp serve`** is a connection to an assistant. Each client can
+  open its own connection even when the radio is silent. Close the client
+  or disable its RadioCLI MCP entry to prevent automatic launches.
+  Stopping playback leaves these connections intact.
+- **Alarm Guard** can stay active until the next alarm. Check
+  `radiocli alarm doctor` and the [alarm controls](./alarms.mdx) before
+  changing scheduled playback.
+
+The [website demo](./demo.mdx) runs in your browser independently of the CLI.
+Use its Stop button to release the stream.
+
 ## Audio Continues After A TUI Crash
 
 Run `radiocli` again. The terminal reconnects to the existing playback owner and

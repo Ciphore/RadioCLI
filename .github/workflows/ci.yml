@@ -109,6 +109,9 @@ jobs:
         id: build
         run: npm run build
 
+      - name: Exercise receiver input, resize and slow output
+        run: node scripts/bench-interactive.mjs
+
       - name: MCP stdio smoke
         id: source-mcp
         run: npm run smoke:mcp
@@ -172,6 +175,44 @@ jobs:
           name: packed-${{ matrix.os }}-${{ matrix.node-version }}
           path: output/release-evidence/
           if-no-files-found: warn
+
+  rendering:
+    name: Terminal rendering report
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Check out comparison revision
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: comparison
+      - name: Measure base with the same harness
+        if: github.event_name == 'pull_request'
+        working-directory: comparison
+        run: |
+          npm ci && npm run build
+          cp ../scripts/bench-render.mjs scripts/
+          node scripts/bench-render.mjs --json > "$RUNNER_TEMP/base.json"
+      - name: Report timing and byte counts
+        run: |
+          args=()
+          if [[ -f "$RUNNER_TEMP/base.json" ]]; then args+=(--baseline "$RUNNER_TEMP/base.json"); fi
+          node scripts/bench-render.mjs --markdown "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sample terminal compatibility modes
+        run: |
+          for mode in "--colors=0 --ascii" "--colors=1" "--colors=2" "--colors=3 --transparent"; do
+            node scripts/bench-render.mjs $mode --frames=20 --markdown >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Replay experimental cell updates
+        run: node scripts/bench-diff.mjs
 
   receiver-node26:
     name: Receiver regression / Node 26 / ${{ matrix.os }}

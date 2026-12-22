@@ -1,5 +1,7 @@
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
+import {useStdout} from 'ink';
 import type {AppSettings, PlaybackState, Screen} from '../types.js';
+import {trackReceiverCadence} from './receiver-cadence.js';
 import {shouldAnimateReceiver, shouldResetReceiverPulse, type ReceiverPulseSnapshot} from './app-state.js';
 
 const LIVE_RECEIVER_PULSE_MS = 80;
@@ -27,6 +29,7 @@ export function ReceiverAnimationProvider({
   receiverStyle,
   reduceMotion
 }: ReceiverAnimationProviderProps): React.ReactElement {
+  const {stdout} = useStdout();
   const [pulse, setPulse] = useState(0);
   const pulseRef = useRef(0);
   const snapshotRef = useRef<ReceiverPulseSnapshot | null>(null);
@@ -70,6 +73,8 @@ export function ReceiverAnimationProvider({
 
     const intervalMs = LIVE_RECEIVER_PULSE_MS;
     const tickMs = reduceMotion ? 1000 : intervalMs;
+    const cadence = reduceMotion ? undefined : trackReceiverCadence(stdout, intervalMs);
+    let lastTick = 0;
     const startedAt = performance.now();
     const startingPulse = pulseRef.current;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -79,7 +84,18 @@ export function ReceiverAnimationProvider({
       const completedTicks = Math.floor(elapsed / tickMs);
       const delay = Math.max(1, (completedTicks + 1) * tickMs - elapsed);
       timer = setTimeout(() => {
-        const ticks = Math.max(1, Math.floor((performance.now() - startedAt) / tickMs));
+        // Poll on the existing clock. Never queue animation writes behind a
+        // congested stream or wait for drain on the input or game paths.
+        if (stdout.writableNeedDrain) {
+          schedule();
+          return;
+        }
+        const ticks = Math.floor((performance.now() - startedAt) / tickMs);
+        if (ticks - lastTick < (cadence?.stride() ?? 1)) {
+          schedule();
+          return;
+        }
+        lastTick = ticks;
         const nextFrame = Math.ceil(ticks * tickMs / intervalMs);
         setPulse(startingPulse + nextFrame);
         schedule();
@@ -88,9 +104,10 @@ export function ReceiverAnimationProvider({
 
     schedule();
     return () => {
+      cadence?.stop();
       if (timer) clearTimeout(timer);
     };
-  }, [playback.ready, playback.state, receiverStyle, reduceMotion, screen]);
+  }, [playback.ready, playback.state, receiverStyle, reduceMotion, screen, stdout]);
 
   return <ReceiverPulseContext.Provider value={resetPending ? 0 : pulse}>{children}</ReceiverPulseContext.Provider>;
 }

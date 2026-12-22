@@ -74,8 +74,14 @@ export function raster(g: Grid, grey = false) {
   };
   const flush = (): void => {
     const tone = (c: number): string => toHex(grey ? greyOf(c) : c);
+    // Reuse the four pixels and two RGB/count accumulators across the frame.
+    const q = new Int32Array(4);
+    const sums = new Int32Array(8);
+    const bare = [true, true];
+    const mean = (side: number): number => Math.round(sums[side * 4]! / sums[side * 4 + 3]!) << 16 | Math.round(sums[side * 4 + 1]! / sums[side * 4 + 3]!) << 8 | Math.round(sums[side * 4 + 2]! / sums[side * 4 + 3]!);
     for (let cy = 0; cy < g.h; cy++) for (let cx = 0; cx < g.w; cx++) {
-      const i = cy * 2 * w + cx * 2, q = [px[i]!, px[i + 1]!, px[i + w]!, px[i + w + 1]!];
+      const i = cy * 2 * w + cx * 2;
+      q[0] = px[i]!; q[1] = px[i + 1]!; q[2] = px[i + w]!; q[3] = px[i + w + 1]!;
       if (q[0] === q[1] && q[1] === q[2] && q[2] === q[3]) {
         if (q[0]! >= 0) { const c = tone(q[0]!); g.set(cx, cy, ' ', c, c); }
         continue;
@@ -87,8 +93,9 @@ export function raster(g: Grid, grey = false) {
         if (d > far) { far = d; a = m; b = n; }
       }
       const seedA = q[a]! < 0 ? PANEL : q[a]!, seedB = q[b]! < 0 ? PANEL : q[b]!;
-      let mask = 0, bare = [true, true];
-      const sums = new Float64Array(8);
+      let mask = 0;
+      bare[0] = bare[1] = true;
+      sums.fill(0);
       for (let m = 0; m < 4; m++) {
         const c = q[m]! < 0 ? PANEL : q[m]!, side = m === a ? 0 : m === b ? 1 : distance(c, seedA) <= distance(c, seedB) ? 0 : 1;
         if (side === 0) mask |= 1 << m;
@@ -96,7 +103,6 @@ export function raster(g: Grid, grey = false) {
         const at = side * 4;
         sums[at] = sums[at]! + (c >> 16); sums[at + 1] = sums[at + 1]! + (c >> 8 & 255); sums[at + 2] = sums[at + 2]! + (c & 255); sums[at + 3] = sums[at + 3]! + 1;
       }
-      const mean = (side: number): number => Math.round(sums[side * 4]! / sums[side * 4 + 3]!) << 16 | Math.round(sums[side * 4 + 1]! / sums[side * 4 + 3]!) << 8 | Math.round(sums[side * 4 + 2]! / sums[side * 4 + 3]!);
       // Keep the top-left pixel in the foreground so neighbouring cells choose the same family of glyphs.
       let front = 0;
       if (!(mask & 1)) { mask = ~mask & 15; front = 1; }

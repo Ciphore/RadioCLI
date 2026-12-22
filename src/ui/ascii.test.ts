@@ -21,6 +21,7 @@ describe('toAsciiSafe', () => {
   });
 
   it('maps favorite stars to ASCII marks', () => {
+    expect(toAsciiSafe('✦')).toBe('*');
     expect(toAsciiSafe('★ Favorite')).toBe('* Favorite');
     expect(toAsciiSafe('☆ Favorite')).toBe('o Favorite');
   });

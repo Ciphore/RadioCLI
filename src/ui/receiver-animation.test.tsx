@@ -3,6 +3,7 @@ import {Box, Text} from 'ink';
 import {cleanup, render} from 'ink-testing-library';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ListeningSession, PlaybackState, ReceiverStyle, Screen, Station} from '../types.js';
+import {recordRenderTime} from './receiver-cadence.js';
 import {ReceiverAnimationProvider, useReceiverPulse} from './receiver-animation.js';
 import {DisplayContext, resolveDisplayMode} from './display-context.js';
 import {useReceiverFrame} from './receiver-frame.js';
@@ -66,6 +67,63 @@ describe('ReceiverAnimationProvider', () => {
     expect(staticRenders).toBe(1);
     expect(receiverRenders).toBeGreaterThan(1);
     expect(view.lastFrame()).toContain('3');
+    act(() => view.unmount());
+  });
+
+  it('skips congested ticks, accepts UI changes and resumes at the elapsed phase', async () => {
+    vi.useFakeTimers();
+    const receiver = (label: string) => (
+      <ReceiverAnimationProvider screen="now-playing" playback={playing} receiverStyle="bounce" reduceMotion={false}>
+        <Box><Text>{label}</Text><Pulse /></Box>
+      </ReceiverAnimationProvider>
+    );
+    const view = renderReceiver(receiver('a'));
+    const output = Object.assign(view.stdout, {writableNeedDrain: true});
+    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    expect(view.frames).toHaveLength(1);
+    act(() => view.rerender(receiver('b')));
+    expect(view.lastFrame()).toBe('b0');
+    output.writableNeedDrain = false;
+    await act(async () => { await vi.advanceTimersByTimeAsync(80); });
+    expect(view.lastFrame()).toBe('b6');
+    output.writableNeedDrain = true;
+    act(() => view.unmount());
+    expect(output.listenerCount('drain')).toBe(0);
+  });
+
+  it('backs off only after sustained load, keeps elapsed phase and recovers gradually', async () => {
+    vi.useFakeTimers();
+    const view = renderReceiver(
+      <ReceiverAnimationProvider screen="now-playing" playback={playing} receiverStyle="bounce" reduceMotion={false}>
+        <Pulse />
+      </ReceiverAnimationProvider>
+    );
+    const advance = async (ms: number): Promise<void> => {
+      await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    };
+    const samples = (ms: number, count: number): void => {
+      for (let i = 0; i < count; i++) recordRenderTime(view.stdout, ms);
+    };
+    samples(120, 2);
+    await advance(80);
+    expect(view.lastFrame()).toBe('1');
+    samples(120, 1);
+    await advance(80);
+    expect(view.lastFrame()).toBe('1');
+    await advance(80);
+    expect(view.lastFrame()).toBe('3');
+    samples(120, 3);
+    samples(10, 7);
+    await advance(160);
+    expect(view.lastFrame()).toBe('3');
+    await advance(80);
+    expect(view.lastFrame()).toBe('6');
+    samples(10, 1);
+    await advance(160);
+    expect(view.lastFrame()).toBe('8');
+    samples(10, 8);
+    await advance(80);
+    expect(view.lastFrame()).toBe('9');
     act(() => view.unmount());
   });
 

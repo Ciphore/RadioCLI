@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { version } from '@/package.json';
 
 const tabs = [
@@ -17,7 +17,8 @@ const tabs = [
   'Platforms',
   'FAQ',
 ];
-const themes = ['green', 'amber', 'ice', 'ruby'];
+const themes = ['green', 'amber', 'ice', 'ruby'] as const;
+export const DemoTheme = createContext<(typeof themes)[number]>('green');
 
 export function Phosphor({ children, font }: { children: ReactNode; font: string }) {
   const [active, setActive] = useState(0);
@@ -26,16 +27,30 @@ export function Phosphor({ children, font }: { children: ReactNode; font: string
   const cycle = () => setTheme((i) => (i + 1) % themes.length);
   useEffect(() => {
     const sections = tabs.map((tab) => document.getElementById(tab.toLowerCase())!);
+    // Cache document positions so scrolling and Safari toolbar resizes don't
+    // force layout reads or change the active tab with the viewport height.
+    let offsets: number[] = [];
+    let bottom = 0;
     function update() {
-      const index = sections.findLastIndex(
-        (section) => section.getBoundingClientRect().top < Math.max(120, innerHeight * 0.35),
-      );
-      setActive(Math.max(index, 0));
+      const y = window.scrollY + 1;
+      const index = offsets.findLastIndex((offset) => offset <= y);
+      // On tall displays the final heading may never reach the header.
+      setActive(y + window.innerHeight >= bottom ? tabs.length - 1 : Math.max(0, index));
     }
-    update();
-    window.addEventListener('scroll', update);
+    function measure() {
+      bottom = document.documentElement.scrollHeight;
+      const margin = parseFloat(getComputedStyle(sections[0]!).scrollMarginTop);
+      offsets = sections.map((section) => section.getBoundingClientRect().top + window.scrollY - margin);
+      update();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    for (const section of sections) observer.observe(section);
+    measure();
+    window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
@@ -70,7 +85,9 @@ export function Phosphor({ children, font }: { children: ReactNode; font: string
                 : null;
       if (dest) {
         e.preventDefault();
-        document.getElementById(dest.toLowerCase())?.scrollIntoView();
+        const target = dest.toLowerCase();
+        if (window.location.hash === '#' + target) document.getElementById(target)?.scrollIntoView();
+        else window.location.hash = target;
       }
     }
     window.addEventListener('keydown', shortcuts);
@@ -93,7 +110,7 @@ export function Phosphor({ children, font }: { children: ReactNode; font: string
           </fieldset>
         </div>
       </header>
-      {children}
+      <DemoTheme.Provider value={themes[theme]}>{children}</DemoTheme.Provider>
       <div className="bar bot">
         <div className="wrap">
           <span>

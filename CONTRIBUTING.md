@@ -98,6 +98,75 @@ major screens, and receiver styles. Preserve Unicode captures. When rendering
 changes intentionally, describe the visible effect in the pull request and do
 not update snapshots merely to hide failures.
 
+### Rendering performance
+
+Run the same benchmark before and after a change on the same machine, with
+other CPU-intensive work paused. No terminal, audio player or network is needed.
+
+```bash
+npm run bench:terminal
+npm run bench:receivers
+npm run bench:games
+npm run bench:interactive
+npm run bench:terminal -- --colors=2 --ascii
+npm run bench:diff
+npm run bench:source
+npm run --silent bench:terminal -- --frames=240 --json
+npm run bench:memory
+```
+
+The terminal, receiver and game commands rebuild and measure the compiled CLI
+modules. Use `bench:source` for a quick source run with tsx. The loader can
+change scene timings, so compare results from the same mode.
+
+The terminal benchmark includes both suites. Each case warms up for 30 frames
+and measures 120 by default. It uses fixed scene times, seeded games and a
+persistent production Ink root with incremental updates, truecolor and the
+CLI's RTL output wrapper. Build time covers scene generation or game logic
+and drawing. Render time includes React, Ink layout and the write to a counting
+stream. Total p50 and p95 measure both stages together in milliseconds.
+Bytes per frame includes unchanged frames. Over-budget counts compare total
+time with the receiver interval or game tick. The clock runs uncapped, so these
+counts indicate throughput pressure, not observed frame drops. The benchmark
+excludes surrounding UI, terminal paint time and transport delays. Compare
+repeated runs instead of setting absolute timing thresholds in CI.
+
+Select plain, 16-color, 256-color or truecolor output with `--colors=0`
+through `--colors=3`. Add `--ascii` or `--transparent` independently.
+Baseline comparisons require matching display options and suites.
+
+`bench:interactive` drives the Ink input parser with 40 synthetic keypresses
+while Seattle Drizzle animates. It reports time to Ink composition, exercises
+six resizes and holds a write for 400 ms. It checks that a key still renders,
+the receiver adds no queued frames and animation resumes at elapsed time.
+It uses a simulated TTY on each CI platform. Terminal painting, ConPTY and
+the complete application are outside this measurement.
+
+On pull requests, the **Terminal rendering report** job runs the same harness
+against the base and proposed builds on one runner. The job summary reports
+relative changes in median time. Timings are informational. To reproduce
+locally, capture `--json` output with `npm run --silent bench:terminal -- --json > base.json`
+before a change, then run `npm run bench:terminal -- --markdown --baseline base.json`.
+
+The CLI keeps Ink as its only terminal writer. When stdout signals backpressure,
+the receiver skips decorative ticks and resumes at the current elapsed phase.
+For interactive displays, three consecutive Ink render times at or above
+70% of the current interval slow the receiver from 80 to 160 to 240 ms.
+Eight consecutive renders within half the next faster interval restore one
+step. These initial thresholds reserve time for input and writes. Reduced
+motion, game logic and input handling run independently. Cloud and water animation
+reuse the four corners of each noise square while scanning a row. This state
+expires with the row and holds no scene history.
+
+`bench:diff` is a standalone experiment. It compares sparse and whole-row
+updates for opaque truecolor frames with known single-column characters.
+The replay checks every cell against the source drawing in a headless xterm
+and asserts that unsupported input invalidates the retained frame. It also
+checks resizing and unchanged frames. It measures encoding alone and excludes
+Ink layout, the surrounding UI and physical terminal behavior. Keep this
+encoder isolated until cursor ownership, terminal recovery, accessibility
+and fallback behavior have been validated on real terminals.
+
 Receiver changes also run an isolated real-Ink memory regression in the normal
 test suite. For a longer accelerated soak (frames run without the 80 ms delay):
 

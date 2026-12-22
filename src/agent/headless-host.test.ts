@@ -107,6 +107,36 @@ function failHistory(method: typeof historyMethods[number], code = 'ENOSPC'): vo
   vi.spyOn(JsonLibraryStore.prototype, method).mockImplementation(() => {throw storageFailure(code);});
 }
 
+describe('headless host lifetime', () => {
+  it('releases an unused host even when clients poll status', async () => {
+    const {client, sessionPath} = await startHost();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await client.status();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.waitFor(() => expect(process.exit).toHaveBeenCalledWith(0));
+    expect(existsSync(sessionPath)).toBe(false);
+  });
+
+  it('closes after a failed tune with no terminal', async () => {
+    const {client, sessionPath} = await startHost();
+    vi.mocked(ProviderManager.prototype.resolve).mockRejectedValue(new Error('offline'));
+    await expect(client.call({type: 'play', station: first})).rejects.toThrow('offline');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.waitFor(() => expect(existsSync(sessionPath)).toBe(false));
+  });
+
+  it('keeps an idle terminal, then cleans up when its process disappears', async () => {
+    const {sessionPath} = await startHost();
+    const cli = (await connectRadioSession(sessionPath, {source: 'cli'}))!;
+    await cli.call({type: 'tui-attach', pid: 987654, clientId: randomUUID()});
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(existsSync(sessionPath)).toBe(true);
+    vi.mocked(process.kill).mockImplementation(() => { throw Object.assign(new Error('gone'), {code: 'ESRCH'}); });
+    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.waitFor(() => expect(existsSync(sessionPath)).toBe(false));
+  });
+});
+
 describe('headless host optional persistence', () => {
   it.each(['mpv', 'ffplay', 'vlc', 'airplay'] as const)('reattaches a crashed %s terminal to the same playback and queue while rejecting a second live view', async backend => {
     const {client, sessionPath} = await startHost();
@@ -125,6 +155,7 @@ describe('headless host optional persistence', () => {
       if (pid === oldPid && signal === 0) throw Object.assign(new Error('dead'), {code: 'ESRCH'});
       return true;
     });
+    await vi.advanceTimersByTimeAsync(45_000);
     expect((await cli.status()).owner).toBe('headless');
     const recovered = await cli.call({type: 'tui-attach', pid: process.pid, clientId: nextClient});
     expect(recovered).toMatchObject({ok: true, status: {owner: 'tui', playback: original.playback, station: first, queue: [first, second]}});

@@ -119,8 +119,8 @@ function asciiGlyph(code: number): string {
     return '.'; // ˙
   }
 
-  if (code === 0x2605) {
-    return '*'; // ★
+  if (code === 0x2605 || code === 0x2726) {
+    return '*'; // ★ ✦
   }
 
   if (code === 0x2606) {

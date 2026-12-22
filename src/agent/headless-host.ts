@@ -212,7 +212,17 @@ export async function runHeadlessAgentHost(options: {store?: JsonLibraryStore; w
     return result(`Audio output set to this device (${backend}).`);
   };
 
-  const dispatch = serializeRadioCommands(handle, {responsive: true});
+  const enqueue = serializeRadioCommands(handle, {responsive: true});
+  let pending = 0;
+  let idle = false;
+  const dispatch: typeof enqueue = async (command, permitted) => {
+    // Status probes alone should never keep a discarded host alive.
+    if (command.type === 'status') return enqueue(command, permitted);
+    idle = false;
+    pending++;
+    try { return await enqueue(command, permitted); }
+    finally { pending--; }
+  };
   const session = await startRadioSession((command, source) => dispatch(command, async () => {
     if (command.type.startsWith('tui-') && source !== 'cli') throw new Error('Terminal attachment requires a local CLI client.');
     if (source !== 'cli' && command.type !== 'status' && command.type !== 'alarm-preempt') {
@@ -231,6 +241,7 @@ export async function runHeadlessAgentHost(options: {store?: JsonLibraryStore; w
   const signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
   const shutdown = () => shutdownPromise ??= (async () => {
     shuttingDown = true;
+    clearInterval(idleCheck);
     cancelSleep?.();
     desktopSuspended = true;
     for (const signal of signals) process.removeListener(signal, onShutdown);
@@ -239,6 +250,16 @@ export async function runHeadlessAgentHost(options: {store?: JsonLibraryStore; w
     try { await engine.close(); } finally { await session.close(); await store.close(); }
   })();
   const onShutdown = () => { void shutdown().finally(() => process.exit(0)); };
+  // Allow startup, reconnects and quick desktop Stop/Play sequences. A terminal
+  // can disappear without detaching, so engine events alone cannot detect this.
+  const idleCheck = setInterval(() => {
+    if (shuttingDown) return;
+    const inactive = !pending && ['idle', 'stopped', 'error'].includes(player.getState().state)
+      && !engine.snapshot().tuningStation && !tuiPresent();
+    if (inactive && idle) onShutdown();
+    idle = inactive;
+  }, 15_000);
+  idleCheck.unref();
   for (const signal of signals) process.once(signal, onShutdown);
   await new Promise<void>(() => undefined);
 }

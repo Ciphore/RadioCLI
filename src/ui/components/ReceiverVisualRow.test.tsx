@@ -49,6 +49,12 @@ describe('receiver output boundary', () => {
     for (const size of sizes) await compare(style, size);
   });
 
+  it('matches Ink after merging adjacent 256-color palette entries', async () => {
+    for (const style of ['ultracode', 'seattle-drizzle', 'manhattan-harbor'] as const) {
+      await compare(style, sizes[0], false, 2);
+    }
+  });
+
   it.each([0, 1, 2, 3])('preserves scenery at color level %s with ASCII and transparent backgrounds', async level => {
     for (const style of ['manhattan-harbor', 'seattle-drizzle', 'golden-gate-live', 'alpine', 'flyover', 'planetarium', 'sumi-ocean'] as const) {
       for (const ascii of [false, true]) {
@@ -79,6 +85,34 @@ describe('receiver output boundary', () => {
       }
     }
     for (const color of colors) expect(color).toMatch(/^#([0-9a-f]{2})\1\1$/i);
+  });
+
+  it.each([0, 1, 2, 3])('matches Ink across style changes, Unicode and neighboring text at level %s', async level => {
+    const env = {FORCE_COLOR: String(level)};
+    await configureTerminalRenderer(env);
+    const display = resolveDisplayMode({}, env);
+    const color = '#0123ab';
+    const segments = [
+      {text: '█', color, bold: true},
+      {text: '⣿', color, backgroundColor: '#102030', bold: true},
+      {text: 'a', color: '#ff0022', backgroundColor: '#102030'},
+      {text: 'e\u0301界', color},
+      {text: '─', color, bold: true},
+      {text: '👩‍💻', color},
+      {text: 'Z', color}
+    ];
+    const row = {text: segments.map(segment => segment.text).join(''), color, segments};
+    const expected = renderToString(<Box width={13} backgroundColor={display.panel}>
+      <Text>{segments.map(({text, ...style}, key) => <Text key={key} {...style}>{text}</Text>)}</Text>
+      <Text>END</Text>
+    </Box>, {columns: 13});
+    const actual = renderToString(<DisplayContext.Provider value={display}>
+      <Box width={13} backgroundColor={display.panel}>
+        <ReceiverVisualRow row={row} width={10} ascii={false} backgroundColor={display.panel} />
+        <Text>END</Text>
+      </Box>
+    </DisplayContext.Provider>, {columns: 13});
+    expect(actual).toBe(expected);
   });
 
   it('respects a narrower parent clip without overwriting its neighbor', async () => {
