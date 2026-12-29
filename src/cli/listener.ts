@@ -1,13 +1,13 @@
 import {randomInt} from 'node:crypto';
 import type {AgentRadioService, AgentRuntime} from '../agent/service.js';
-import {connectRadioSession, type RadioSessionResult, type RadioSessionStatus} from '../agent/session.js';
-import {connectActiveAlarms} from '../alarms/active-session.js';
-import {JsonLibraryStore, stationKey} from '../storage/store.js';
-import {matchesStationId} from '../storage/station-identity.js';
+import type {RadioSessionResult, RadioSessionStatus} from '../agent/session-client.js';
+import {matchesStationId, stationKey} from '../storage/station-identity.js';
+import {sanitizeTerminalText} from '../safety.js';
 import type {ProviderManager} from '../providers/provider-manager.js';
 import type {SearchOptions, Station} from '../types.js';
 import {integerOption, parseListenerArgs, type ListenerCommand, type ParsedCommand} from './arguments.js';
-import {CliOutput, clean} from './output.js';
+
+const clean = (value: unknown): string => sanitizeTerminalText(value == null ? '' : String(value)) ?? '';
 
 export async function runListenerCommand(command: ListenerCommand, args: string[], runtime: AgentRuntime): Promise<void> {
   const parsed = parseListenerArgs(command, args);
@@ -19,9 +19,17 @@ export async function runListenerCommand(command: ListenerCommand, args: string[
     if (!flags.quiet) console.log(flags.json ? JSON.stringify(script) : script);
     return;
   }
+  const noWords = () => { if (words.length) throw new Error(`Unexpected argument: ${clean(words[0])}\nRun radiocli ${command} --help.`); };
+  if ((command === 'now' || command === 'status') && !options.has('--watch') && (flags.json || flags.quiet)) {
+    noWords();
+    const status = await readStatus();
+    if (!flags.quiet) console.log(JSON.stringify(status, null, 2));
+    return;
+  }
   const interactive = options.has('--pick') || options.has('--watch') ? await import('./interactive.js') : null;
   if (options.has('--pick')) interactive!.requireInteractive('--pick');
   if (options.has('--watch')) interactive!.requireInteractive('--watch');
+  const [{JsonLibraryStore}, {CliOutput}] = await Promise.all([import('../storage/store.js'), import('./output.js')]);
   const store = new JsonLibraryStore();
   const state = store.snapshot();
   let providersInstance: ProviderManager | undefined;
@@ -43,7 +51,6 @@ export async function runListenerCommand(command: ListenerCommand, args: string[
   const output = new CliOutput(flags, state.settings);
   const query = words.join(' ').trim();
   const filters = searchOptions(parsed);
-  const noWords = () => { if (words.length) throw new Error(`Unexpected argument: ${clean(words[0])}\nRun radiocli ${command} --help.`); };
   const finish = (result: Pick<RadioSessionResult, 'ok' | 'message'> & Partial<Pick<RadioSessionResult, 'status'>>, background = false) => {
     if (!result.ok && (output.mode !== 'json' || flags.quiet)) throw new Error(result.message);
     output.result(result, background);
@@ -106,6 +113,7 @@ export async function runListenerCommand(command: ListenerCommand, args: string[
     const selectingStation = query || ['--source', '--random', '--pick', '--country', '--language', '--codec', '--min-bitrate', '--limit'].some(option => options.has(option));
     const active = selectingStation ? null : await readStatus();
     if (active?.station && ['paused', 'playing', 'loading'].includes(active.playback.state)) {
+      const {connectActiveAlarms} = await import('../alarms/active-session.js');
       if ((await connectActiveAlarms()).length) throw new Error('An alarm is currently active. Dismiss or keep the alarm from its ringing controls before starting interactive playback.');
       if (active.playback.state === 'paused' && !options.has('--keep-playing')) finish(await (await getService()).control({type: 'resume'}, false), true);
       else finish({ok: true, message: `Kept current station ${active.station.name} (${active.playback.state}).`, status: active}, true);
@@ -182,6 +190,7 @@ export async function runListenerCommand(command: ListenerCommand, args: string[
 }
 
 async function readStatus(signal?: AbortSignal): Promise<RadioSessionStatus | null> {
+  const {connectRadioSession} = await import('../agent/session-client.js');
   const client = await connectRadioSession(undefined, {source: 'cli', signal});
   return client ? client.status() : null;
 }

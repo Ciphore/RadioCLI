@@ -1,8 +1,25 @@
-import { Star } from 'lucide-react';
 import type { ReceiverStyle } from '@/lib/receiver-meta';
 import { DemoTheme } from './phosphor';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { version } from '@/package.json';
+
+function StarIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width={15}
+      height={15}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+    </svg>
+  );
+}
 
 type Station = { name: string; url: string; meta: string };
 // Curated Radio Browser results keep the demo usable before a directory search.
@@ -422,7 +439,7 @@ export function LiveDemo({ styles }: { styles: { id: ReceiverStyle; name: string
                         aria-pressed={saved(item)}
                         onClick={() => favorite(item)}
                       >
-                        <Star size={15} fill={saved(item) ? 'currentColor' : 'none'} aria-hidden="true" />
+                        <StarIcon filled={saved(item)} />
                       </button>
                     </li>
                   ))}
@@ -486,7 +503,7 @@ export function LiveDemo({ styles }: { styles: { id: ReceiverStyle; name: string
                     aria-pressed={saved(station)}
                     onClick={() => favorite(station)}
                   >
-                    <Star size={15} fill={saved(station) ? 'currentColor' : 'none'} aria-hidden="true" />
+                    <StarIcon filled={saved(station)} />
                   </button>
                 )}
               </div>

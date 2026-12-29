@@ -56,8 +56,13 @@ export function isFastSingleCellWidth(value: string): boolean {
     const code = value.charCodeAt(i);
     if (
       (code >= 0x20 && code <= 0x7e) ||
-      (code >= 0x2500 && code <= 0x259f) ||
-      (code >= 0x2800 && code <= 0x28ff)
+      (code >= 0x2500 && code <= 0x25fc) ||
+      (code >= 0x2800 && code <= 0x28ff) ||
+      (code >= 0x2190 && code <= 0x2199) ||
+      code === 0x00b7 || code === 0x02d9 || code === 0x201e || code === 0x2022 ||
+      code === 0x2218 || code === 0x2219 || code === 0x2301 ||
+      code === 0x2605 || code === 0x2606 || code === 0x2726 || code === 0x2727 ||
+      code === 0x2733 || code === 0x2b24
     ) continue;
     return false;
   }

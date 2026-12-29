@@ -19,10 +19,10 @@ describe('lightweight CLI entry points', () => {
   it('loads help, version, command help and top-level completion without application subsystems', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const {runCommand} = await import('./cli.js');
-    for (const args of [['help'], ['help', '--all'], ['version'], ['setup', '--help'], ['doctor', '--help'], ['mcp', '--help'], ['play', '--help'], ['search', '--help'], ['_complete', 'p']]) {
+    for (const args of [['help'], ['help', '--all'], ['version'], ['setup', '--help'], ['doctor', '--help'], ['mcp', '--help'], ['play', '--help'], ['search', '--help'], ['_complete', 'p'], ['_complete', 'play', '--co'], ['completion', 'zsh']]) {
       await runCommand(args);
     }
-    expect(log).toHaveBeenCalledTimes(9);
+    expect(log).toHaveBeenCalledTimes(11);
     await expect(runCommand(['doctro'])).rejects.toThrow('Did you mean radiocli doctor?');
   });
 });

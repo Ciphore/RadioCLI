@@ -1,6 +1,6 @@
 import {airPlayPolicy} from '../player/airplay-policy.js';
 import {readSettingsWithoutMigration} from '../storage/read-settings.js';
-import {defaultLibraryPath} from '../storage/store.js';
+import {defaultLibraryPath} from '../storage/library-path.js';
 import type {AgentRuntime} from './service.js';
 import {AgentRadioService, stationForAgent} from './service.js';
 import {configureMcpIntegrations, mcpIntegrationReport, portableMcpConfig} from './mcp-install.js';

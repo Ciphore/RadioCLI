@@ -1,68 +1,38 @@
-import {createHash, randomBytes, randomUUID} from 'node:crypto';
+import {createHash, randomBytes} from 'node:crypto';
 import {parseRadioCommand, parseRadioRequest} from './command-schema.js';
-import {chmodSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
-import {Agent, createServer, request} from 'node:http';
-import {platformPaths} from '../platform/paths.js';
-import {dirname, join} from 'node:path';
-import type {AirPlayDevice, AppSettings, IcyNowPlaying, PlaybackDiagnostics, PlaybackState, Station} from '../types.js';
-import {isLoopbackHost, listenLoopback, type LoopbackHost} from '../platform/loopback.js';
+import {chmodSync, mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {dirname} from 'node:path';
+import {listenLoopback} from '../platform/loopback.js';
+import {
+  connectRadioSession,
+  processAlive,
+  radioSessionMayBeActive,
+  radioSessionPath,
+  removeIfOwned,
+  removeOwner,
+  type RadioSessionClient,
+  type RadioSessionCommand,
+  type RadioSessionResult,
+  type RadioSessionStatus,
+  type SessionClientOptions,
+  type SessionDiscovery
+} from './session-client.js';
 
-export type RadioSessionStatus = {
-  persistenceWarning?: string;
-  owner: 'tui' | 'headless';
-  playback: PlaybackState;
-  station: Station | null;
-  nowPlaying?: IcyNowPlaying | null;
-  queue: Station[];
-  output?: Pick<AppSettings, 'preferredBackend' | 'preferredAirPlayDevice'>;
-  tui?: {
-    tuningStation: Station | null;
-    message?: string;
-    focusNowPlaying?: number;
-    sleepUntil?: number | null;
-    diagnostics: PlaybackDiagnostics;
-    devices: AirPlayDevice[];
-    selectionRequired: boolean;
-    desktopMediaCompatible: boolean;
-  };
+export {
+  connectRadioSession,
+  radioSessionMayBeActive,
+  type RadioSessionClient,
+  type RadioSessionCommand,
+  type RadioSessionResult,
+  type RadioSessionStatus
 };
-
-export type RadioSessionCommand =
-  | {type: 'desktop-transport'; action: 'play' | 'pause' | 'toggle' | 'stop' | 'next' | 'previous'}
-  | {type: 'status'}
-  | {type: 'play'; station: Station; queue?: Station[]; openNowPlaying?: boolean; ifPlaying?: 'keep' | 'replace'; startPaused?: boolean}
-  | {type: 'tui-attach'; pid: number; clientId: string}
-  | {type: 'tui-detach'; clientId: string}
-  | {type: 'tui-cancel'}
-  | {type: 'tui-select'; station: Station; queue: Station[]}
-  | {type: 'tui-output'; deviceId: string | null}
-  | {type: 'tui-refresh'}
-  | {type: 'tui-sleep'; until: number | null}
-  | {type: 'tui-adjust-volume'; delta: number}
-  | {type: 'tui-toggle-muted'}
-  | {type: 'tui-toggle-pause'}
-  | {type: 'pause'}
-  | {type: 'resume'; restartStopped?: boolean}
-  | {type: 'stop'; retainSelection?: boolean}
-  | {type: 'alarm-preempt'}
-  | {type: 'next'; preservePause?: boolean; preserveStop?: boolean}
-  | {type: 'previous'; preservePause?: boolean; preserveStop?: boolean}
-  | {type: 'set-volume'; volume: number; unmute?: boolean; allowStopped?: boolean}
-  | {type: 'set-muted'; muted: boolean; allowStopped?: boolean}
-  | {type: 'set-favorite'; favorite: boolean; station?: Station}
-  | {type: 'airplay-list'}
-  | {type: 'airplay-select'; deviceId: string}
-  | {type: 'airplay-local'}
-  | {type: 'airplay-passcode'; code: string}
-  | {type: 'update-settings'; settings: Partial<Pick<AppSettings, 'theme' | 'receiverStyle' | 'agentControl'>>};
 
 /** The wire protocol accepts appearance/MCP preferences, never experimental-output consent. */
 export function allowedRadioSessionSettings(value: unknown): boolean {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     && Object.keys(value).every(key => ['theme', 'receiverStyle', 'agentControl'].includes(key));
 }
-
-export type RadioSessionResult = {ok: boolean; message: string; status: RadioSessionStatus; data?: AirPlayDevice[]};
 
 /** Resolve desktop intent at the owner queue boundary, after earlier commands
  * have completed. In particular, Play/PlayPause must not use a stale snapshot. */
@@ -151,16 +121,6 @@ function abortableControl<T>(work: Promise<T>, signal: AbortSignal): Promise<T> 
     void work.then(value => { signal.removeEventListener('abort', abort); resolve(value); }, error => { signal.removeEventListener('abort', abort); reject(error); });
   });
 }
-type Discovery = {version: 1; protocol?: 2; host: LoopbackHost; port: number; token: string; pid: number; createdAt: string};
-
-export type RadioSessionClient = {
-  call(command: RadioSessionCommand, requestId?: string): Promise<RadioSessionResult>;
-  status(): Promise<RadioSessionStatus>;
-  close?(): void;
-};
-
-type SessionClientOptions = {source?: 'agent' | 'cli'; signal?: AbortSignal; keepAlive?: boolean};
-
 /** Use queue: 'owner' only when handle submits directly to the owner's shared
  * serialized dispatcher. Other callers retain the session's own FIFO. */
 export async function startRadioSession(
@@ -234,7 +194,7 @@ export async function startRadioSession(
   });
   try {
     const address = await listenLoopback(server);
-    const discovery: Discovery = {
+    const discovery: SessionDiscovery = {
       version: 1,
       protocol: 2,
       host: address.host,
@@ -258,87 +218,6 @@ export async function startRadioSession(
     removeOwner(ownerPath, process.pid);
     await new Promise<void>(resolve => server.close(() => resolve()));
     throw error;
-  }
-}
-
-export async function connectRadioSession(filePath = radioSessionPath(), options: SessionClientOptions = {}): Promise<RadioSessionClient | null> {
-  options.signal?.throwIfAborted();
-  if (!existsSync(filePath)) return null;
-  let discovery: Discovery;
-  try {
-    discovery = JSON.parse(readFileSync(filePath, 'utf8')) as Discovery;
-    if (discovery.version !== 1 || !isLoopbackHost(discovery.host) || !Number.isInteger(discovery.port) || !discovery.token) {
-      throw new Error('invalid');
-    }
-  } catch {
-    rmSync(filePath, {force: true});
-    return null;
-  }
-  const httpAgent = options.keepAlive ? new Agent({keepAlive: true, keepAliveMsecs: 15_000, maxSockets: 4}) : undefined;
-  let cachedStatus: {etag: string; result: RadioSessionResult} | undefined;
-  const call = async (command: RadioSessionCommand, requestId = randomUUID()): Promise<RadioSessionResult> => {
-    const validated = parseRadioCommand(command);
-    const payload = JSON.stringify(discovery.protocol === 2 ? {version: 2, requestId, command: validated} : validated);
-    const headers: Record<string, string | number> = {
-      authorization: `Bearer ${discovery.token}`,
-      'x-radiocli-client': options.source ?? 'agent',
-      'content-type': 'application/json',
-      'content-length': Buffer.byteLength(payload)
-    };
-    if (command.type === 'status' && cachedStatus) headers['if-none-match'] = cachedStatus.etag;
-    return new Promise<RadioSessionResult>((resolve, reject) => {
-      const req = request({
-        host: discovery.host,
-        // Local control tokens must never be forwarded by an environment proxy.
-        agent: httpAgent ?? false,
-        signal: options.signal,
-        port: discovery.port,
-        path: '/command',
-        method: 'POST',
-        headers
-      }, res => {
-        if (res.statusCode === 304 && command.type === 'status' && cachedStatus) {
-          res.resume();
-          resolve(cachedStatus.result);
-          return;
-        }
-        let text = '';
-        res.setEncoding('utf8');
-        res.on('data', value => { text += String(value); if (Buffer.byteLength(text) > 8 * 1024 * 1024) res.destroy(new Error('RadioCLI response too large.')); });
-        res.once('error', reject);
-        res.on('end', () => {
-          try {
-            if (res.statusCode && res.statusCode < 300) {
-              const parsed = JSON.parse(text) as RadioSessionResult;
-              if (typeof parsed.ok !== 'boolean' || typeof parsed.message !== 'string' || !parsed.status?.playback || !Array.isArray(parsed.status.queue)) throw new Error('Invalid RadioCLI control response.');
-              if (command.type === 'status' && typeof res.headers.etag === 'string') {
-                cachedStatus = {etag: res.headers.etag, result: parsed};
-              }
-              resolve(parsed);
-            } else reject(new Error(parseError(text)));
-          } catch (error) { reject(error); }
-        });
-      });
-      req.once('error', reject);
-      const timeout = command.type === 'status' ? 5000 : ['stop', 'alarm-preempt'].includes(command.type) ? 15_000 : 120_000;
-      req.setTimeout(timeout, () => req.destroy(new Error(`RadioCLI control request timed out. Request ID: ${requestId}. Retry with the same ID to retrieve its outcome.`)));
-      req.end(payload);
-    });
-  };
-  try {
-    await call({type: 'status'});
-    options.signal?.throwIfAborted();
-    return {call, status: async () => (await call({type: 'status'})).status, close: httpAgent ? () => httpAgent.destroy() : undefined};
-  } catch {
-    httpAgent?.destroy();
-    options.signal?.throwIfAborted();
-    // A slow command does not prove that a playback host is dead. Retain both
-    // ownership records while its PID is alive so a second host cannot start.
-    if (!processAlive(discovery.pid)) {
-      removeIfOwned(filePath, discovery);
-      removeOwner(`${filePath}.owner`, discovery.pid);
-    }
-    return null;
   }
 }
 
@@ -366,23 +245,6 @@ export async function ensureRadioSession(start: () => Promise<void>, timeoutMs =
   }
 }
 
-function radioSessionPath(): string {
-  return join(runtimeDirectory(), 'agent-session.json');
-}
-
-/** Optional terminal recovery may fall back to inline playback only when no
- * live or unknown owner could already be using this library's audio session. */
-export function radioSessionMayBeActive(): boolean {
-  for (const path of [`${radioSessionPath()}.owner`, `${radioSessionPath()}.launch`, radioSessionPath()]) {
-    try {
-      const text = readFileSync(path, 'utf8');
-      const pid = path.endsWith('.json') ? (JSON.parse(text) as Discovery).pid : Number(text.trim());
-      if (!Number.isSafeInteger(pid) || pid <= 0 || processAlive(pid)) return true;
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return true; }
-  }
-  return false;
-}
-
 async function waitForSession(timeoutMs: number, options: SessionClientOptions): Promise<RadioSessionClient> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -404,10 +266,6 @@ function controlPollDelay(signal?: AbortSignal): Promise<void> {
   });
 }
 
-function runtimeDirectory(): string {
-  return platformPaths().runtime;
-}
-
 function acquireOwner(path: string): void {
   mkdirSync(dirname(path), {recursive: true, mode: 0o700});
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -426,30 +284,12 @@ function acquireOwner(path: string): void {
   throw new Error('Could not claim the RadioCLI playback session.');
 }
 
-function removeOwner(path: string, pid: number): void {
-  try {
-    if (Number(readFileSync(path, 'utf8').trim()) === pid) rmSync(path, {force: true});
-  } catch {}
-}
-
 function writePrivateJson(path: string, value: unknown): void {
   mkdirSync(dirname(path), {recursive: true, mode: 0o700});
   const temp = `${path}.tmp-${process.pid}-${randomBytes(6).toString('hex')}`;
   writeFileSync(temp, `${JSON.stringify(value)}\n`, {mode: 0o600});
   renameSync(temp, path);
   if (process.platform !== 'win32') chmodSync(path, 0o600);
-}
-
-function removeIfOwned(path: string, owner: Discovery): void {
-  try {
-    const current = JSON.parse(readFileSync(path, 'utf8')) as Partial<Discovery>;
-    if (current.pid === owner.pid && current.token === owner.token && current.port === owner.port) rmSync(path, {force: true});
-  } catch {}
-}
-
-function processAlive(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try { process.kill(pid, 0); return true; } catch (error) { return (error as NodeJS.ErrnoException).code === 'EPERM'; }
 }
 
 function readBody(req: import('node:http').IncomingMessage): Promise<string> {
@@ -463,13 +303,4 @@ function readBody(req: import('node:http').IncomingMessage): Promise<string> {
     req.on('end', () => resolve(body));
     req.on('error', reject);
   });
-}
-
-function parseError(text: string): string {
-  try {
-    const parsed = JSON.parse(text) as {error?: unknown};
-    return typeof parsed.error === 'string' ? parsed.error : 'RadioCLI control request failed.';
-  } catch {
-    return 'RadioCLI control request failed.';
-  }
 }

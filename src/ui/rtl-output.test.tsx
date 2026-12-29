@@ -344,10 +344,14 @@ it.each([
     written = '';
     act(() => view.rerender(receiver(125)));
     await view.waitUntilRenderFlush();
-    // A row that fills the terminal is rewritten with no erase after it, which would blank its last column; a shorter row still clears its tail.
-    const rewritten = [...written.matchAll(/\u001B\[1G([^\n]*)/gu)].map(match => match[1]!);
-    expect(rewritten.length).toBeGreaterThan(0);
-    for (const row of rewritten) expect(row.endsWith('\u001B[K')).toBe(displayWidth(stripVTControlCharacters(row)) < columns);
+    // Full-width rows must never emit erase-to-EOL (\x1b[K), which would blank the last column's background.
+    // Dirty-span updates address changed columns directly with CHA (\x1b[<col>G); non-spliced shorter rows keep \x1b[K.
+    expect(written).toMatch(/\u001B\[\d+G/u);
+    if (!transparent) expect(written).not.toContain('\u001B[K');
+    else {
+      const fullRows = [...written.matchAll(/\u001B\[1G([^\n]*)/gu)].map(match => match[1]!);
+      for (const row of fullRows) expect(row.endsWith('\u001B[K')).toBe(displayWidth(stripVTControlCharacters(row)) < columns);
+    }
     expect(written).not.toMatch(/\u001B\[(?:2[KJ]|3J)|RadioCLI receiver test|Stable footer/u);
   } finally {
     act(() => { view.unmount(); view.cleanup(); });
@@ -355,14 +359,40 @@ it.each([
   }
 });
 
+it('drops erase-to-EOL on full-width rewritten rows and keeps it on shorter rows', () => {
+  const sink = Object.assign(new PassThrough(), {isTTY: true, columns: 10, rows: 4});
+  let written = '';
+  sink.on('data', chunk => { written += String(chunk); });
+  const stream = rtlSafeOutput(sink as unknown as WriteStream);
+  stream.write('\u001B[1G1234567890\u001B[K\n\u001B[1G12345\u001B[K\n');
+  expect(written).toBe('\u001B[1G1234567890\n\u001B[1G12345\u001B[K\n');
+});
+
 describe('visual row splicing terminal equivalence', () => {
-  async function renderToTerminal(
-    element: (pulse: number, width: number) => React.ReactElement,
-    {columns, rows, color, ascii, transparent, splice}: {columns: number; rows: number; color: string; ascii: boolean; transparent: boolean; splice: boolean}
+  function snapshotTerminal(term: InstanceType<typeof xterm.Terminal>, columns: number, rows: number): string[] {
+    const snapshot: string[] = [];
+    for (let y = 0; y < rows; y++) {
+      const line = term.buffer.active.getLine(y);
+      for (let x = 0; x < columns; x++) {
+        const cell = line?.getCell(x);
+        const ch = cell?.getChars() || ' ';
+        const bg = `${cell?.getBgColorMode() ?? 0}:${cell?.getBgColor() ?? -1}`;
+        // Foreground & bold are visually inert on space glyphs (spliced path omits them).
+        const fg = ch === ' ' ? 'sp' : `${cell?.getFgColorMode() ?? 0}:${cell?.getFgColor() ?? -1}:${cell?.isBold() ? 1 : 0}`;
+        snapshot.push(`${y},${x}:${ch}|${fg}|${bg}`);
+      }
+    }
+    return snapshot;
+  }
+
+  async function renderSequenceToTerminal(
+    steps: Array<{columns: number; rows: number; element: React.ReactElement}>,
+    {color, ascii, transparent, splice}: {color: string; ascii: boolean; transparent: boolean; splice: boolean}
   ): Promise<string[]> {
-    const sink = Object.assign(new PassThrough(), {isTTY: true, columns, rows});
+    const first = steps[0]!;
+    const sink = Object.assign(new PassThrough(), {isTTY: true, columns: first.columns, rows: first.rows});
     const input = Object.assign(new PassThrough(), {isTTY: true, setRawMode: () => input});
-    const term = new xterm.Terminal({cols: columns, rows, allowProposedApi: true, convertEol: true});
+    const term = new xterm.Terminal({cols: first.columns, rows: first.rows, allowProposedApi: true, convertEol: true});
     const chunks: string[] = [];
     sink.on('data', chunk => { chunks.push(String(chunk)); });
     const display = resolveDisplayMode({asciiMode: ascii, transparentBackground: transparent}, {FORCE_COLOR: color});
@@ -371,32 +401,35 @@ describe('visual row splicing terminal equivalence', () => {
     let view!: ReturnType<typeof inkRender>;
     act(() => {
       view = inkRender(
-        <DisplayContext.Provider value={display}>{element(120, columns)}</DisplayContext.Provider>,
+        <DisplayContext.Provider value={display}>{first.element}</DisplayContext.Provider>,
         {stdout, stderr: sink as unknown as WriteStream, stdin: input as unknown as NodeJS.ReadStream,
           interactive: true, incrementalRendering: true, patchConsole: false, exitOnCtrlC: false, kittyKeyboard: {mode: 'disabled'}}
       );
     });
     try {
       await view.waitUntilRenderFlush();
-      for (const pulse of [121, 122]) {
-        act(() => view.rerender(<DisplayContext.Provider value={display}>{element(pulse, columns)}</DisplayContext.Provider>));
-        await view.waitUntilRenderFlush();
-      }
-      const data = chunks.join('');
-      await new Promise<void>(resolve => term.write(data, resolve));
-      const snapshot: string[] = [];
-      for (let y = 0; y < rows; y++) {
-        const line = term.buffer.active.getLine(y);
-        for (let x = 0; x < columns; x++) {
-          const cell = line?.getCell(x);
-          const ch = cell?.getChars() || ' ';
-          const bg = `${cell?.getBgColorMode() ?? 0}:${cell?.getBgColor() ?? -1}`;
-          // Foreground & bold are visually inert on space glyphs (spliced path omits them).
-          const fg = ch === ' ' ? 'sp' : `${cell?.getFgColorMode() ?? 0}:${cell?.getFgColor() ?? -1}:${cell?.isBold() ? 1 : 0}`;
-          snapshot.push(`${y},${x}:${ch}|${fg}|${bg}`);
+      const flush = async () => {
+        if (!chunks.length) return;
+        const data = chunks.splice(0).join('');
+        await new Promise<void>(resolve => term.write(data, resolve));
+      };
+      await flush();
+      let currentCols = first.columns;
+      let currentRows = first.rows;
+      for (let i = 1; i < steps.length; i++) {
+        const step = steps[i]!;
+        if (step.columns !== currentCols || step.rows !== currentRows) {
+          sink.columns = step.columns;
+          sink.rows = step.rows;
+          term.resize(step.columns, step.rows);
+          currentCols = step.columns;
+          currentRows = step.rows;
         }
+        act(() => view.rerender(<DisplayContext.Provider value={display}>{step.element}</DisplayContext.Provider>));
+        await view.waitUntilRenderFlush();
+        await flush();
       }
-      return snapshot;
+      return snapshotTerminal(term, currentCols, currentRows);
     } finally {
       act(() => { view.unmount(); view.cleanup(); });
       term.dispose();
@@ -410,16 +443,24 @@ describe('visual row splicing terminal equivalence', () => {
     {name: '256-color bordered', color: '2', ascii: false, transparent: false, style: 'manhattan-harbor' as const},
     {name: '16-color transparent', color: '1', ascii: false, transparent: true, style: 'starfield' as const},
     {name: 'no-color', color: '0', ascii: false, transparent: true, style: 'ultracode' as const},
-    {name: 'ASCII truecolor', color: '3', ascii: true, transparent: false, style: 'ultracode' as const}
+    {name: 'ASCII truecolor', color: '3', ascii: true, transparent: false, style: 'flyover' as const},
+    {name: 'full-bleed truecolor', color: '3', ascii: false, transparent: false, style: 'bounce' as const}
   ])('produces identical terminal cells to unspliced Ink for $name', async ({color, ascii, transparent, style}) => {
     const columns = 76;
     const rows = 14;
-    const renderView = (pulse: number, width: number) => {
-      const display = resolveDisplayMode({asciiMode: ascii, transparentBackground: transparent}, {FORCE_COLOR: color});
-      const innerWidth = width - 4;
-      const visualRows = buildVisualizer(style, pulse, innerWidth, rows - 4, props.station, props.playback, 'green', 'standard', {nowMs: 1766000000000 + pulse * 80}, display.colorLevel);
-      return (
-        <Box borderStyle={ascii ? 'classic' : 'round'} borderColor="#74f28a" backgroundColor={display.panel} flexDirection="column" paddingX={1} width={width} height={rows}>
+    const display = resolveDisplayMode({asciiMode: ascii, transparentBackground: transparent}, {FORCE_COLOR: color});
+    const fullBleed = style === 'bounce';
+    const steps = [120, 121, 122, 123, 124, 125].map(pulse => {
+      const innerWidth = fullBleed ? columns : columns - 4;
+      const visualRows = buildVisualizer(style, pulse, innerWidth, fullBleed ? rows : rows - 4, props.station, props.playback, 'green', 'standard', {nowMs: 1766000000000 + pulse * 80}, display.colorLevel);
+      const element = fullBleed ? (
+        <Box flexDirection="column" width={columns} height={rows} backgroundColor={display.panel}>
+          {visualRows.map((row, index) => (
+            <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={ascii} backgroundColor={display.panel} />
+          ))}
+        </Box>
+      ) : (
+        <Box borderStyle={ascii ? 'classic' : 'round'} borderColor="#74f28a" backgroundColor={display.panel} flexDirection="column" paddingX={1} width={columns} height={rows}>
           <Text bold>Header {pulse}</Text>
           {visualRows.map((row, index) => (
             <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={ascii} backgroundColor={display.panel} />
@@ -427,9 +468,58 @@ describe('visual row splicing terminal equivalence', () => {
           <Text>Footer</Text>
         </Box>
       );
+      return {columns, rows, element};
+    });
+    const spliced = await renderSequenceToTerminal(steps, {color, ascii, transparent, splice: true});
+    const unspliced = await renderSequenceToTerminal(steps, {color, ascii, transparent, splice: false});
+    expect(spliced).toEqual(unspliced);
+  });
+
+  it('stays cell-identical across modal overlay, height shrink/regrow, narrow box shrink, RTL text, and resize', async () => {
+    const display = resolveDisplayMode({asciiMode: false, transparentBackground: false}, {FORCE_COLOR: '3'});
+    const makePanel = (pulse: number, boxWidth: number, boxHeight: number, header = `Header ${pulse}`) => {
+      const innerWidth = boxWidth - 4;
+      const visualRows = buildVisualizer('seattle-drizzle', pulse, innerWidth, boxHeight - 4, props.station, props.playback, 'green', 'standard', {nowMs: 1766000000000 + pulse * 80}, 3);
+      return (
+        <Box borderStyle="round" borderColor="#74f28a" backgroundColor={display.panel} flexDirection="column" paddingX={1} width={boxWidth} height={boxHeight}>
+          <Text bold>{header}</Text>
+          {visualRows.map((row, index) => (
+            <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={false} backgroundColor={display.panel} />
+          ))}
+          <Text>Footer</Text>
+        </Box>
+      );
     };
-    const spliced = await renderToTerminal(renderView, {columns, rows, color, ascii, transparent, splice: true});
-    const unspliced = await renderToTerminal(renderView, {columns, rows, color, ascii, transparent, splice: false});
+    const modal = (
+      <Box flexDirection="column" width={76} height={14} backgroundColor={display.panel}>
+        <Text>Modal overlay replacing visualizer rows</Text>
+        <Text>Press Esc to close</Text>
+      </Box>
+    );
+    const steps = [
+      {columns: 76, rows: 14, element: makePanel(10, 76, 14)},
+      {columns: 76, rows: 14, element: makePanel(11, 76, 14)},
+      // Modal overwrites visual rows, then dismisses back to animated panel.
+      {columns: 76, rows: 14, element: modal},
+      {columns: 76, rows: 14, element: makePanel(12, 76, 14)},
+      {columns: 76, rows: 14, element: makePanel(13, 76, 14)},
+      // Narrower box inside wide terminal (exercises erase-to-EOL tail tracking).
+      {columns: 76, rows: 14, element: makePanel(14, 56, 14)},
+      {columns: 76, rows: 14, element: makePanel(15, 56, 14)},
+      {columns: 76, rows: 14, element: makePanel(16, 44, 14)},
+      // Height shrink then regrow (exercises eraseLines recovery).
+      {columns: 76, rows: 14, element: makePanel(17, 76, 9)},
+      {columns: 76, rows: 14, element: makePanel(18, 76, 9)},
+      {columns: 76, rows: 14, element: makePanel(19, 76, 14)},
+      // RTL station title appears then returns to LTR.
+      {columns: 76, rows: 14, element: makePanel(20, 76, 14, reportedName)},
+      {columns: 76, rows: 14, element: makePanel(21, 76, 14)},
+      // Terminal resize mid-animation.
+      {columns: 60, rows: 12, element: makePanel(22, 60, 12)},
+      {columns: 60, rows: 12, element: makePanel(23, 60, 12)}
+    ];
+    const spliced = await renderSequenceToTerminal(steps, {color: '3', ascii: false, transparent: false, splice: true});
+    const unspliced = await renderSequenceToTerminal(steps, {color: '3', ascii: false, transparent: false, splice: false});
     expect(spliced).toEqual(unspliced);
   });
 });

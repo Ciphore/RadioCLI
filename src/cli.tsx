@@ -72,7 +72,7 @@ export async function runCommand(args: string[]): Promise<void> {
     if (rest.length > 1 && ['play', 'favorite', 'unfavorite', 'preset'].includes(rest[0]!)) {
       try {
         // Completion is read-only, including when a library needs repair.
-        const {defaultLibraryPath} = await import('./storage/store.js');
+        const {defaultLibraryPath} = await import('./storage/library-path.js');
         const library = JSON.parse(readFileSync(defaultLibraryPath(), 'utf8')) as {presets?: {name?: unknown}[]};
         if (Array.isArray(library.presets)) presets = library.presets.flatMap(preset => typeof preset?.name === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(preset.name) ? [preset.name] : []);
       } catch { /* Completion must remain quiet when storage is unavailable. */ }

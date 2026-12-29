@@ -79,7 +79,8 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
     let active: Preview[] = [];
     let disposed = false;
     let rafId = 0;
-    let draw: typeof import('@/lib/receiver-canvas').drawReceiver | undefined;
+    let draw: typeof import('@/lib/receiver-worker-client').renderReceiverAsync | undefined;
+    let release: typeof import('@/lib/receiver-worker-client').releaseReceiverCanvas | undefined;
     let loading = false;
 
     const paint = (item: Preview, force = false) => {
@@ -128,9 +129,10 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
       if (active.length) rafId = requestAnimationFrame(tick);
       if (visible.size && !draw && !loading) {
         loading = true;
-        void import('@/lib/receiver-canvas').then(module => {
+        void import('@/lib/receiver-worker-client').then(module => {
           if (disposed) return;
-          draw = module.drawReceiver;
+          draw = module.renderReceiverAsync;
+          release = module.releaseReceiverCanvas;
           sync();
         });
       }
@@ -170,7 +172,10 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
       if (rafId) cancelAnimationFrame(rafId);
       const now = performance.now();
       for (const item of active) item.elapsed += Math.min(250, Math.max(0, now - item.updated));
-      for (const item of previews) elapsedRef.current.set(item.style, item.elapsed);
+      for (const item of previews) {
+        elapsedRef.current.set(item.style, item.elapsed);
+        release?.(item.canvas);
+      }
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
       cleanups.forEach(cleanup => cleanup());

@@ -18,6 +18,10 @@ export function migrateStationIdentity(station: Station): Station {
   return {...station, id: customStationId(station.streamUrl), legacyIds: [...new Set([...(station.legacyIds ?? []), station.id])]};
 }
 
+export function stationKey(station: Station): string {
+  return `${station.provider}:${migrateStationIdentity(station).id}`;
+}
+
 export function matchesStationId(station: Station, id: string): boolean {
   const normalized = id.replace(new RegExp(`^${station.provider}:`), '');
   return station.id === normalized || Boolean(station.legacyIds?.includes(normalized));

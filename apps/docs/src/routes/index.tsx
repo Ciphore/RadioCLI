@@ -349,6 +349,7 @@ function HomePage() {
               <ProductDemo
                 height={836}
                 poster="/demo/web/radiocli-codex-birdsong.webp"
+                preferredSrc="/demo/web/radiocli-codex-birdsong.webm"
                 src="/demo/radiocli-codex-birdsong.mp4"
                 label="An AI assistant finding and playing a birdsong station through RadioCLI"
               />

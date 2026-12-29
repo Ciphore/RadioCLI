@@ -1,6 +1,5 @@
-import {platformPaths} from '../platform/paths.js';
 import {assertStorageWritable} from '../platform/storage.js';
-import {chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync, renameSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -22,11 +21,14 @@ import {
 } from '../types.js';
 import {canonicalizeAlarmTime, canonicalizeIsoWeekdays, canonicalizeTimeZone} from '../alarms/schedule.js';
 import {migrateReceiverStyle} from '../ui/visualizers/receiver-style-registry.js';
-import {migrateStationIdentity} from './station-identity.js';
+import {migrateStationIdentity, stationKey} from './station-identity.js';
+import {defaultLibraryPath, storageError} from './library-path.js';
 import {stationSchema} from './station-schema.js';
 import {acquireFileLock} from './file-lock.js';
 import {replaceFileSync} from './replace-file.js';
 import {definedFields} from '../settings-patch.js';
+
+export {defaultLibraryPath, stationKey};
 
 
 const defaultMediaKeys = {
@@ -897,10 +899,6 @@ export class JsonLibraryStore {
   }
 }
 
-export function stationKey(station: Station): string {
-  return `${station.provider}:${migrateStationIdentity(station).id}`;
-}
-
 // Only recover the exact two-key files emitted by the partial-update bug.
 // Unknown versions, selections and other malformed files still fail closed.
 function missingPreferenceField(value: unknown, fallback: string, expected: string): boolean {
@@ -946,22 +944,6 @@ function recoverActiveListeningSessionInState(state: LibraryState): LibraryState
       ? started + Math.max(0, active.listenedSeconds) * 1000
       : Date.now();
   return finishActiveListeningSessionInState(state, new Date(recoveredEnd));
-}
-
-export function defaultLibraryPath(options: Parameters<typeof platformPaths>[0] = {}): string {
-  const {library, legacyLibrary} = platformPaths(options);
-  for (const filePath of [library, legacyLibrary]) {
-    try {
-      statSync(filePath);
-      return filePath;
-    } catch (error) {
-      // A permission failure must not select an older library or empty defaults.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw storageError('read the RadioCLI library', error);
-      }
-    }
-  }
-  return library;
 }
 
 function resolveUserPath(requestedPath: string): string {
@@ -1113,26 +1095,6 @@ function acquireStoreLock(filePath: string): () => void {
   }
   try { return acquireFileLock(lockPath); }
   catch (error) { throw storageError('lock the RadioCLI library', error); }
-}
-
-class LibraryStorageError extends Error {
-  readonly code?: string;
-  readonly errno?: number;
-
-  constructor(operation: string, cause: unknown) {
-    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
-    const detail = typeof code === 'string' && /^[A-Z][A-Z0-9_]+$/.test(code) ? ` (${code})` : '';
-    super(code === 'EBUSY'
-      ? 'The RadioCLI library is busy. Retry after the other writer finishes, or set RADIOCLI_HOME to a private writable directory. If no RadioCLI process is running, a crash left its lock behind: run radiocli check for the library location and remove the .lock folder beside it.'
-      : `Unable to ${operation}${detail}. Check storage permissions or set RADIOCLI_HOME to a private writable directory.`, {cause});
-    this.name = 'LibraryStorageError';
-    this.code = code;
-    this.errno = (cause as NodeJS.ErrnoException | undefined)?.errno;
-  }
-}
-
-function storageError(operation: string, cause: unknown): LibraryStorageError {
-  return cause instanceof LibraryStorageError ? cause : new LibraryStorageError(operation, cause);
 }
 
 function normalizePresetName(name: string): string {
