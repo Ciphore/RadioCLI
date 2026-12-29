@@ -228,37 +228,67 @@ const nightDrive = fine(s => {
 // Curtains of light over a dark ridge and a still lake: sharp along their lower hem, fading upward, and folded by the wind.
 const aurora = fine(s => {
   const {r, W, H, t, accent} = s;
-  const green = [0x3d, 0xff, 0x9a], crown = [(accent >> 16) * 0.5 + 0x60, (accent >> 8 & 255) * 0.5 + 0x25, (accent & 255) * 0.5 + 0x7f], hem = [0xd8, 0xff, 0xe9];
+  const gR = 0x3d, gG = 0xff, gB = 0x9a;
+  const cR = (accent >> 16) * 0.5 + 0x60, cG = (accent >> 8 & 255) * 0.5 + 0x25, cB = (accent & 255) * 0.5 + 0x7f;
+  const hR = 0xd8, hG = 0xff, hB = 0xe9;
   const shore = Math.round(H * 0.74);
   const ridgeAt = (x: number): number => shore - H * (0.06 + 0.09 * noise(x * 0.022, 3) + 0.05 * noise(x * 0.08, 7));
   const fir = (x: number): number => { const tree = Math.floor(x / 5), lean = Math.abs(x % 5 - 2); return hash(tree, 9) > 0.45 ? Math.max(0, (1.6 + 2.2 * hash(tree, 8)) * H / 28 - lean * (1 + hash(tree, 8))) : 0; };
-  const skyTone = (y: number): number => blend(0x02040c, 0x0a1830, y / shore);
-  const curtain = (x: number, y: number): [number, number, number] => {
-    // Three curtains at different heights; each is a row of fine rays, every one with its own brightness.
-    let red = 0, grn = 0, blu = 0;
+  const skyRows = Array.from({length: shore}, (_, y) => blend(0x02040c, 0x0a1830, y / shore));
+  const invH03 = 1 / (H * 0.3);
+  const waveDx = Array.from({length: Math.max(0, H - shore)}, (_, dy) => {
+    const y = shore + dy;
+    return Math.sin(y * 1.7 + t * 2) * 3 + Math.sin(y * 4.1 - t * 1.3);
+  });
+  // Sheet quantities that depend only on x and t; hoist out of the inner y loop for sky rows.
+  const baseY0 = new Float64Array(3), decay0 = new Float64Array(3), amp0 = new Float64Array(3);
+  for (let x = 0; x < W; x++) {
+    const ridgeY = ridgeAt(x);
+    const land = ridgeY - fir(x);
     for (let sheet = 0; sheet < 3; sheet++) {
       const fold = noise(x * 0.0175 + sheet * 9, t * 0.11 + sheet) + 0.35 * Math.sin(x * 0.045 + t * 0.5 + sheet * 2);
-      const above = H * (0.3 + sheet * 0.12) + (fold - 0.6) * H * 0.34 - y;
-      if (above < -1.5) continue;
       const ray = 0.25 + 0.75 * noise(x * 0.42 + sheet * 31 + fold * 6, t * 0.9 + sheet * 5) ** 1.4;
-      const strength = (above < 0 ? 1 + above / 1.5 : Math.exp(-above / (H * (0.16 + 0.2 * ray)))) * ray * (0.5 + 0.5 * noise(x * 0.01 + sheet, t * 0.2 + 40)) * (0.95 - sheet * 0.2);
-      const high = clamp(above / (H * 0.3)), low = clamp(1 - above / 1.6) * 0.6;
-      red += ((green[0]! * (1 - high) + crown[0]! * high) * (1 - low) + hem[0]! * low) * strength;
-      grn += ((green[1]! * (1 - high) + crown[1]! * high) * (1 - low) + hem[1]! * low) * strength;
-      blu += ((green[2]! * (1 - high) + crown[2]! * high) * (1 - low) + hem[2]! * low) * strength;
+      baseY0[sheet] = H * (0.3 + sheet * 0.12) + (fold - 0.6) * H * 0.34;
+      decay0[sheet] = 1 / (H * (0.16 + 0.2 * ray));
+      amp0[sheet] = ray * (0.5 + 0.5 * noise(x * 0.01 + sheet, t * 0.2 + 40)) * (0.95 - sheet * 0.2);
     }
-    return [red, grn, blu];
-  };
-  for (let x = 0; x < W; x++) {
-    const land = ridgeAt(x) - fir(x);
-    for (let y = 0; y < H; y++) {
-      if (y >= land && y < shore) { r.set(x, y, y < ridgeAt(x) ? 0x020507 : 0x04080c); continue; }
+    for (let y = 0; y < shore; y++) {
+      if (y >= land) { r.set(x, y, y < ridgeY ? 0x020507 : 0x04080c); continue; }
+      let red = 0, grn = 0, blu = 0;
+      for (let sheet = 0; sheet < 3; sheet++) {
+        const above = baseY0[sheet]! - y;
+        if (above < -1.5) continue;
+        const strength = (above < 0 ? 1 + above / 1.5 : Math.exp(-above * decay0[sheet]!)) * amp0[sheet]!;
+        const high = clamp(above * invH03), low = clamp(1 - above / 1.6) * 0.6;
+        const invHigh = 1 - high, invLow = 1 - low;
+        red += ((gR * invHigh + cR * high) * invLow + hR * low) * strength;
+        grn += ((gG * invHigh + cG * high) * invLow + hG * low) * strength;
+        blu += ((gB * invHigh + cB * high) * invLow + hB * low) * strength;
+      }
+      const most = Math.max(red, grn, blu);
+      const sky = skyRows[y]!;
+      const star = hash(x, y * 3.3) > 0.99 ? blend(sky, 0xffffff, 0.3 + 0.5 * tri(t * 0.3 + hash(y, x))) : sky;
+      r.set(x, y, most < 4 ? star : blend(star, Math.min(255, red) << 16 | Math.min(255, grn) << 8 | Math.min(255, blu), clamp(most / 150)));
+    }
+    for (let y = shore; y < H; y++) {
       // The lake repeats the sky upside down, squeezed, and broken by ripples.
-      const mirrored = y >= shore, sy = mirrored ? shore - (y - shore) * 2.2 - 2 : y, sx = mirrored ? x + Math.sin(y * 1.7 + t * 2) * 3 + Math.sin(y * 4.1 - t * 1.3) : x;
-      if (mirrored && sy >= ridgeAt(sx) - fir(Math.round(sx))) { r.set(x, y, 0x040810); continue; }
-      const [red, grn, blu] = curtain(sx, sy), dim = mirrored ? 0.55 : 1, most = Math.max(red, grn, blu);
-      const star = !mirrored && hash(x, y * 3.3) > 0.99 ? blend(skyTone(y), 0xffffff, 0.3 + 0.5 * tri(t * 0.3 + hash(y, x))) : mirrored ? 0x050b18 : skyTone(y);
-      r.set(x, y, most < 4 ? star : blend(star, Math.min(255, red) << 16 | Math.min(255, grn) << 8 | Math.min(255, blu), clamp(most / 150) * dim));
+      const sy = shore - (y - shore) * 2.2 - 2, sx = x + waveDx[y - shore]!;
+      if (sy >= ridgeAt(sx) - fir(Math.round(sx))) { r.set(x, y, 0x040810); continue; }
+      let red = 0, grn = 0, blu = 0;
+      for (let sheet = 0; sheet < 3; sheet++) {
+        const fold = noise(sx * 0.0175 + sheet * 9, t * 0.11 + sheet) + 0.35 * Math.sin(sx * 0.045 + t * 0.5 + sheet * 2);
+        const above = H * (0.3 + sheet * 0.12) + (fold - 0.6) * H * 0.34 - sy;
+        if (above < -1.5) continue;
+        const ray = 0.25 + 0.75 * noise(sx * 0.42 + sheet * 31 + fold * 6, t * 0.9 + sheet * 5) ** 1.4;
+        const strength = (above < 0 ? 1 + above / 1.5 : Math.exp(-above / (H * (0.16 + 0.2 * ray)))) * ray * (0.5 + 0.5 * noise(sx * 0.01 + sheet, t * 0.2 + 40)) * (0.95 - sheet * 0.2);
+        const high = clamp(above * invH03), low = clamp(1 - above / 1.6) * 0.6;
+        const invHigh = 1 - high, invLow = 1 - low;
+        red += ((gR * invHigh + cR * high) * invLow + hR * low) * strength;
+        grn += ((gG * invHigh + cG * high) * invLow + hG * low) * strength;
+        blu += ((gB * invHigh + cB * high) * invLow + hB * low) * strength;
+      }
+      const most = Math.max(red, grn, blu);
+      r.set(x, y, most < 4 ? 0x050b18 : blend(0x050b18, Math.min(255, red) << 16 | Math.min(255, grn) << 8 | Math.min(255, blu), clamp(most / 150) * 0.55));
     }
     if (hash(x, 77) > 0.985) r.mix(x, shore - 1, 0xffd98a, 0.9);
   }

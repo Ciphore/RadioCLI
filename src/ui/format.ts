@@ -27,6 +27,12 @@ export function stationTags(station: Station): string {
 
 export function truncate(value: string, length: number): string {
   const maxWidth = Math.max(0, length);
+  if (isFastSingleCellWidth(value)) {
+    if (value.length <= maxWidth) return value;
+    if (maxWidth === 0) return '';
+    if (maxWidth === 1) return '…';
+    return `${value.slice(0, maxWidth - 1)}…`;
+  }
   if (displayWidth(value) <= maxWidth) {
     return value;
   }
@@ -45,7 +51,21 @@ export function truncate(value: string, length: number): string {
   return `${result}…`;
 }
 
+export function isFastSingleCellWidth(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (
+      (code >= 0x20 && code <= 0x7e) ||
+      (code >= 0x2500 && code <= 0x259f) ||
+      (code >= 0x2800 && code <= 0x28ff)
+    ) continue;
+    return false;
+  }
+  return true;
+}
+
 export function displayWidth(value: string): number {
+  if (isFastSingleCellWidth(value)) return value.length;
   if (rendererWidth) return rendererWidth(value);
   let width = 0;
   for (const grapheme of graphemes(value)) {
@@ -63,6 +83,7 @@ export function sliceDisplay(value: string, start: number, length: number): stri
   const safeStart = Math.max(0, Math.floor(start));
   const safeLength = Math.max(0, Math.floor(length));
   if (safeLength === 0) return '';
+  if (isFastSingleCellWidth(value)) return value.slice(safeStart, safeStart + safeLength);
 
   let skippedWidth = 0;
   let outputWidth = 0;

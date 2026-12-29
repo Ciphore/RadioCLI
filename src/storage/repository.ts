@@ -195,9 +195,12 @@ const {dirname} = require('node:path');
     try { if (store.refresh()) parentPort.postMessage({state: store.snapshot()}); }
     catch (error) { parentPort.postMessage({error: errorValue(error)}); }
   };
-  try { watcher = watch(dirname(workerData.filePath), {persistent: false}, () => { queue = queue.catch(() => {}).then(refresh); }); }
-  catch { /* Missing folders and platforms without watchers use the revision fallback. */ }
-  const timer = setInterval(() => { queue = queue.catch(() => {}).then(refresh); }, 1000);
+  let watched = false;
+  try {
+    watcher = watch(dirname(workerData.filePath), {persistent: false}, () => { queue = queue.catch(() => {}).then(refresh); });
+    watched = true;
+  } catch { /* Missing folders and platforms without watchers use the revision fallback. */ }
+  const timer = setInterval(() => { queue = queue.catch(() => {}).then(refresh); }, watched ? 5000 : 1000);
   timer.unref();
   parentPort.on('message', request => {
     queue = queue.catch(() => {}).then(async () => {

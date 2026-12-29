@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {memo, useMemo} from 'react';
 import {Box, Text} from 'ink';
 import type {Screen, ThemeName} from '../../types.js';
 import {panelBorder, textMuted, themeAccent} from '../theme.js';
@@ -18,7 +18,7 @@ type TopTabsProps = {
   backendLabel: string;
 };
 
-export function TopTabs({tabs, active, theme, width, backendLabel}: TopTabsProps): React.ReactElement {
+export const TopTabs = memo(function TopTabs({tabs, active, theme, width, backendLabel}: TopTabsProps): React.ReactElement {
   const accent = themeAccent(theme);
   const {app: background, ascii} = useDisplay();
   const box = ascii
@@ -29,13 +29,19 @@ export function TopTabs({tabs, active, theme, width, backendLabel}: TopTabsProps
   const bodyWidth = Math.max(1, width - 4);
   const titlePrefixWidth = 2 + brand.length + 1;
   const titleRuleWidth = Math.max(0, width - titlePrefixWidth - 1);
-  const allTabsWidth = tabsWidth(tabs.map(tab => ({type: 'tab' as const, tab})));
-  const rightWidth = displayWidth(rightText);
-  const canShowRight = bodyWidth - allTabsWidth - rightWidth >= 1;
-  const tabsAvailableWidth = Math.max(1, bodyWidth - (canShowRight ? rightWidth + 1 : 0));
-  const visibleTabs = fitTabs(tabs, active, tabsAvailableWidth);
-  const visibleTabsWidth = tabsWidth(visibleTabs);
-  const tabPaddingWidth = Math.max(0, bodyWidth - visibleTabsWidth - (canShowRight ? rightWidth : 0));
+  const {canShowRight, visibleTabs, tabPaddingWidth} = useMemo(() => {
+    const allTabsWidth = tabsWidth(tabs.map(tab => ({type: 'tab' as const, tab})));
+    const rightWidth = displayWidth(rightText);
+    const showRight = bodyWidth - allTabsWidth - rightWidth >= 1;
+    const tabsAvailableWidth = Math.max(1, bodyWidth - (showRight ? rightWidth + 1 : 0));
+    const fitted = fitTabs(tabs, active, tabsAvailableWidth);
+    const fittedWidth = tabsWidth(fitted);
+    return {
+      canShowRight: showRight,
+      visibleTabs: fitted,
+      tabPaddingWidth: Math.max(0, bodyWidth - fittedWidth - (showRight ? rightWidth : 0))
+    };
+  }, [tabs, active, bodyWidth, rightText]);
 
   return (
     <Box flexDirection="column" backgroundColor={background} width={width} aria-label={`RadioCLI. Tabs: ${tabs.map(tab => `${tab.label}${tab.screen === active ? ' (selected)' : ''}`).join(', ')}. Audio output: ${backendLabel}.`}>
@@ -69,7 +75,7 @@ export function TopTabs({tabs, active, theme, width, backendLabel}: TopTabsProps
       </Text>
     </Box>
   );
-}
+});
 
 type TabSegment =
   | {type: 'tab'; tab: TopTab}

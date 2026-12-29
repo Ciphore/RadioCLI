@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Box, Text} from 'ink';
 import type {Country, ThemeName} from '../../types.js';
 import {Menu, Pointer} from '../components/Menu.js';
@@ -33,7 +33,10 @@ export function CountriesScreen({
 }: CountriesProps): React.ReactElement {
   const window = visibleWindow(countries, selected, pageSize);
   const rowWidth = Math.max(24, width - 2);
-  const countWidth = Math.max(12, Math.min(22, Math.max(...countries.map(country => `${country.stationCount.toLocaleString()} stations`.length), 12)));
+  const countWidth = useMemo(
+    () => Math.max(12, Math.min(22, Math.max(...countries.map(country => `${country.stationCount.toLocaleString()} stations`.length), 12))),
+    [countries]
+  );
   // Keep the metadata column fixed while the viewport scrolls. Forty-two cells
   // accommodates long directory names such as Lao People's Democratic Republic
   // plus its country code, while narrow terminals still receive a bounded row.

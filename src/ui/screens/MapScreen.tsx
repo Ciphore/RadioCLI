@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Box, Text} from 'ink';
 import type {Country, ThemeName} from '../../types.js';
 import {mapLand, mapWater, textMuted, themeAccent, themeContributionColors} from '../theme.js';
@@ -36,10 +36,16 @@ export function MapScreen({
   const {ascii} = useDisplay();
   const asciify = (value: string): string => (ascii ? toAsciiSafe(value) : value);
   const contentWidth = Math.max(52, width - 2);
-  const topCountries = Array.from(countries).sort((a, b) => b.stationCount - a.stationCount).slice(0, mode === 'full' ? 10 : 6);
+  const topCountries = useMemo(
+    () => Array.from(countries).sort((a, b) => b.stationCount - a.stationCount).slice(0, mode === 'full' ? 10 : 6),
+    [countries, mode]
+  );
   const selectedCountry = countries[selected];
   const window = visibleWindow(countries, selected, pageSize);
-  const graph = buildWorldMap(countries, selectedCountry, mode, contentWidth);
+  const graph = useMemo(
+    () => buildWorldMap(countries, selectedCountry, mode, contentWidth),
+    [countries, selectedCountry, mode, contentWidth]
+  );
   const topWidth = mode === 'full' ? 50 : contentWidth;
   const listWidth = Math.max(28, Math.min(contentWidth - topWidth - 4, 56));
 

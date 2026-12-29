@@ -56,12 +56,11 @@ export function NowPlayingScreen({
   width,
   height
 }: NowPlayingProps): React.ReactElement {
-  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
-  const {panel: panelBackground, ascii, screenReader, colorLevel} = useDisplay();
+  const {panel: panelBackground, ascii, screenReader} = useDisplay();
   // In ASCII mode route every rendered string through the glyph mapper so no
   // braille, block, box-drawing, or punctuation (·, ★) leaks to the terminal.
   const a = (value: string): string => (ascii ? toAsciiSafe(value) : value);
-  const stationTracks = recentTracksForStation(trackHistory, station, 3);
+  const stationTracks = showDiagnostics ? recentTracksForStation(trackHistory, station, 3) : [];
   const accent = themeAccent(theme);
   const panelWidth = Math.max(62, width);
   const panelHeight = Math.max(10, height);
@@ -75,7 +74,6 @@ export function NowPlayingScreen({
     panelHeight - (showDiagnostics ? 10 : 5) - visualizerGutterRows,
     innerWidth
   );
-  const visualRows = screenReader ? [] : buildVisualizer(receiverStyle, pulse, innerWidth, visualHeight, station, playback, theme, 'standard', data, colorLevel);
   const receiverState = playback.state.toUpperCase();
   const identityWidth = Math.max(8, innerWidth - displayWidth(receiverState) - 2);
   const stationIdentity = receiverStationIdentity(station, identityWidth);
@@ -114,11 +112,18 @@ export function NowPlayingScreen({
           </Box>
           <Text color={accent} aria-label={`Playback: ${playback.state}, ${playback.muted ? 'muted' : `volume ${playback.volume}`}`}>{receiverState}</Text>
         </Box>
-        {!screenReader ? <Box marginTop={visualizerGutterRows} flexDirection="column" flexShrink={1} overflow="hidden" aria-hidden>
-          {visualRows.map((row, index) => (
-            <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={ascii} backgroundColor={panelBackground} />
-          ))}
-        </Box> : null}
+        {!screenReader ? (
+          <NowPlayingVisualizer
+            receiverStyle={receiverStyle}
+            station={station}
+            playback={playback}
+            theme={theme}
+            listeningSessions={listeningSessions}
+            innerWidth={innerWidth}
+            visualHeight={visualHeight}
+            gutterRows={visualizerGutterRows}
+          />
+        ) : null}
         <Box marginTop={visualizerGutterRows} justifyContent="space-between" width={innerWidth} flexShrink={0}>
           <Text color={metadata?.title ? accent : textMuted} aria-label={metadata?.title ? `Track: ${metadata.title}` : undefined}>{a(metadataLine)}</Text>
           <Text color={favorite ? 'yellow' : textMuted} aria-label={favorite ? 'Favorite' : 'Not a favorite'}>{a(favoriteText)}</Text>
@@ -144,6 +149,38 @@ export function NowPlayingScreen({
           </Box>
         ) : null}
       </Box>
+    </Box>
+  );
+}
+
+/** Isolates 80 ms animation pulses so header, metadata, and diagnostics stay untouched. */
+function NowPlayingVisualizer({
+  receiverStyle,
+  station,
+  playback,
+  theme,
+  listeningSessions,
+  innerWidth,
+  visualHeight,
+  gutterRows
+}: {
+  receiverStyle: ReceiverStyle;
+  station: Station | null;
+  playback: PlaybackState;
+  theme: ThemeName;
+  listeningSessions?: ListeningSession[];
+  innerWidth: number;
+  visualHeight: number;
+  gutterRows: number;
+}): React.ReactElement {
+  const {pulse, data} = useReceiverFrame(receiverStyle, station, playback, listeningSessions);
+  const {panel: panelBackground, ascii, colorLevel} = useDisplay();
+  const visualRows = buildVisualizer(receiverStyle, pulse, innerWidth, visualHeight, station, playback, theme, 'standard', data, colorLevel);
+  return (
+    <Box marginTop={gutterRows} flexDirection="column" flexShrink={1} overflow="hidden" aria-hidden>
+      {visualRows.map((row, index) => (
+        <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={ascii} backgroundColor={panelBackground} />
+      ))}
     </Box>
   );
 }

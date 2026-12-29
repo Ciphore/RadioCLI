@@ -62,7 +62,12 @@ function field(entry: string, key: string): string {
 async function parseIcecast(xml: string, signal?: AbortSignal): Promise<Station[]> {
   const stations = new Map<string, Station>();
   let count = 0;
-  for (const entry of xml.split('<entry>').slice(1)) {
+  let pos = xml.indexOf('<entry>');
+  while (pos !== -1) {
+    const bodyStart = pos + 7;
+    const next = xml.indexOf('<entry>', bodyStart);
+    const entry = next === -1 ? xml.slice(bodyStart) : xml.slice(bodyStart, next);
+    pos = next;
     if (++count % 500 === 0) { await yieldTurn(); signal?.throwIfAborted(); }
     const streamUrl = stream(field(entry, 'listen_url'));
     if (!streamUrl || stations.has(streamUrl)) continue;

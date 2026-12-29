@@ -115,21 +115,34 @@ const fireworksSkyline: Builder = (pulse, width, height, theme) => {
       tone: palette[Math.floor(hash(n, 4) * palette.length)]!, second: palette[Math.floor(hash(n, 5) * palette.length)]!, size: p.ph * (0.2 + 0.16 * hash(n, 6)), age: t - n * 0.55});
   }
   // Each burst lights the smoke around it, so the sky itself brightens and dims.
-  const glow = (x: number, y: number): [number, string] => {
+  const activeGlows = shells.flatMap(shell => {
+    const burst = shell.age - 0.9;
+    if (burst < 0 || burst > 1.6) return [];
+    return [{x: shell.x, apex: shell.apex, tone: shell.tone, invSpan: 1 / (shell.size * shell.size * 2.2), power: (1 - burst / 1.6) ** 2}];
+  });
+  let glowLit = 0, glowTone = '#000000';
+  const sampleGlow = (x: number, y: number): void => {
     let best = 0, tone = '#000000';
-    for (const shell of shells) {
-      const burst = shell.age - 0.9;
-      if (burst < 0 || burst > 1.6) continue;
-      const lit = Math.exp(-(((x - shell.x) ** 2 + ((y - shell.apex) * 1.2) ** 2) / (shell.size * shell.size * 2.2))) * (1 - burst / 1.6) ** 2;
+    for (const shell of activeGlows) {
+      const dx = x - shell.x, dy = (y - shell.apex) * 1.2;
+      const lit = Math.exp(-(dx * dx + dy * dy) * shell.invSpan) * shell.power;
       if (lit > best) { best = lit; tone = shell.tone; }
     }
-    return [best, tone];
+    glowLit = best;
+    glowTone = tone;
   };
-  const sky = (y: number): string => mix(c('#04050e'), c('#141233'), (y / shore) ** 1.5);
-  for (let y = 0; y < shore; y++) for (let x = 0; x < p.pw; x++) { const [lit, tone] = glow(x, y); p.px(x, y, lit > 0.03 ? mix(sky(y), tone, lit * 0.3) : sky(y)); }
+  const skyTop = c('#04050e'), skyBot = c('#141233');
+  const skyRows = Array.from({length: shore}, (_, y) => mix(skyTop, skyBot, (y / shore) ** 1.5));
+  for (let y = 0; y < shore; y++) {
+    const base = skyRows[y]!;
+    for (let x = 0; x < p.pw; x++) {
+      sampleGlow(x, y);
+      p.px(x, y, glowLit > 0.03 ? mix(base, glowTone, glowLit * 0.3) : base);
+    }
+  }
   const spark = (x: number, y: number, tone: string, strength: number): void => {
     const px = Math.round(x), py = Math.round(y);
-    if (py >= 0 && py < shore && strength > 0.05) p.px(px, py, mix(p.at(px, py) ?? sky(py), tone, clamp(strength)));
+    if (py >= 0 && py < shore && strength > 0.05) p.px(px, py, mix(p.at(px, py) ?? skyRows[py]!, tone, clamp(strength)));
   };
   for (const shell of shells) {
     if (shell.age < 0.9) {
@@ -141,17 +154,20 @@ const fireworksSkyline: Builder = (pulse, width, height, theme) => {
     if (age > life) continue;
     const reach = shell.size * (1 - Math.exp(-age * 3.2)), fade = (1 - age / life) ** 1.3;
     const rays = shell.kind === 1 ? 30 : 46;
+    const headTone = mix(shell.tone, '#ffffff', 0.6);
     for (let ray = 0; ray < rays; ray++) {
       const a = ray / rays * TAU + hash(ray, shell.x) * (shell.kind === 1 ? 0 : 0.25);
+      const ca = Math.cos(a) * 1.25, sa = Math.sin(a);
       // Peony: filled with sparks at every radius. Ring: one shell. Willow: long drooping tails. Crackle: late white flashes.
       const layers = shell.kind === 0 ? 3 : 1;
       for (let layer = 0; layer < layers; layer++) {
         const r = reach * (shell.kind === 0 ? (layer + 1) / 3 * (0.8 + 0.2 * hash(ray, layer)) : 1);
         const droop = age * age * p.ph * (shell.kind === 2 ? 0.12 : 0.045);
         const tails = shell.kind === 2 ? 7 : 3;
+        const bodyTone = layer % 2 ? shell.second : shell.tone;
         for (let tail = 0; tail < tails; tail++) {
           const back = 1 - tail * (shell.kind === 2 ? 0.07 : 0.05);
-          spark(shell.x + Math.cos(a) * r * back * 1.25, shell.apex + Math.sin(a) * r * back + droop * back * back, tail ? (layer % 2 ? shell.second : shell.tone) : mix(shell.tone, '#ffffff', 0.6), fade * (1 - tail / tails));
+          spark(shell.x + ca * r * back, shell.apex + sa * r * back + droop * back * back, tail ? bodyTone : headTone, fade * (1 - tail / tails));
         }
       }
     }
@@ -162,18 +178,24 @@ const fireworksSkyline: Builder = (pulse, width, height, theme) => {
     }
   }
   // The city: a dark wall with its lights on and one clock tower counting past midnight.
+  const litPane = c('#ffd77a'), wallBase = c('#07080f'), riverBase = c('#05060f');
   for (let x = 0, n = 0; x < p.pw; n++) {
     const wide = 4 + Math.floor(hash(n, 21) * 6), tall = Math.round(p.ph * (0.1 + 0.26 * hash(n, 22) ** 1.5));
-    for (let dx = 0; dx < wide && x + dx < p.pw; dx++) for (let y = shore - tall; y < shore; y++) {
-      const pane = dx % 2 === 1 && (shore - y) % 2 === 0 && hash(n * 17 + dx, y) > 0.5;
-      const [lit, tone] = glow(x + dx, shore - tall);
-      p.px(x + dx, y, pane ? c('#ffd77a') : mix(c('#07080f'), tone, y === shore - tall ? lit * 0.7 : lit * 0.12));
+    const roofY = shore - tall;
+    for (let dx = 0; dx < wide && x + dx < p.pw; dx++) {
+      sampleGlow(x + dx, roofY);
+      const roofColor = mix(wallBase, glowTone, glowLit * 0.7);
+      const bodyColor = mix(wallBase, glowTone, glowLit * 0.12);
+      for (let y = roofY; y < shore; y++) {
+        const pane = dx % 2 === 1 && (shore - y) % 2 === 0 && hash(n * 17 + dx, y) > 0.5;
+        p.px(x + dx, y, pane ? litPane : y === roofY ? roofColor : bodyColor);
+      }
     }
     x += wide + 1;
   }
   for (let y = shore; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
     const reach = y - shore, source = p.at(x + Math.round(Math.sin(y * 2.3 + t * 2.2 + x * 0.25) * (0.5 + reach * 0.2)), shore - 2 - reach * 3);
-    p.px(x, y, mix(c('#05060f'), source ?? c('#05060f'), noise(x * 0.5 + t * 0.8, y * 1.9, 5) > 0.45 ? 0.55 : 0.22));
+    p.px(x, y, mix(riverBase, source ?? riverBase, noise(x * 0.5 + t * 0.8, y * 1.9, 5) > 0.45 ? 0.55 : 0.22));
   }
   p.flush();
   return g.finish();

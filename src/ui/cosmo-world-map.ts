@@ -101,27 +101,34 @@ function buildCosmoMapRows(width: number, height: number): string[] {
 
   const pixelWidth = width * 2;
   const pixelHeight = height * 4;
-  const mask: boolean[][] = [];
+  const mask = new Uint8Array(pixelHeight * pixelWidth);
+  const rowPolygons: typeof cosmoLandPolygons = [];
 
   for (let py = 0; py < pixelHeight; py += 1) {
     const lat = 90 - ((py + 0.5) / pixelHeight) * 180;
-    const row: boolean[] = [];
-
+    rowPolygons.length = 0;
+    for (let i = 0; i < cosmoLandPolygons.length; i += 1) {
+      const poly = cosmoLandPolygons[i]!;
+      const bbox = poly[0];
+      if (lat >= bbox[1] && lat <= bbox[3]) rowPolygons.push(poly);
+    }
+    if (rowPolygons.length === 0) continue;
+    const rowOffset = py * pixelWidth;
     for (let px = 0; px < pixelWidth; px += 1) {
       const lon = -180 + ((px + 0.5) / pixelWidth) * 360;
-      row.push(isCosmoLand(lat, lon));
+      if (isCosmoLandIn(rowPolygons, lat, lon)) mask[rowOffset + px] = 1;
     }
-
-    mask.push(row);
   }
 
   const rows: string[] = [];
   for (let cy = 0; cy < height; cy += 1) {
     let row = '';
+    const baseY = cy * 4;
     for (let cx = 0; cx < width; cx += 1) {
       let bits = 0;
+      const baseX = cx * 2;
       for (const [sr, sc, bit] of brailleBits) {
-        if (mask[cy * 4 + sr]?.[cx * 2 + sc]) {
+        if (mask[(baseY + sr) * pixelWidth + baseX + sc]) {
           bits |= bit;
         }
       }
@@ -142,21 +149,22 @@ function buildCosmoMapRows(width: number, height: number): string[] {
   return rows;
 }
 
-function isCosmoLand(lat: number, lon: number): boolean {
-  for (const [bbox, rings] of cosmoLandPolygons) {
-    const [minX, minY, maxX, maxY] = bbox;
-    if (lon < minX || lon > maxX || lat < minY || lat > maxY) {
-      continue;
-    }
+function isCosmoLandIn(polygons: typeof cosmoLandPolygons, lat: number, lon: number): boolean {
+  for (let i = 0; i < polygons.length; i += 1) {
+    const [bbox, rings] = polygons[i]!;
+    if (lon < bbox[0] || lon > bbox[2]) continue;
 
-    const [outer, ...holes] = rings;
-    if (!outer || !pointInRing(lon, lat, outer)) {
-      continue;
-    }
+    const outer = rings[0];
+    if (!outer || !pointInRing(lon, lat, outer)) continue;
 
-    if (holes.some(hole => pointInRing(lon, lat, hole))) {
-      continue;
+    let inHole = false;
+    for (let h = 1; h < rings.length; h += 1) {
+      if (pointInRing(lon, lat, rings[h]!)) {
+        inHole = true;
+        break;
+      }
     }
+    if (inHole) continue;
 
     return true;
   }

@@ -1,9 +1,14 @@
 node_modules/
 dist/
 apps/docs/.next/
+apps/docs/.output/
+apps/docs/.tanstack/
+apps/docs/.nitro/
 apps/docs/.source/
 apps/docs/.generated/
+apps/docs/dist/
 apps/docs/out/
+apps/docs/src/routeTree.gen.ts
 .playwright-cli/
 output/
 .env

@@ -172,17 +172,31 @@ export function microPlaybackControlsText(playbackBackend?: string): string {
   return 'space pause · +/- volume · ,/. station';
 }
 
+const legendLayoutCache = new Map<string, string[]>();
+const maxLegendLayoutCacheEntries = 64;
+
 export function balancedFooterLegendRows(pageText: string, globalText: string, width: number, rowCount = 2, lastRowReservedWidth = 0): string[] {
   const safeWidth = Math.max(1, width);
   const safeRowCount = Math.max(1, rowCount);
+  const key = `${safeWidth}|${safeRowCount}|${lastRowReservedWidth}|${globalText}|${pageText}`;
+  const cached = legendLayoutCache.get(key);
+  if (cached) return [...cached];
   const rowWidths = Array.from({length:safeRowCount},(_,index)=>index===safeRowCount-1?Math.max(1,safeWidth-lastRowReservedWidth):safeWidth);
   const pageTokens = footerTokens(pageText).map(compactLegendToken);
   const globalTokens = footerTokens(globalText).map(compactLegendToken);
   const regular = fitLegendRows(pageTokens, globalTokens, rowWidths);
   const compressed = fitLegendRows(pageTokens, globalTokens.map(compactGlobalToken), rowWidths);
-  if (regular && (!compressed || regular.retainedPageTokens >= compressed.retainedPageTokens)) return regular.rows;
-  if (compressed) return compressed.rows;
-  return packWholeTokens(globalTokens.map(compactGlobalToken), rowWidths);
+  const rows = regular && (!compressed || regular.retainedPageTokens >= compressed.retainedPageTokens)
+    ? regular.rows
+    : compressed
+      ? compressed.rows
+      : packWholeTokens(globalTokens.map(compactGlobalToken), rowWidths);
+  legendLayoutCache.set(key, rows);
+  if (legendLayoutCache.size > maxLegendLayoutCacheEntries) {
+    const oldest = legendLayoutCache.keys().next().value;
+    if (oldest) legendLayoutCache.delete(oldest);
+  }
+  return [...rows];
 }
 
 export function microShortcutFooterText(pageText: string, width: number): string {

@@ -3,6 +3,7 @@ import {PassThrough} from 'node:stream';
 import type {WriteStream} from 'node:tty';
 import {pathToFileURL} from 'node:url';
 import {stripVTControlCharacters} from 'node:util';
+import xterm from '@xterm/headless';
 import {act, type ComponentProps} from 'react';
 import {Box, Text, render as inkRender, renderToString} from 'ink';
 import {cleanup, render} from 'ink-testing-library';
@@ -352,4 +353,83 @@ it.each([
     act(() => { view.unmount(); view.cleanup(); });
     input.destroy(); sink.destroy();
   }
+});
+
+describe('visual row splicing terminal equivalence', () => {
+  async function renderToTerminal(
+    element: (pulse: number, width: number) => React.ReactElement,
+    {columns, rows, color, ascii, transparent, splice}: {columns: number; rows: number; color: string; ascii: boolean; transparent: boolean; splice: boolean}
+  ): Promise<string[]> {
+    const sink = Object.assign(new PassThrough(), {isTTY: true, columns, rows});
+    const input = Object.assign(new PassThrough(), {isTTY: true, setRawMode: () => input});
+    const term = new xterm.Terminal({cols: columns, rows, allowProposedApi: true, convertEol: true});
+    const chunks: string[] = [];
+    sink.on('data', chunk => { chunks.push(String(chunk)); });
+    const display = resolveDisplayMode({asciiMode: ascii, transparentBackground: transparent}, {FORCE_COLOR: color});
+    inkChalk.level = display.colorLevel;
+    const stdout = splice ? rtlSafeOutput(sink as unknown as WriteStream) : (sink as unknown as WriteStream);
+    let view!: ReturnType<typeof inkRender>;
+    act(() => {
+      view = inkRender(
+        <DisplayContext.Provider value={display}>{element(120, columns)}</DisplayContext.Provider>,
+        {stdout, stderr: sink as unknown as WriteStream, stdin: input as unknown as NodeJS.ReadStream,
+          interactive: true, incrementalRendering: true, patchConsole: false, exitOnCtrlC: false, kittyKeyboard: {mode: 'disabled'}}
+      );
+    });
+    try {
+      await view.waitUntilRenderFlush();
+      for (const pulse of [121, 122]) {
+        act(() => view.rerender(<DisplayContext.Provider value={display}>{element(pulse, columns)}</DisplayContext.Provider>));
+        await view.waitUntilRenderFlush();
+      }
+      const data = chunks.join('');
+      await new Promise<void>(resolve => term.write(data, resolve));
+      const snapshot: string[] = [];
+      for (let y = 0; y < rows; y++) {
+        const line = term.buffer.active.getLine(y);
+        for (let x = 0; x < columns; x++) {
+          const cell = line?.getCell(x);
+          const ch = cell?.getChars() || ' ';
+          const bg = `${cell?.getBgColorMode() ?? 0}:${cell?.getBgColor() ?? -1}`;
+          // Foreground & bold are visually inert on space glyphs (spliced path omits them).
+          const fg = ch === ' ' ? 'sp' : `${cell?.getFgColorMode() ?? 0}:${cell?.getFgColor() ?? -1}:${cell?.isBold() ? 1 : 0}`;
+          snapshot.push(`${y},${x}:${ch}|${fg}|${bg}`);
+        }
+      }
+      return snapshot;
+    } finally {
+      act(() => { view.unmount(); view.cleanup(); });
+      term.dispose();
+      input.destroy();
+      sink.destroy();
+    }
+  }
+
+  it.each([
+    {name: 'truecolor bordered', color: '3', ascii: false, transparent: false, style: 'seattle-drizzle' as const},
+    {name: '256-color bordered', color: '2', ascii: false, transparent: false, style: 'manhattan-harbor' as const},
+    {name: '16-color transparent', color: '1', ascii: false, transparent: true, style: 'starfield' as const},
+    {name: 'no-color', color: '0', ascii: false, transparent: true, style: 'ultracode' as const},
+    {name: 'ASCII truecolor', color: '3', ascii: true, transparent: false, style: 'ultracode' as const}
+  ])('produces identical terminal cells to unspliced Ink for $name', async ({color, ascii, transparent, style}) => {
+    const columns = 76;
+    const rows = 14;
+    const renderView = (pulse: number, width: number) => {
+      const display = resolveDisplayMode({asciiMode: ascii, transparentBackground: transparent}, {FORCE_COLOR: color});
+      const innerWidth = width - 4;
+      const visualRows = buildVisualizer(style, pulse, innerWidth, rows - 4, props.station, props.playback, 'green', 'standard', {nowMs: 1766000000000 + pulse * 80}, display.colorLevel);
+      return (
+        <Box borderStyle={ascii ? 'classic' : 'round'} borderColor="#74f28a" backgroundColor={display.panel} flexDirection="column" paddingX={1} width={width} height={rows}>
+          <Text bold>Header {pulse}</Text>
+          {visualRows.map((row, index) => (
+            <ReceiverVisualRow key={index} row={row} width={innerWidth} ascii={ascii} backgroundColor={display.panel} />
+          ))}
+          <Text>Footer</Text>
+        </Box>
+      );
+    };
+    const spliced = await renderToTerminal(renderView, {columns, rows, color, ascii, transparent, splice: true});
+    const unspliced = await renderToTerminal(renderView, {columns, rows, color, ascii, transparent, splice: false});
+    expect(spliced).toEqual(unspliced);
+  });
 });

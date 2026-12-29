@@ -1,7 +1,16 @@
-'use client';
-
-import {useEffect, useMemo, useRef, useState} from 'react';
-import {receiverEdition, receiverName, receiverNumber, receiverStyleNames, receiverColorBehavior, themeNames, themeAccent, wallClockReceiverStyles, type ReceiverStyle, type ThemeName} from '@/lib/receiver-engine';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  receiverEdition,
+  receiverName,
+  receiverNumber,
+  receiverStyleNames,
+  receiverColorBehavior,
+  themeNames,
+  themeAccent,
+  wallClockReceiverStyles,
+  type ReceiverStyle,
+  type ThemeName,
+} from '@/lib/receiver-meta';
 
 function paletteLabel(id: ReceiverStyle) {
   const behavior = receiverColorBehavior[id];
@@ -19,6 +28,7 @@ type Preview = {
   style: ReceiverStyle;
   elapsed: number;
   updated: number;
+  lastPulse: number;
 };
 
 export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
@@ -55,51 +65,67 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
     const grid = gridRef.current;
     if (!grid) return;
     const previews: Preview[] = Array.from(grid.querySelectorAll<HTMLElement>('.rc-receiver')).map(button => ({
-      button, canvas: button.querySelector('canvas')!, style: button.dataset.style as ReceiverStyle,
-      elapsed: elapsedRef.current.get(button.dataset.style!) ?? 1_600, updated: performance.now(),
+      button,
+      canvas: button.querySelector('canvas')!,
+      style: button.dataset.style as ReceiverStyle,
+      elapsed: elapsedRef.current.get(button.dataset.style!) ?? 1_600,
+      updated: performance.now(),
+      lastPulse: -1,
     }));
     const visible = new Set<Element>();
     let hovered: HTMLElement | null = null;
-    let focused = previews.find(preview => preview.button === document.activeElement)?.button ?? null;
+    let focused = previews.find(item => item.button === document.activeElement)?.button ?? null;
     let interaction: 'hover' | 'focus' = 'focus';
     let active: Preview[] = [];
     let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let rafId = 0;
     let draw: typeof import('@/lib/receiver-canvas').drawReceiver | undefined;
     let loading = false;
 
-    const paint = (item: Preview) => {
+    const paint = (item: Preview, force = false) => {
       // Ultra Code keeps its preview cycle. Other receivers keep advancing on their own clocks.
       const elapsed = item.style === 'ultracode' ? item.elapsed % 10_000 : item.elapsed;
       const pulse = Math.floor(elapsed / 80);
+      if (!force && pulse === item.lastPulse) return;
+      item.lastPulse = pulse;
       let color = theme;
       if (preview && item.style === 'flyover') color = 'violet';
       draw?.(item.canvas, item.style, pulse, color);
     };
-    const tick = () => {
-      const now = performance.now();
-      for (const preview of active) {
-        preview.elapsed += now - preview.updated;
-        preview.updated = now;
-        paint(preview);
+    const tick = (now: number) => {
+      rafId = 0;
+      if (!active.length || disposed) return;
+      for (const item of active) {
+        item.elapsed += Math.min(250, Math.max(0, now - item.updated));
+        item.updated = now;
+        paint(item);
       }
-      timer = active.length ? setTimeout(tick, Math.max(1, 80 - (performance.now() - now))) : undefined;
+      rafId = requestAnimationFrame(tick);
     };
     const sync = () => {
-      clearTimeout(timer);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       const now = performance.now();
-      for (const preview of active) preview.elapsed += now - preview.updated;
+      for (const item of active) item.elapsed += Math.min(250, Math.max(0, now - item.updated));
       const candidates = interaction === 'hover' ? [hovered, focused] : [focused, hovered];
       const selected = candidates.find(button => button && visible.has(button));
       active = [];
-      for (const preview of previews) {
-        const inView = visible.has(preview.button);
-        const animate = Boolean(draw && playing && !document.hidden && inView && (!selected || selected === preview.button));
-        preview.canvas.dataset.playing = String(animate);
-        if (draw && inView && preview.canvas.dataset.selection !== theme) { paint(preview); preview.canvas.dataset.selection = theme; }
-        if (animate) { preview.updated = now; active.push(preview); }
+      for (const item of previews) {
+        const inView = visible.has(item.button);
+        const animate = Boolean(draw && playing && !document.hidden && inView && (!selected || selected === item.button));
+        item.canvas.dataset.playing = String(animate);
+        if (draw && inView && item.canvas.dataset.selection !== theme) {
+          paint(item, true);
+          item.canvas.dataset.selection = theme;
+        }
+        if (animate) {
+          item.updated = now;
+          active.push(item);
+        }
       }
-      if (active.length) timer = setTimeout(tick, 80);
+      if (active.length) rafId = requestAnimationFrame(tick);
       if (visible.size && !draw && !loading) {
         loading = true;
         void import('@/lib/receiver-canvas').then(module => {
@@ -115,9 +141,9 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
         else visible.delete(entry.target);
       }
       sync();
-    }, {threshold: [0, 0.35]});
-    for (const {button} of previews) observer.observe(button);
-    const cleanups = previews.map(({button}) => {
+    }, { threshold: [0, 0.35] });
+    for (const { button } of previews) observer.observe(button);
+    const cleanups = previews.map(({ button }) => {
       const enter = (event: PointerEvent) => {
         if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
         hovered = button; interaction = 'hover'; sync();
@@ -137,14 +163,14 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
       };
     });
     hovered = window.matchMedia('(hover: hover)').matches
-      ? previews.find(preview => preview.button.matches(':hover'))?.button ?? null : null;
+      ? previews.find(item => item.button.matches(':hover'))?.button ?? null : null;
     document.addEventListener('visibilitychange', sync);
     return () => {
       disposed = true;
-      clearTimeout(timer);
+      if (rafId) cancelAnimationFrame(rafId);
       const now = performance.now();
-      for (const preview of active) preview.elapsed += now - preview.updated;
-      for (const preview of previews) elapsedRef.current.set(preview.style, preview.elapsed);
+      for (const item of active) item.elapsed += Math.min(250, Math.max(0, now - item.updated));
+      for (const item of previews) elapsedRef.current.set(item.style, item.elapsed);
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
       cleanups.forEach(cleanup => cleanup());
@@ -164,11 +190,11 @@ export function ReceiverGallery({ preview = false }: { preview?: boolean }) {
           <input className="rc-review-search" type="search" aria-label="Search receivers" placeholder="Name or number"
             value={query} onChange={event => setQuery(event.currentTarget.value)} />
           <label className="rc-review-color">
-            <span className="rc-review-swatch" style={{backgroundColor: themeAccent(theme)}} aria-hidden="true" />
+            <span className="rc-review-swatch" style={{ backgroundColor: themeAccent(theme) }} aria-hidden="true" />
             <select aria-label="Receiver color" value={theme} onChange={event => {
-              const theme = event.currentTarget.value as ThemeName;
-              setTheme(theme);
-              try { localStorage.setItem('radiocli.receiver-color', theme); } catch { /* Storage is optional. */ }
+              const nextTheme = event.currentTarget.value as ThemeName;
+              setTheme(nextTheme);
+              try { localStorage.setItem('radiocli.receiver-color', nextTheme); } catch { /* Storage is optional. */ }
             }}>
               {themeNames.map(name => <option key={name} value={name}>{name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</option>)}
             </select>

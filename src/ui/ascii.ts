@@ -160,8 +160,17 @@ function popcount(value: number): number {
 }
 
 export function toAsciiSafe(value: string): string {
-  let out = '';
-  for (const char of value) {
+  let first = -1;
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) >= 0x80) {
+      first = i;
+      break;
+    }
+  }
+  if (first === -1) return value;
+
+  let out = value.slice(0, first);
+  for (const char of value.slice(first)) {
     const code = char.codePointAt(0) ?? 0;
     out += code < 0x80 ? char : asciiGlyph(code);
   }

@@ -10,16 +10,63 @@ const peers = (cell: number): number[] => {
   return [...found];
 };
 const PEERS = Array.from({length: 81}, (_, cell) => peers(cell));
+const CELL_ROW = Uint8Array.from({length: 81}, (_, cell) => Math.floor(cell / 9));
+const CELL_COL = Uint8Array.from({length: 81}, (_, cell) => cell % 9);
+const CELL_BOX = Uint8Array.from({length: 81}, (_, cell) => Math.floor(cell / 27) * 3 + Math.floor((cell % 9) / 3));
+const POPCOUNT = Uint8Array.from({length: 512}, (_, bits) => {
+  let n = bits, c = 0;
+  while (n) { n &= n - 1; c++; }
+  return c;
+});
 const allowed = (cells: Uint8Array, cell: number, digit: number): boolean => PEERS[cell]!.every(peer => cells[peer] !== digit);
 /** Count the ways to finish a grid, stopping at `limit`: one means the puzzle has a single answer. */
 const solutions = (cells: Uint8Array, limit: number): number => {
-  // Fill the most constrained empty cell first; it keeps the search short.
-  let cell = -1, fewest = 10;
-  for (let at = 0; at < 81; at++) if (!cells[at]) { let count = 0; for (let digit = 1; digit <= 9; digit++) if (allowed(cells, at, digit)) count++; if (count < fewest) { fewest = count; cell = at; } }
-  if (cell < 0) return 1;
-  let found = 0;
-  for (let digit = 1; digit <= 9 && found < limit; digit++) if (allowed(cells, cell, digit)) { cells[cell] = digit; found += solutions(cells, limit - found); cells[cell] = 0; }
-  return found;
+  const rowMask = new Uint16Array(9);
+  const colMask = new Uint16Array(9);
+  const boxMask = new Uint16Array(9);
+  for (let at = 0; at < 81; at++) {
+    const digit = cells[at]!;
+    if (digit) {
+      const bit = 1 << (digit - 1);
+      rowMask[CELL_ROW[at]!]! |= bit;
+      colMask[CELL_COL[at]!]! |= bit;
+      boxMask[CELL_BOX[at]!]! |= bit;
+    }
+  }
+  const solve = (remainingLimit: number): number => {
+    // Fill the most constrained empty cell first; it keeps the search short.
+    let cell = -1, fewest = 10, bestMask = 0;
+    for (let at = 0; at < 81; at++) {
+      if (cells[at]) continue;
+      const avail = ~(rowMask[CELL_ROW[at]!]! | colMask[CELL_COL[at]!]! | boxMask[CELL_BOX[at]!]!) & 0x1ff;
+      const count = POPCOUNT[avail]!;
+      if (count === 0) return 0;
+      if (count < fewest) {
+        fewest = count;
+        cell = at;
+        bestMask = avail;
+        if (count === 1) break;
+      }
+    }
+    if (cell < 0) return 1;
+    const r = CELL_ROW[cell]!, c = CELL_COL[cell]!, b = CELL_BOX[cell]!;
+    let found = 0;
+    for (let mask = bestMask; mask && found < remainingLimit; mask &= mask - 1) {
+      const bit = mask & -mask;
+      const digit = 32 - Math.clz32(bit);
+      cells[cell] = digit;
+      rowMask[r]! |= bit;
+      colMask[c]! |= bit;
+      boxMask[b]! |= bit;
+      found += solve(remainingLimit - found);
+      cells[cell] = 0;
+      rowMask[r]! &= ~bit;
+      colMask[c]! &= ~bit;
+      boxMask[b]! &= ~bit;
+    }
+    return found;
+  };
+  return solve(limit);
 };
 const shuffled = <T,>(items: T[], random: () => number): T[] => { for (let n = items.length - 1; n > 0; n--) { const pick = Math.floor(random() * (n + 1)); [items[n], items[pick]] = [items[pick]!, items[n]!]; } return items; };
 const wrong = (state: State, cell: number): boolean => state.cells[cell] !== 0 && !allowed(state.cells, cell, state.cells[cell]!);

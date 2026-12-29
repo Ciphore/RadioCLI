@@ -1,7 +1,7 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {parseRadioCommand, parseRadioRequest} from './command-schema.js';
 import {chmodSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
-import {createServer, request} from 'node:http';
+import {Agent, createServer, request} from 'node:http';
 import {platformPaths} from '../platform/paths.js';
 import {dirname, join} from 'node:path';
 import type {AirPlayDevice, AppSettings, IcyNowPlaying, PlaybackDiagnostics, PlaybackState, Station} from '../types.js';
@@ -156,9 +156,10 @@ type Discovery = {version: 1; protocol?: 2; host: LoopbackHost; port: number; to
 export type RadioSessionClient = {
   call(command: RadioSessionCommand, requestId?: string): Promise<RadioSessionResult>;
   status(): Promise<RadioSessionStatus>;
+  close?(): void;
 };
 
-type SessionClientOptions = {source?: 'agent' | 'cli'; signal?: AbortSignal};
+type SessionClientOptions = {source?: 'agent' | 'cli'; signal?: AbortSignal; keepAlive?: boolean};
 
 /** Use queue: 'owner' only when handle submits directly to the owner's shared
  * serialized dispatcher. Other callers retain the session's own FIFO. */
@@ -184,11 +185,13 @@ export async function startRadioSession(
       res.end('{}');
       return;
     }
+    let isStatus = false;
     const accept = async () => {
       const body = await readBody(req);
       const {command, requestId} = parseRadioRequest(JSON.parse(body));
+      isStatus = command.type === 'status';
       const execute = () => handle(command, req.headers['x-radiocli-client'] === 'cli' ? 'cli' : 'agent');
-      if (!requestId || command.type === 'status') return execute();
+      if (!requestId || isStatus) return execute();
       const fingerprint = createHash('sha256').update(JSON.stringify(command)).digest('hex');
       const existing = requests.get(requestId);
       if (existing) {
@@ -212,7 +215,19 @@ export async function startRadioSession(
     // later desktop action cannot overtake an earlier HTTP request here.
     const work = options.queue === 'owner' ? accept() : serial.then(accept);
     if (options.queue !== 'owner') serial = work.then(() => undefined, () => undefined);
-    void work.then(result => res.end(JSON.stringify(result))).catch(error => {
+    void work.then(result => {
+      const serialized = JSON.stringify(result);
+      if (isStatus) {
+        const etag = `"${createHash('sha1').update(serialized).digest('base64url')}"`;
+        res.setHeader('etag', etag);
+        if (req.headers['if-none-match'] === etag) {
+          res.statusCode = 304;
+          res.end();
+          return;
+        }
+      }
+      res.end(serialized);
+    }).catch(error => {
       res.statusCode = 400;
       res.end(JSON.stringify({error: error instanceof Error ? error.message : 'Radio control failed.'}));
     });
@@ -231,7 +246,10 @@ export async function startRadioSession(
     writePrivateJson(filePath, discovery);
     return {
       async close() {
-        await new Promise<void>(resolve => server.close(() => resolve()));
+        await new Promise<void>(resolve => {
+          server.close(() => resolve());
+          server.closeIdleConnections?.();
+        });
         removeIfOwned(filePath, discovery);
         removeOwner(ownerPath, process.pid);
       }
@@ -256,25 +274,34 @@ export async function connectRadioSession(filePath = radioSessionPath(), options
     rmSync(filePath, {force: true});
     return null;
   }
+  const httpAgent = options.keepAlive ? new Agent({keepAlive: true, keepAliveMsecs: 15_000, maxSockets: 4}) : undefined;
+  let cachedStatus: {etag: string; result: RadioSessionResult} | undefined;
   const call = async (command: RadioSessionCommand, requestId = randomUUID()): Promise<RadioSessionResult> => {
     const validated = parseRadioCommand(command);
     const payload = JSON.stringify(discovery.protocol === 2 ? {version: 2, requestId, command: validated} : validated);
+    const headers: Record<string, string | number> = {
+      authorization: `Bearer ${discovery.token}`,
+      'x-radiocli-client': options.source ?? 'agent',
+      'content-type': 'application/json',
+      'content-length': Buffer.byteLength(payload)
+    };
+    if (command.type === 'status' && cachedStatus) headers['if-none-match'] = cachedStatus.etag;
     return new Promise<RadioSessionResult>((resolve, reject) => {
       const req = request({
         host: discovery.host,
         // Local control tokens must never be forwarded by an environment proxy.
-        agent: false,
+        agent: httpAgent ?? false,
         signal: options.signal,
         port: discovery.port,
         path: '/command',
         method: 'POST',
-        headers: {
-          authorization: `Bearer ${discovery.token}`,
-          'x-radiocli-client': options.source ?? 'agent',
-          'content-type': 'application/json',
-          'content-length': Buffer.byteLength(payload)
-        }
+        headers
       }, res => {
+        if (res.statusCode === 304 && command.type === 'status' && cachedStatus) {
+          res.resume();
+          resolve(cachedStatus.result);
+          return;
+        }
         let text = '';
         res.setEncoding('utf8');
         res.on('data', value => { text += String(value); if (Buffer.byteLength(text) > 8 * 1024 * 1024) res.destroy(new Error('RadioCLI response too large.')); });
@@ -284,6 +311,9 @@ export async function connectRadioSession(filePath = radioSessionPath(), options
             if (res.statusCode && res.statusCode < 300) {
               const parsed = JSON.parse(text) as RadioSessionResult;
               if (typeof parsed.ok !== 'boolean' || typeof parsed.message !== 'string' || !parsed.status?.playback || !Array.isArray(parsed.status.queue)) throw new Error('Invalid RadioCLI control response.');
+              if (command.type === 'status' && typeof res.headers.etag === 'string') {
+                cachedStatus = {etag: res.headers.etag, result: parsed};
+              }
               resolve(parsed);
             } else reject(new Error(parseError(text)));
           } catch (error) { reject(error); }
@@ -298,8 +328,9 @@ export async function connectRadioSession(filePath = radioSessionPath(), options
   try {
     await call({type: 'status'});
     options.signal?.throwIfAborted();
-    return {call, status: async () => (await call({type: 'status'})).status};
+    return {call, status: async () => (await call({type: 'status'})).status, close: httpAgent ? () => httpAgent.destroy() : undefined};
   } catch {
+    httpAgent?.destroy();
     options.signal?.throwIfAborted();
     // A slow command does not prove that a playback host is dead. Retain both
     // ownership records while its PID is alive so a second host cannot start.

@@ -45,7 +45,7 @@ export async function runHeadlessAgentHost(options: {store?: JsonLibraryStore; w
   };
   const status = (): RadioSessionStatus => {
     const current = engine.snapshot();
-    const settings = store.settings();
+    const settings = store.getSnapshot().settings;
     return {owner: tuiPresent() ? 'tui' : 'headless', playback: player.getState(), station: current.station, nowPlaying: current.nowPlaying,
       queue: current.queue, persistenceWarning: persistenceWarning ?? current.warning, output: {
         preferredBackend: settings.preferredBackend === 'airplay' && player.airPlaySelectionRequired() ? 'auto' : settings.preferredBackend,

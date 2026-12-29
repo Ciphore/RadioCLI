@@ -133,6 +133,35 @@ const countryCoordinates: Record<string, Coordinate> = {
   VN: {lat: 14.1, lon: 108.3},
   ZA: {lat: -30.6, lon: 22.9}
 };
+const baseGridCache = new Map<string, MapCell[][]>();
+const maxBaseGridCacheEntries = 8;
+
+function baseWorldMapGrid(width: number, height: number): MapCell[][] {
+  const key = `${width}x${height}`;
+  let cached = baseGridCache.get(key);
+  if (!cached) {
+    const colStep = Math.max(10, Math.round(width / 8));
+    const midRow = Math.floor(height * 0.42);
+    cached = Array.from({length: height}, (_, y) => {
+      const lat = latitudeRange.max - (y / Math.max(1, height - 1)) * (latitudeRange.max - latitudeRange.min);
+      return Array.from({length: width}, (_, x): MapCell => {
+        const lon = (x / Math.max(1, width - 1)) * 360 - 180;
+        const land = isApproximateLand(lat, lon);
+        return {
+          char: land || x % colStep === 0 || y === midRow ? '·' : ' ',
+          kind: land ? 'land' : 'grid'
+        };
+      });
+    });
+    baseGridCache.set(key, cached);
+    if (baseGridCache.size > maxBaseGridCacheEntries) {
+      const oldest = baseGridCache.keys().next().value;
+      if (oldest) baseGridCache.delete(oldest);
+    }
+  }
+  return cached.map(row => row.slice());
+}
+
 export function buildWorldMap(
   countries: Country[],
   selectedCountry: Country | undefined,
@@ -141,12 +170,7 @@ export function buildWorldMap(
 ): {rows: MapRow[]; plotted: number; unplotted: number} {
   const mapWidth = Math.max(mode === 'full' ? 84 : 56, Math.min(mode === 'full' ? 124 : 72, width));
   const mapHeight = mode === 'full' ? 14 : 9;
-  const grid = Array.from({length: mapHeight}, (_, y) =>
-    Array.from({length: mapWidth}, (_, x): MapCell => ({
-      char: baseMapChar(x, y, mapWidth, mapHeight),
-      kind: baseMapKind(x, y, mapWidth, mapHeight)
-    }))
-  );
+  const grid = baseWorldMapGrid(mapWidth, mapHeight);
   const knownCountries = countries.filter(country => countryCoordinates[country.code]);
   const stationCounts = knownCountries.map(country => country.stationCount);
   const maxStations = Math.max(1, ...stationCounts);
@@ -179,37 +203,12 @@ export function buildWorldMap(
   };
 }
 
-function baseMapChar(x: number, y: number, width: number, height: number): string {
-  const coordinate = unprojectCoordinate(x, y, width, height);
-  if (isApproximateLand(coordinate.lat, coordinate.lon)) {
-    return '·';
-  }
-
-  if (x % Math.max(10, Math.round(width / 8)) === 0 || y === Math.floor(height * 0.42)) {
-    return '·';
-  }
-
-  return ' ';
-}
-
-function baseMapKind(x: number, y: number, width: number, height: number): MapCellKind {
-  const coordinate = unprojectCoordinate(x, y, width, height);
-  return isApproximateLand(coordinate.lat, coordinate.lon) ? 'land' : 'grid';
-}
-
 function projectCoordinate(coordinate: Coordinate, width: number, height: number): {x: number; y: number} {
   const lon = Math.max(-180, Math.min(180, coordinate.lon));
   const lat = Math.max(latitudeRange.min, Math.min(latitudeRange.max, coordinate.lat));
   return {
     x: Math.round(((lon + 180) / 360) * (width - 1)),
     y: Math.round(((latitudeRange.max - lat) / (latitudeRange.max - latitudeRange.min)) * (height - 1))
-  };
-}
-
-function unprojectCoordinate(x: number, y: number, width: number, height: number): Coordinate {
-  return {
-    lon: (x / Math.max(1, width - 1)) * 360 - 180,
-    lat: latitudeRange.max - (y / Math.max(1, height - 1)) * (latitudeRange.max - latitudeRange.min)
   };
 }
 

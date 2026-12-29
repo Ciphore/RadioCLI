@@ -1,0 +1,176 @@
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/VT323-Regular.woff2') format('woff2');
+}
+
+/* Shared base tokens used across the homepage, receivers, and documentation. */
+:root {
+  --rc-vhs-font: 'VT323';
+  --rc-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --rc-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --rc-link: #126836;
+  --rc-bg: #ffffff;
+  --rc-panel: #fafafa;
+  --rc-panel-2: #f4f4f4;
+  --rc-line: #e6e6e6;
+  --rc-line-bright: #d4d4d4;
+  --rc-ink: #292929;
+  --rc-strong: #171717;
+  --rc-muted: #626262;
+  --rc-dim: #737373;
+  --rc-accent: #292929;
+  --rc-accent-soft: #171717;
+  --rc-accent-ink: #ffffff;
+  --rc-accent-tint: rgba(0, 0, 0, 0.04);
+  --rc-accent-tint-hover: rgba(0, 0, 0, 0.08);
+  --rc-accent-border: rgba(0, 0, 0, 0.2);
+  --rc-code-bg: #f5f5f5;
+  --rc-code-border: #e6e6e6;
+  --rc-code-ink: #353535;
+  --rc-sky: #346b82;
+  --rc-amber: #926115;
+  --rc-shadow: rgba(0, 0, 0, 0.12);
+}
+
+.dark {
+  --rc-link: #6ef08a;
+  --rc-bg: #07090d;
+  --rc-panel: #0b0e14;
+  --rc-panel-2: #181818;
+  --rc-line: #272727;
+  --rc-line-bright: #383838;
+  --rc-ink: #e5e5e5;
+  --rc-strong: #f5f5f5;
+  --rc-muted: #ababab;
+  --rc-dim: #929292;
+  --rc-accent: #e5e5e5;
+  --rc-accent-soft: #f5f5f5;
+  --rc-accent-ink: #080808;
+  --rc-accent-tint: rgba(255, 255, 255, 0.06);
+  --rc-accent-tint-hover: rgba(255, 255, 255, 0.1);
+  --rc-accent-border: rgba(255, 255, 255, 0.25);
+  --rc-code-bg: #121212;
+  --rc-code-border: #292929;
+  --rc-code-ink: #dedede;
+  --rc-sky: #a4c6d4;
+  --rc-amber: #dcc28f;
+  --rc-shadow: rgba(0, 0, 0, 0.5);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: var(--rc-bg);
+  color: var(--rc-ink);
+  font-family: var(--rc-sans);
+  font-kerning: normal;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.rc-demo {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.rc-demo video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #070a0f;
+}
+.rc-demo-toggle {
+  position: absolute;
+  bottom: 0.65rem;
+  right: 0.65rem;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #111c;
+  color: #fff;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.rc-demo:hover .rc-demo-toggle,
+.rc-demo-toggle:focus-visible {
+  opacity: 1;
+}
+.rc-demo-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+@media (hover: none) {
+  .rc-demo-toggle {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.rc-snow {
+  display: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rc-snow {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--rc-ink);
+    mask-image: linear-gradient(90deg, black, #0005 35% 65%, black);
+  }
+
+  .rc-snow i {
+    position: absolute;
+    top: -6px;
+    width: 2px;
+    height: 2px;
+    background: currentColor;
+    opacity: 0.55;
+    animation: rc-fall linear infinite;
+  }
+
+  .rc-snow i:nth-child(5n) {
+    box-shadow: -2px 0, 2px 0, 0 -2px, 0 2px;
+  }
+
+  @media (max-width: 700px) {
+    .rc-snow i:nth-child(n + 23) {
+      display: none;
+    }
+  }
+}
+
+@keyframes rc-fall {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(18px, 25vh); }
+  50% { transform: translate(4px, 50vh); }
+  75% { transform: translate(24px, 75vh); }
+  100% { transform: translate(12px, calc(100vh + 12px)); }
+}

@@ -152,16 +152,23 @@ export class ProviderCache {
         record.invalidated = false;
         const [legacy, shard] = await Promise.all([this.readLegacyAsync(), this.readShardAsync(key)]);
         if (!record.invalidated) {
-          const entry = newerEntry(legacy.entries[key], shard);
+          const legacyEntry = legacy.entries[key];
+          const entry = newerEntry(legacyEntry, shard?.entry);
           if (entry) {
-            const serialized = await stringifyJsonAsync(entry, isLargeValue(entry.value));
-            if (record.invalidated) {
-              await this.pendingWrites.get(key)?.catch(() => undefined);
-              const current = this.memoryEntry(key);
-              if (current) return current;
-              continue;
+            let bytes: number;
+            if (shard && entry === shard.entry) {
+              bytes = shard.bytes;
+            } else {
+              const serialized = await stringifyJsonAsync(entry, isLargeValue(entry.value));
+              if (record.invalidated) {
+                await this.pendingWrites.get(key)?.catch(() => undefined);
+                const current = this.memoryEntry(key);
+                if (current) return current;
+                continue;
+              }
+              bytes = retainedBytes(serialized);
             }
-            this.remember(key, entry, retainedBytes(serialized));
+            this.remember(key, entry, bytes);
           }
           return entry;
         }
@@ -213,11 +220,13 @@ export class ProviderCache {
     } catch { return undefined; }
   }
 
-  private async readShardAsync(key: string): Promise<CacheEntry | undefined> {
+  private async readShardAsync(key: string): Promise<{entry: CacheEntry; bytes: number} | undefined> {
     try {
       const path = this.shardPath(key);
       if ((await stat(path)).size > (this.options.maxDiskBytes ?? maxCacheBytes)) return undefined;
-      return validShard(await parseJsonAsync(await readFile(path, 'utf8')), key);
+      const raw = await readFile(path, 'utf8');
+      const entry = validShard(await parseJsonAsync(raw), key);
+      return entry ? {entry, bytes: retainedBytes(raw)} : undefined;
     } catch { return undefined; }
   }
 

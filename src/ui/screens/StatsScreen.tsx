@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Box, Text} from 'ink';
 import type {LibraryState, ThemeName} from '../../types.js';
 import {computeListeningStats, type DailyListening} from '../../activity/stats.js';
@@ -42,9 +42,9 @@ type ContributionGraph = {
 export function StatsScreen({library, theme, width, height}: StatsScreenProps): React.ReactElement {
   const {panel: panelBackground, ascii} = useDisplay();
   const a = (value: string): string => ascii ? toAsciiSafe(value) : value;
-  const stats = computeListeningStats(library.activity.sessions);
+  const stats = useMemo(() => computeListeningStats(library.activity.sessions), [library.activity.sessions]);
   const contentWidth = Math.max(20, width - 4);
-  const graph = buildContributionGraph(stats.days, contentWidth, height);
+  const graph = useMemo(() => buildContributionGraph(stats.days, contentWidth, height), [stats.days, contentWidth, height]);
   const graphColors = themeContributionColors(theme);
   const favorite = stats.favoriteStation?.name ?? 'none yet';
   const totalHours = stats.totalSeconds / 3600;

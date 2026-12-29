@@ -1333,7 +1333,7 @@ export class PlayerController {
         if (client !== this.mpvIpcClient || session !== this.mpvSessionId) return;
         this.mpvObserved = true;
         if (this.playbackStateTimer) clearInterval(this.playbackStateTimer);
-        this.playbackStateTimer = setInterval(() => { if (!this.playbackStatePollInFlight) void this.syncMpvPlaybackState(); }, 5000);
+        this.playbackStateTimer = setInterval(() => { if (!this.playbackStatePollInFlight) void this.syncMpvPlaybackState(); }, 15_000);
       }).catch(() => undefined);
     this.metadataTimer = setInterval(() => {
       if (!this.metadataPollInFlight) void this.pollMpvMetadata();
@@ -1390,7 +1390,10 @@ export class PlayerController {
           clearTimeout(this.mpvStallTimer);
           this.mpvStallTimer = undefined;
         }
-        this.setState({...this.state, elapsedSeconds: Math.floor(elapsed)});
+        const nextElapsed = Math.floor(elapsed);
+        if (nextElapsed !== this.state.elapsedSeconds) {
+          this.setState({...this.state, elapsedSeconds: nextElapsed});
+        }
       }
 
       if (metadata) await this.applyMpvMetadata(metadata, client, session);

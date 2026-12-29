@@ -38,7 +38,7 @@ export class TuiSession {
 
   static async connect(): Promise<TuiSession> {
     const cli = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../cli.tsx' : '../cli.js', import.meta.url));
-    const client = await ensureRadioSession(() => launchHeadlessHost(process.execPath, cli), 15_000, {source: 'cli'});
+    const client = await ensureRadioSession(() => launchHeadlessHost(process.execPath, cli), 15_000, {source: 'cli', keepAlive: true});
     const clientId = randomUUID();
     let result: RadioSessionResult;
     try { result = await client.call({type: 'tui-attach', pid: process.pid, clientId}); }
@@ -75,6 +75,7 @@ export class TuiSession {
     clearTimeout(this.timer);
     this.closed = true;
     this.listeners.clear();
+    this.client.close?.();
   }
 
   close(): Promise<void> {
@@ -91,7 +92,7 @@ export class TuiSession {
     this.timer = setTimeout(() => {
       const revision = this.revision;
       void this.client.status().then(status => {
-        if (!this.closed && revision === this.revision && JSON.stringify(status) !== JSON.stringify(this.status)) { this.status = status; this.emit(); }
+        if (!this.closed && revision === this.revision && status !== this.status && JSON.stringify(status) !== JSON.stringify(this.status)) { this.status = status; this.emit(); }
       }).catch(() => {
         if (!this.closed && revision === this.revision) {
           this.status = {...this.status, playback: {...this.status.playback, state: 'error', ready: false,

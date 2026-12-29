@@ -11,8 +11,10 @@ type State = Position & {
 };
 const START = [-4, -2, -3, -5, -6, -3, -2, -4, -1, -1, -1, -1, -1, -1, -1, -1, ...new Array<number>(32).fill(0), 1, 1, 1, 1, 1, 1, 1, 1, 4, 2, 3, 5, 6, 3, 2, 4];
 const VALUE = [0, 100, 320, 330, 500, 900, 20000];
-const KNIGHT = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]] as const;
-const LINES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const KNIGHT_DX = Int8Array.from([1, 2, 2, 1, -1, -2, -2, -1]);
+const KNIGHT_DY = Int8Array.from([2, 1, -1, -2, -2, -1, 1, 2]);
+const LINE_DX = Int8Array.from([1, -1, 0, 0, 1, 1, -1, -1]);
+const LINE_DY = Int8Array.from([0, 0, 1, -1, 1, -1, 1, -1]);
 const LETTERS = ' PNBRQK', FIGURES = ' ♟♞♝♜♛♚';
 // Each piece as an eight-by-eight picture, for boards large enough to show one.
 const PIECES = [[],
@@ -47,14 +49,23 @@ const RIGHTS: Record<number, number> = {60: 3, 63: 1, 56: 2, 4: 12, 7: 4, 0: 8};
 /** Is a square attacked by the given side? */
 const attacked = (board: Int8Array, square: number, byWhite: boolean): boolean => {
   const x = square & 7, y = square >> 3, side = byWhite ? 1 : -1;
-  for (const dx of [-1, 1]) { const px = x + dx, py = y + side; if (px >= 0 && px < 8 && py >= 0 && py < 8 && board[py * 8 + px] === side) return true; }
-  for (const [dx, dy] of KNIGHT) { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && board[ny * 8 + nx] === side * 2) return true; }
+  const py = y + side;
+  if (py >= 0 && py < 8) {
+    const row = py << 3;
+    if (x > 0 && board[row + x - 1] === side) return true;
+    if (x < 7 && board[row + x + 1] === side) return true;
+  }
+  const knight = side * 2;
+  for (let i = 0; i < 8; i++) {
+    const nx = x + KNIGHT_DX[i]!, ny = y + KNIGHT_DY[i]!;
+    if ((nx | ny) >= 0 && nx < 8 && ny < 8 && board[(ny << 3) + nx] === knight) return true;
+  }
   for (let line = 0; line < 8; line++) {
-    const [dx, dy] = LINES[line]!;
-    for (let nx = x + dx, ny = y + dy, far = 1; nx >= 0 && nx < 8 && ny >= 0 && ny < 8; nx += dx, ny += dy, far++) {
-      const piece = board[ny * 8 + nx]!;
+    const dx = LINE_DX[line]!, dy = LINE_DY[line]!, slider = line < 4 ? 4 : 3;
+    for (let nx = x + dx, ny = y + dy, far = 1; (nx | ny) >= 0 && nx < 8 && ny < 8; nx += dx, ny += dy, far++) {
+      const piece = board[(ny << 3) + nx]!;
       if (piece === 0) continue;
-      if (piece * side > 0) { const kind = Math.abs(piece); if (kind === 5 || kind === (line < 4 ? 4 : 3) || (kind === 6 && far === 1)) return true; }
+      if (piece * side > 0) { const kind = piece < 0 ? -piece : piece; if (kind === 5 || kind === slider || (kind === 6 && far === 1)) return true; }
       break;
     }
   }
@@ -64,39 +75,55 @@ const kingOf = (board: Int8Array, white: boolean): number => board.indexOf(white
 export const inCheck = (position: Position): boolean => attacked(position.board, kingOf(position.board, position.white), !position.white);
 
 /** Moves that obey how the pieces move, without yet asking whether they leave the king in check. */
-const candidates = (position: Position): Move[] => {
-  const {board, white} = position, side = white ? 1 : -1, moves: Move[] = [];
+const candidates = (position: Position, onlyNoisy = false): Move[] => {
+  const {board, white, passant} = position, side = white ? 1 : -1, moves: Move[] = [];
   for (let from = 0; from < 64; from++) {
     const piece = board[from]!;
     if (piece * side <= 0) continue;
-    const x = from & 7, y = from >> 3, kind = Math.abs(piece);
+    const x = from & 7, y = from >> 3, kind = piece < 0 ? -piece : piece;
     if (kind === 1) {
-      const ny = y - side, push = (to: number, extra: Partial<Move> = {}): void => { if (ny === 0 || ny === 7) moves.push({from, to, promote: 5, ...extra}); else moves.push({from, to, ...extra}); };
+      const ny = y - side;
       if (ny < 0 || ny > 7) continue;
-      if (board[ny * 8 + x] === 0) {
-        push(ny * 8 + x);
-        if (y === (white ? 6 : 1) && board[(ny - side) * 8 + x] === 0) moves.push({from, to: (ny - side) * 8 + x, double: true});
+      const promote = ny === 0 || ny === 7;
+      const row = ny << 3;
+      if ((!onlyNoisy || promote) && board[row + x] === 0) {
+        moves.push(promote ? {from, to: row + x, promote: 5} : {from, to: row + x});
+        if (!onlyNoisy && y === (white ? 6 : 1) && board[((ny - side) << 3) + x] === 0) {
+          moves.push({from, to: ((ny - side) << 3) + x, double: true});
+        }
       }
-      for (const dx of [-1, 1]) {
-        const nx = x + dx, to = ny * 8 + nx;
-        if (nx < 0 || nx > 7) continue;
-        if (board[to]! * side < 0) push(to);
-        else if (to === position.passant) push(to, {passant: y * 8 + nx});
+      if (x > 0) {
+        const to = row + x - 1;
+        if (board[to]! * side < 0) moves.push(promote ? {from, to, promote: 5} : {from, to});
+        else if (to === passant) moves.push(promote ? {from, to, promote: 5, passant: (y << 3) + x - 1} : {from, to, passant: (y << 3) + x - 1});
+      }
+      if (x < 7) {
+        const to = row + x + 1;
+        if (board[to]! * side < 0) moves.push(promote ? {from, to, promote: 5} : {from, to});
+        else if (to === passant) moves.push(promote ? {from, to, promote: 5, passant: (y << 3) + x + 1} : {from, to, passant: (y << 3) + x + 1});
       }
     } else if (kind === 2 || kind === 6) {
-      for (const [dx, dy] of kind === 2 ? KNIGHT : LINES) { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && board[ny * 8 + nx]! * side <= 0) moves.push({from, to: ny * 8 + nx}); }
-      if (kind === 6 && from === (white ? 60 : 4) && !attacked(board, from, !white)) {
+      const dxs = kind === 2 ? KNIGHT_DX : LINE_DX, dys = kind === 2 ? KNIGHT_DY : LINE_DY;
+      for (let i = 0; i < 8; i++) {
+        const nx = x + dxs[i]!, ny = y + dys[i]!;
+        if ((nx | ny) >= 0 && nx < 8 && ny < 8) {
+          const to = (ny << 3) + nx, target = board[to]!;
+          if (onlyNoisy ? target * side < 0 : target * side <= 0) moves.push({from, to});
+        }
+      }
+      if (!onlyNoisy && kind === 6 && from === (white ? 60 : 4) && !attacked(board, from, !white)) {
         const rights = position.castling >> (white ? 0 : 2);
         if (rights & 1 && board[from + 1] === 0 && board[from + 2] === 0 && board[from + 3] === side * 4 && !attacked(board, from + 1, !white)) moves.push({from, to: from + 2, castle: from + 3});
         if (rights & 2 && board[from - 1] === 0 && board[from - 2] === 0 && board[from - 3] === 0 && board[from - 4] === side * 4 && !attacked(board, from - 1, !white)) moves.push({from, to: from - 2, castle: from - 4});
       }
     } else {
-      for (let line = kind === 3 ? 4 : 0; line < (kind === 4 ? 4 : 8); line++) {
-        const [dx, dy] = LINES[line]!;
-        for (let nx = x + dx, ny = y + dy; nx >= 0 && nx < 8 && ny >= 0 && ny < 8; nx += dx, ny += dy) {
-          const target = board[ny * 8 + nx]!;
+      const endLine = kind === 4 ? 4 : 8;
+      for (let line = kind === 3 ? 4 : 0; line < endLine; line++) {
+        const dx = LINE_DX[line]!, dy = LINE_DY[line]!;
+        for (let nx = x + dx, ny = y + dy; (nx | ny) >= 0 && nx < 8 && ny < 8; nx += dx, ny += dy) {
+          const to = (ny << 3) + nx, target = board[to]!;
           if (target * side > 0) break;
-          moves.push({from, to: ny * 8 + nx});
+          if (!onlyNoisy || target !== 0) moves.push({from, to});
           if (target !== 0) break;
         }
       }
@@ -162,12 +189,36 @@ const keyOf = (position: Position): number => {
   return a * 67108864 + b;
 };
 const noisy = (position: Position, move: Move): boolean => position.board[move.to] !== 0 || move.passant !== undefined || move.promote !== undefined;
+const rankScores = new Float64Array(256);
 /** Likeliest first: a suggested move, then captures of the biggest piece by the smallest, then moves that have cut searches short before. */
 const ranked = (position: Position, moves: Move[], brain: Brain, ply: number, first?: Move): Move[] => {
-  const rank = (move: Move): number => first && first.from === move.from && first.to === move.to ? 1e9
-    : noisy(position, move) ? 1e7 + VALUE[Math.abs(position.board[move.to]!) || 1]! * 16 - VALUE[Math.abs(position.board[move.from]!)]! / 16 + (move.promote ? 9000 : 0)
-      : brain.killers[ply]?.from === move.from && brain.killers[ply]?.to === move.to ? 1e6 : brain.history[move.from * 64 + move.to]!;
-  return moves.map(move => [rank(move), move] as const).sort((a, b) => b[0] - a[0]).map(([, move]) => move);
+  const n = moves.length;
+  if (n <= 1) return moves;
+  const board = position.board, killer = brain.killers[ply], history = brain.history;
+  const firstFrom = first ? first.from : -1, firstTo = first ? first.to : -1;
+  const killerFrom = killer ? killer.from : -1, killerTo = killer ? killer.to : -1;
+  for (let i = 0; i < n; i++) {
+    const move = moves[i]!;
+    const from = move.from, to = move.to;
+    let score: number;
+    if (from === firstFrom && to === firstTo) score = 1e9;
+    else if (board[to] !== 0 || move.passant !== undefined || move.promote !== undefined) {
+      const cap = board[to]!, capKind = cap < 0 ? -cap : cap;
+      const att = board[from]!, attKind = att < 0 ? -att : att;
+      score = 1e7 + VALUE[capKind || 1]! * 16 - VALUE[attKind]! / 16 + (move.promote ? 9000 : 0);
+    } else if (from === killerFrom && to === killerTo) score = 1e6;
+    else score = history[(from << 6) + to]!;
+    rankScores[i] = score;
+    let j = i - 1;
+    while (j >= 0 && rankScores[j]! < score) {
+      rankScores[j + 1] = rankScores[j]!;
+      moves[j + 1] = moves[j]!;
+      j--;
+    }
+    rankScores[j + 1] = score;
+    moves[j + 1] = move;
+  }
+  return moves;
 };
 /** Play out the captures before judging a position, so a piece about to be taken is not counted as safe. */
 const settle = (position: Position, low: number, high: number, brain: Brain): number => {
@@ -175,7 +226,7 @@ const settle = (position: Position, low: number, high: number, brain: Brain): nu
   const stand = worth(position.board) * (position.white ? 1 : -1);
   if (stand >= high) return stand;
   let best = stand;
-  for (const move of ranked(position, candidates(position).filter(move => noisy(position, move)), brain, 63)) {
+  for (const move of ranked(position, candidates(position, true), brain, 63)) {
     const after = play(position, move);
     if (attacked(after.board, kingOf(after.board, position.white), !position.white)) continue;
     const score = -settle(after, -high, -Math.max(low, best), brain);

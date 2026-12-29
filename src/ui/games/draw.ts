@@ -53,6 +53,8 @@ export const figures = (g: Grid, look: GameLook, x: number, y: number, value: nu
   return text.length * 4 * scale - scale;
 };
 
+const BALL_BITS = [[1, 8], [2, 16], [4, 32], [64, 128]] as const;
+
 /** Draw a round ball on a two-by-four dot grid per cell so slow diagonal motion has intermediate positions. */
 export function drawBall(g: Grid, look: GameLook, x: number, y: number): void {
   const ink = look.tone('#ffffff');
@@ -61,12 +63,11 @@ export function drawBall(g: Grid, look: GameLook, x: number, y: number): void {
     return;
   }
   const cx = Math.round(x * 2), cy = Math.round(y * 4);
-  const bits = [[1, 8], [2, 16], [4, 32], [64, 128]] as const;
   for (let row = Math.floor((cy - 1) / 4); row <= Math.floor((cy + 2) / 4); row++) {
     for (let col = Math.floor((cx - 1) / 2); col <= Math.floor((cx + 2) / 2); col++) {
       let mask = 0;
       for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 2; dx++) {
-        if ((col * 2 + dx - cx - 0.5) ** 2 + (row * 4 + dy - cy - 0.5) ** 2 <= 2.5) mask |= bits[dy]![dx]!;
+        if ((col * 2 + dx - cx - 0.5) ** 2 + (row * 4 + dy - cy - 0.5) ** 2 <= 2.5) mask |= BALL_BITS[dy]![dx]!;
       }
       if (mask) g.set(col, row, String.fromCharCode(0x2800 + mask), ink, undefined, true);
     }

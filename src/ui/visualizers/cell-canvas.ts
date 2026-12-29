@@ -19,19 +19,58 @@ export const hash = (a: number, b = 0): number => fract(Math.sin(a * 127.1 + b *
 export const seconds = (pulse: number): number => pulse * 0.08;
 export const kick = (t: number): number => (1 - fract(t * 2)) ** 3;
 
-const rgb = (hex: string): Rgb => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)) as Rgb;
-const hexOf = (color: number[]): string => '#' + color.map(channel => Math.round(clamp(channel, 0, 255)).toString(16).padStart(2, '0')).join('');
+const HEX = Array.from({length: 256}, (_, n) => n.toString(16).padStart(2, '0'));
+const HEX_NIBBLE = new Int8Array(128).fill(-1);
+for (let i = 0; i < 10; i++) HEX_NIBBLE[48 + i] = i;
+for (let i = 0; i < 6; i++) {
+  HEX_NIBBLE[65 + i] = 10 + i;
+  HEX_NIBBLE[97 + i] = 10 + i;
+}
+const rgbInt = (hex: string): number => {
+  if (hex.length === 7 && hex.charCodeAt(0) === 35) {
+    const n1 = HEX_NIBBLE[hex.charCodeAt(1)]!, n2 = HEX_NIBBLE[hex.charCodeAt(2)]!;
+    const n3 = HEX_NIBBLE[hex.charCodeAt(3)]!, n4 = HEX_NIBBLE[hex.charCodeAt(4)]!;
+    const n5 = HEX_NIBBLE[hex.charCodeAt(5)]!, n6 = HEX_NIBBLE[hex.charCodeAt(6)]!;
+    if ((n1 | n2 | n3 | n4 | n5 | n6) >= 0) {
+      return (n1 << 20) | (n2 << 16) | (n3 << 12) | (n4 << 8) | (n5 << 4) | n6;
+    }
+  }
+  return parseInt(hex.slice(1), 16) || 0;
+};
+const hexChannels = (r: number, g: number, b: number): string =>
+  '#' + HEX[Math.round(clamp(r, 0, 255))]! + HEX[Math.round(clamp(g, 0, 255))]! + HEX[Math.round(clamp(b, 0, 255))]!;
+const rgb = (hex: string): Rgb => {
+  const c = rgbInt(hex);
+  return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+};
+const hexOf = (color: number[]): string => hexChannels(color[0]!, color[1]!, color[2]!);
 export const mix = (a: string, b: string, t: number): string => {
-  const from = rgb(a), to = rgb(b);
-  return hexOf(from.map((channel, index) => channel + (to[index]! - channel) * clamp(t)));
+  const k = clamp(t);
+  if (k === 0) return a;
+  if (k === 1) return b;
+  const ca = rgbInt(a), cb = rgbInt(b);
+  const ar = (ca >> 16) & 255, ag = (ca >> 8) & 255, ab = ca & 255;
+  return hexChannels(
+    ar + (((cb >> 16) & 255) - ar) * k,
+    ag + (((cb >> 8) & 255) - ag) * k,
+    ab + ((cb & 255) - ab) * k
+  );
 };
 
 /** Keep a scene's own palette, with a grayscale rendering in Mono. */
-export const sceneColors = (theme: ThemeName) => (hex: string): string => {
-  if (theme !== 'mono') return hex;
-  const [r, g, b] = rgb(hex);
-  const grey = 0.3 * r + 0.59 * g + 0.11 * b;
-  return hexOf([grey, grey, grey]);
+export const sceneColors = (theme: ThemeName) => {
+  if (theme !== 'mono') return (hex: string): string => hex;
+  const cache = new Map<string, string>();
+  return (hex: string): string => {
+    const cached = cache.get(hex);
+    if (cached !== undefined) return cached;
+    const c = rgbInt(hex);
+    const grey = Math.round(clamp(0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255), 0, 255));
+    const h = HEX[grey]!;
+    const out = '#' + h + h + h;
+    if (cache.size < 256) cache.set(hex, out);
+    return out;
+  };
 };
 
 type Paint = {accent: string; ink(level: number): string; fan(turn: number): string};
@@ -65,32 +104,67 @@ function paintFor(theme: ThemeName): Paint {
   return paint;
 }
 
+const BRAILLE_MASKS = new Uint8Array([1, 8, 2, 16, 4, 32, 64, 128]);
+
 /** A plain character grid: every scene below decides for itself what a cell is made of. */
 export function grid(width: number, height: number, theme: ThemeName) {
   const w = Math.max(1, Math.floor(width));
   const h = Math.max(1, Math.floor(height));
+  const size = w * h;
   const paint = paintFor(theme);
-  // set replaces cells and finish copies segments, so empty cells can share one value.
-  const cells = new Array<Cell>(w * h).fill({text: ' ', color: paint.accent});
-  const set = (x: number, y: number, text: string, color: string, backgroundColor?: string, bold?: boolean): void => {
-    if (x < 0 || x >= w || y < 0 || y >= h || !Number.isInteger(x) || !Number.isInteger(y)) return;
-    cells[y * w + x] = {text, color, backgroundColor, bold};
+  const accent = paint.accent;
+  // Flat parallel arrays avoid allocating a Cell object on every pixel write.
+  const chars = new Array<string>(size).fill(' ');
+  const fg = new Array<string>(size).fill(accent);
+  const bg = new Array<string | undefined>(size);
+  const bold = new Uint8Array(size);
+  const set = (x: number, y: number, text: string, color: string, backgroundColor?: string, isBold?: boolean): void => {
+    if (x < 0 || x >= w || y < 0 || y >= h || (x | 0) !== x || (y | 0) !== y) return;
+    const i = y * w + x;
+    chars[i] = text;
+    fg[i] = color;
+    bg[i] = backgroundColor;
+    bold[i] = isBold ? 1 : 0;
   };
   const write = (x: number, y: number, text: string, color: string, backgroundColor?: string): void => {
     for (let i = 0; i < text.length; i++) if (text[i] !== ' ' || backgroundColor) set(x + i, y, text[i]!, color, backgroundColor);
   };
-  const finish = (): Line[] => Array.from({length: h}, (_, y) => {
-    const segments: Cell[] = [];
-    let text = '';
-    for (let x = 0; x < w; x++) {
-      const cell = cells[y * w + x]!;
-      text += cell.text;
-      const last = segments.at(-1);
-      if (last && last.color === cell.color && last.backgroundColor === cell.backgroundColor && last.bold === cell.bold) last.text += cell.text;
-      else segments.push({...cell});
+  const finish = (): Line[] => {
+    const lines = new Array<Line>(h);
+    for (let y = 0; y < h; y++) {
+      const base = y * w;
+      const segments: Cell[] = [];
+      let rowText = '';
+      let runStart = 0;
+      let runText = chars[base]!;
+      let runColor = fg[base]!;
+      let runBg = bg[base];
+      let runBold = bold[base]!;
+      rowText = runText;
+      for (let x = 1; x < w; x++) {
+        const i = base + x;
+        const ch = chars[i]!;
+        const c = fg[i]!;
+        const b = bg[i];
+        const bd = bold[i]!;
+        rowText += ch;
+        if (c === runColor && b === runBg && bd === runBold) {
+          runText += ch;
+        } else {
+          segments.push({text: runText, color: runColor, backgroundColor: runBg, bold: runBold ? true : undefined});
+          runStart = x;
+          runText = ch;
+          runColor = c;
+          runBg = b;
+          runBold = bd;
+        }
+      }
+      void runStart;
+      segments.push({text: runText, color: runColor, backgroundColor: runBg, bold: runBold ? true : undefined});
+      lines[y] = {text: rowText, color: accent, segments};
     }
-    return {text, color: paint.accent, segments};
-  });
+    return lines;
+  };
   return {w, h, paint, set, write, finish};
 }
 export type Grid = ReturnType<typeof grid>;
@@ -99,13 +173,12 @@ export type Grid = ReturnType<typeof grid>;
 export function braille(g: Grid) {
   const dw = g.w * 2, dh = g.h * 4;
   const bits = new Uint8Array(g.w * g.h);
-  const colors: string[] = [];
-  const masks = [[1, 8], [2, 16], [4, 32], [64, 128]];
+  const colors = new Array<string>(g.w * g.h);
   const dot = (fx: number, fy: number, color: string): void => {
     const x = Math.round(fx), y = Math.round(fy);
     if (x < 0 || x >= dw || y < 0 || y >= dh) return;
     const cell = (y >> 2) * g.w + (x >> 1);
-    bits[cell] = bits[cell]! | masks[y & 3]![x & 1]!;
+    bits[cell] = bits[cell]! | BRAILLE_MASKS[((y & 3) << 1) | (x & 1)]!;
     colors[cell] = color;
   };
   const line = (x0: number, y0: number, x1: number, y1: number, color: string): void => {
@@ -114,7 +187,7 @@ export function braille(g: Grid) {
   };
   const flush = (background?: string): void => {
     for (let cell = 0; cell < bits.length; cell++) {
-      if (bits[cell]) g.set(cell % g.w, Math.floor(cell / g.w), String.fromCharCode(0x2800 + bits[cell]!), colors[cell]!, background);
+      if (bits[cell]) g.set(cell % g.w, (cell / g.w) | 0, String.fromCharCode(0x2800 + bits[cell]!), colors[cell]!, background);
     }
   };
   return {dw, dh, dot, line, flush};
@@ -172,8 +245,9 @@ export const smooth = (n: number): number => { const c = clamp(n); return c * c 
 /** Smooth value noise in [0, 1]. */
 export const noise = (x: number, y: number, seed = 0): number => {
   const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(x - ix), fy = smooth(y - iy);
-  const at = (dx: number, dy: number): number => hash(ix + dx + seed * 57, iy + dy);
-  return (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fy) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fy;
+  const left = ix + seed * 57, right = left + 1;
+  return (hash(left, iy) * (1 - fx) + hash(right, iy) * fx) * (1 - fy)
+    + (hash(left, iy + 1) * (1 - fx) + hash(right, iy + 1) * fx) * fy;
 };
 
 // Adjacent samples share four lattice corners. Keep just the current

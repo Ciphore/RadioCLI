@@ -292,15 +292,14 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
   const loadingStations = renderedStationContextKey ? Boolean(loadingStationContexts[renderedStationContextKey]) : false;
   const activeStationContextKey = renderedStationContextKey ?? lastStationContextKeyRef.current;
   const stationContext = activeStationContexts[activeStationContextKey];
+  const exploreCount = useMemo(() => applyStationFilters(activeStationContexts.explore.stations, filters).length, [activeStationContexts.explore.stations, filters]);
+  const stationsCount = useMemo(() => applyStationFilters(activeStationContexts.stations.stations, filters).length, [activeStationContexts.stations.stations, filters]);
+  const searchCount = useMemo(() => applyStationFilters(activeStationContexts.search.stations, filters).length, [activeStationContexts.search.stations, filters]);
+  const nearbyCount = useMemo(() => applyStationFilters(activeStationContexts.nearby.stations, filters).length, [activeStationContexts.nearby.stations, filters]);
+  const libraryCount = useMemo(() => applyStationFilters(activeStationContexts.library.stations, filters).length, [activeStationContexts.library.stations, filters]);
   const stationCounts = useMemo<Record<StationContextKey, number>>(
-    () => ({
-      explore: applyStationFilters(activeStationContexts.explore.stations, filters).length,
-      stations: applyStationFilters(activeStationContexts.stations.stations, filters).length,
-      search: applyStationFilters(activeStationContexts.search.stations, filters).length,
-      nearby: applyStationFilters(activeStationContexts.nearby.stations, filters).length,
-      library: applyStationFilters(activeStationContexts.library.stations, filters).length
-    }),
-    [activeStationContexts, filters]
+    () => ({explore: exploreCount, stations: stationsCount, search: searchCount, nearby: nearbyCount, library: libraryCount}),
+    [exploreCount, stationsCount, searchCount, nearbyCount, libraryCount]
   );
   const itemCountsRef = useRef<Record<Screen, number>>({
     home: homeItems.length,
@@ -394,11 +393,11 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
   const playingStationRef = useRef<Station | null>(null);
   playingStationRef.current = playingStation;
   useEffect(() => engine.onChange(current => {
-    setPlayback(current.playback);
+    setPlayback(previous => playbackUiEqual(previous, current.playback) ? previous : current.playback);
     playingStationRef.current = current.station;
-    setPlayingStation(current.station);
-    setTuningStation(current.tuningStation);
-    setNowPlaying(current.nowPlaying);
+    setPlayingStation(previous => previous === current.station ? previous : current.station);
+    setTuningStation(previous => previous === current.tuningStation ? previous : current.tuningStation);
+    setNowPlaying(previous => previous === current.nowPlaying ? previous : current.nowPlaying);
     if (playbackSession) {
       setSleepUntilState(playbackSession.status.tui?.sleepUntil ?? null);
       const previous = playbackQueueRef.current;
@@ -2225,13 +2224,14 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
   }
 
   const hasTopTabs = layout.mode === 'full';
+  const footerStationFavorite = Boolean(footerStation && favoriteKeys.has(stationKey(footerStation)));
   const globalFooter = '←/→ tabs · F7/F9 or ,/. station · t/v display · ? help · q quit';
   const playbackFooter = screen === 'now-playing' ? null : playbackFooterText({
     station: footerStation,
     playback: footerPlayback,
     metadata: nowPlaying,
     queue: playbackQueueRef.current,
-    favorite: store.isFavorite(footerStation),
+    favorite: footerStationFavorite,
     sleepLabel,
     width: frameWidth,
     spinnerFrame
@@ -2276,14 +2276,14 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
   const versionReserve = versionIndicatorWidth(installedVersion, library.updateCheck) + 2;
   const fullStatusRows = fullStatusFooterRows(screen, statusMessage, footerMessage, playbackFooter);
   const fullLegendRows = useMemo(
-    () => balancedFooterLegendRows(pageFooter, globalFooter, frameWidth, 2, versionReserve),
-    [pageFooter, globalFooter, frameWidth, versionReserve]
+    () => layout.mode === 'full' ? balancedFooterLegendRows(pageFooter, globalFooter, frameWidth, 2, versionReserve) : [],
+    [layout.mode, pageFooter, globalFooter, frameWidth, versionReserve]
   );
   const compactStatus = footerMessage ?? statusMessage ?? playbackFooter;
   const compactLegendRowCount = Math.max(1, layout.footerRows - (compactStatus ? 1 : 0));
   const compactLegendRows = useMemo(
-    () => balancedFooterLegendRows(pageFooter, compactGlobalFooter, frameWidth, compactLegendRowCount, versionReserve),
-    [pageFooter, compactGlobalFooter, frameWidth, compactLegendRowCount, versionReserve]
+    () => layout.mode === 'compact' ? balancedFooterLegendRows(pageFooter, compactGlobalFooter, frameWidth, compactLegendRowCount, versionReserve) : [],
+    [layout.mode, pageFooter, compactGlobalFooter, frameWidth, compactLegendRowCount, versionReserve]
   );
   const microLegendWidth = Math.max(1,frameWidth-versionReserve);
   const microLegend = commandMode || capturingTransportAction || footerMessage || statusMessage
@@ -2351,7 +2351,7 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
           sleepLabel={sleepLabel}
           stationContext={stationContext}
           exploreCursor={exploreCursor}
-          stationFavorite={store.isFavorite(footerStation)}
+          stationFavorite={footerStationFavorite}
           stationTime={stationApproximateTime(footerStation)}
           storePath={store.filePath}
           theme={theme}
@@ -2384,6 +2384,20 @@ export function App({store: providedStore, providers: providedProviders, alarmSe
     </DisplayContext.Provider>
     </ReceiverAnimationProvider>
   );
+}
+
+function playbackUiEqual(left: PlaybackState, right: PlaybackState): boolean {
+  return left.backend === right.backend
+    && left.state === right.state
+    && left.volume === right.volume
+    && left.muted === right.muted
+    && left.ready === right.ready
+    && left.buffering === right.buffering
+    && left.message === right.message
+    && left.stationName === right.stationName
+    && left.airPlayDeviceName === right.airPlayDeviceName
+    && left.streamUrl === right.streamUrl
+    && left.startedAt === right.startedAt;
 }
 
 function mcpRuntime() {

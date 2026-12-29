@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef, useState } from 'react';
 
 export function InstallCommand({ inline, command }: { inline?: boolean; command: string }) {

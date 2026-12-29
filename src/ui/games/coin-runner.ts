@@ -163,58 +163,71 @@ export const coinRunner: Game<State> = {
     const shift = Math.round(Math.max(0, state.camera) * wide), sky = look.tone('#5c94fc');
     // Only one row of ground shows unless there is height to spare, which leaves the room for the level above it.
     const base = g.h - (FLOOR + (g.h >= 10 * size ? 2 : 1)) * size, six = size === 3;
-    const tone = (inks: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(inks).map(([key, hex]) => [key, look.tone(hex)]));
+    const white = look.tone('#ffffff'), brickMain = look.tone('#c84c0c'), brickMortar = look.tone('#2a1408');
+    const spentMain = look.tone('#8a6a4a'), spentMortar = look.tone('#4a3a2a'), grassTop = look.tone('#38b030');
+    const deepDirt = look.tone('#a03c08'), prizeFill = look.tone('#fca044'), prizeEdge = look.tone('#c87818'), prizeDark = look.tone('#3a2408');
+    const pipeLight = look.tone('#58d850'), pipeDark = look.tone('#289020'), pipeCap = look.tone('#b8f8a8');
+    const coinLight = look.tone('#fce0a8'), coinBright = look.tone('#fce044'), poleLight = look.tone('#f8f8f8');
+    const walkerMain = look.tone('#a0522d'), walkerFlat = look.tone('#8a3a10'), walkerDark = look.tone('#1a1008'), walkerShoe = look.tone('#f0d0a0');
+    const brickPic = big ? picture(six ? BRICK_6 : BRICK_ART, {b: brickMain, k: brickMortar}) : undefined;
+    const spentPic = big ? picture(six ? BRICK_6 : BRICK_ART, {b: spentMain, k: spentMortar}) : undefined;
+    const prizePic = big ? picture(six ? PRIZE_6 : PRIZE_ART, {o: prizeEdge, y: prizeFill, k: prizeDark}) : undefined;
+    const coinPic = big ? picture(COIN_ART, {y: coinLight, o: prizeFill}) : undefined;
+    const walkerPic = big ? picture(six ? WALKER_6 : WALKER, {n: walkerMain, w: white, k: walkerDark, s: walkerShoe}) : undefined;
     if (!flat) fill(g, 0, 0, g.w, g.h, ' ', sky, sky);
     // Clouds and hills drift by more slowly than the ground.
     if (!flat) for (let n = 0; n < 40; n++) {
       const cx = Math.round(n * 23 * size + hash(n, state.seed) * 12 * size - shift * 0.4), cy = base + Math.round((1 + hash(n, 5) * 3) * size);
-      if (cx > -12 * size && cx < g.w) { fill(g, cx + size, cy, 4 * size, size, ' ', look.tone('#ffffff'), look.tone('#ffffff')); fill(g, cx, cy + size, 6 * size, Math.max(1, Math.floor(size / 2)), ' ', look.tone('#ffffff'), look.tone('#ffffff')); }
+      if (cx > -12 * size && cx < g.w) { fill(g, cx + size, cy, 4 * size, size, ' ', white, white); fill(g, cx, cy + size, 6 * size, Math.max(1, Math.floor(size / 2)), ' ', white, white); }
     }
     const first = Math.floor(shift / wide);
-    for (let tx = first; tx <= first + Math.ceil(g.w / wide); tx++) for (let ty = 0; ty < TALL; ty++) {
+    const last = first + Math.ceil(g.w / wide);
+    for (let tx = first; tx <= last; tx++) for (let ty = 0; ty < TALL; ty++) {
       const tile = tileAt(state, tx, ty), px = tx * wide - shift, py = base + ty * size;
       if (tile === AIR || py + size <= 0) continue;
       if (tile === GROUND) {
-        if (flat) fill(g, px, py, wide, size, '#', look.tone('#c84c0c'));
-        else if (ty === FLOOR) { fill(g, px, py, wide, size, ' ', look.tone('#c84c0c'), look.tone('#c84c0c')); fill(g, px, py, wide, 1, '▀', look.tone('#38b030'), look.tone('#c84c0c')); }
-        else fill(g, px, py, wide, size, ' ', look.tone('#a03c08'), look.tone('#a03c08'));
+        if (flat) fill(g, px, py, wide, size, '#', brickMain);
+        else if (ty === FLOOR) { fill(g, px, py, wide, size, ' ', brickMain, brickMain); fill(g, px, py, wide, 1, '▀', grassTop, brickMain); }
+        else fill(g, px, py, wide, size, ' ', deepDirt, deepDirt);
       } else if (tile === BRICK || tile === SPENT) {
-        if (big) paint(g, look, px, py, wide, size, picture(six ? BRICK_6 : BRICK_ART, tone(tile === BRICK ? {b: '#c84c0c', k: '#2a1408'} : {b: '#8a6a4a', k: '#4a3a2a'})), '=');
-        else if (flat) fill(g, px, py, wide, size, tile === BRICK ? '=' : '-', look.tone('#c84c0c'));
-        else fill(g, px, py, wide, size, '▄', look.tone('#2a1408'), look.tone(tile === BRICK ? '#c84c0c' : '#8a6a4a'));
+        if (big) paint(g, look, px, py, wide, size, tile === BRICK ? brickPic! : spentPic!, '=');
+        else if (flat) fill(g, px, py, wide, size, tile === BRICK ? '=' : '-', brickMain);
+        else fill(g, px, py, wide, size, '▄', brickMortar, tile === BRICK ? brickMain : spentMain);
       } else if (tile === PRIZE) {
-        if (big) paint(g, look, px, py, wide, size, picture(six ? PRIZE_6 : PRIZE_ART, tone({o: '#c87818', y: '#fca044', k: '#3a2408'})), '?');
-        else fill(g, px, py, wide, size, '?', look.tone(flat ? '#fca044' : '#3a2408'), flat ? undefined : look.tone('#fca044'), true);
+        if (big) paint(g, look, px, py, wide, size, prizePic!, '?');
+        else fill(g, px, py, wide, size, '?', flat ? prizeFill : prizeDark, flat ? undefined : prizeFill, true);
       } else if (tile === PIPE) {
         const cap = tileAt(state, tx, ty - 1) !== PIPE, leftHalf = tileAt(state, tx - 1, ty) !== PIPE;
-        if (flat) fill(g, px, py, wide, size, cap ? '=' : leftHalf ? '|:' : ':|', look.tone('#38b030'));
+        if (flat) fill(g, px, py, wide, size, cap ? '=' : leftHalf ? '|:' : ':|', grassTop);
         else {
-          fill(g, px, py, wide, size, ' ', look.tone('#38b030'), look.tone(leftHalf ? '#58d850' : '#289020'));
-          if (cap) fill(g, px, py, wide, 1, '▀', look.tone('#b8f8a8'), look.tone(leftHalf ? '#58d850' : '#289020'));
+          const body = leftHalf ? pipeLight : pipeDark;
+          fill(g, px, py, wide, size, ' ', grassTop, body);
+          if (cap) fill(g, px, py, wide, 1, '▀', pipeCap, body);
         }
       } else if (tile === COIN) {
-        if (big) paint(g, look, px, py, wide, size, picture(COIN_ART, tone({y: '#fce0a8', o: '#fca044'})), 'o', sky);
-        else g.set(px + (wide > 1 ? 1 : 0), py, look.ascii ? 'o' : '●', look.tone(flat ? '#fca044' : '#fce044'), flat ? undefined : sky, true);
+        if (big) paint(g, look, px, py, wide, size, coinPic!, 'o', sky);
+        else g.set(px + (wide > 1 ? 1 : 0), py, look.ascii ? 'o' : '●', flat ? prizeFill : coinBright, flat ? undefined : sky, true);
       } else if (tile === POLE) {
         const tip = tileAt(state, tx, ty - 1) !== POLE;
-        fill(g, px + size - 1, py, 1, size, look.ascii ? '|' : '┃', look.tone(flat ? '#b8f8a8' : '#f8f8f8'), flat ? undefined : sky, true);
-        if (tip) fill(g, px + size, py, wide, Math.max(1, size - (size > 1 ? 1 : 0)), look.ascii ? '>' : ' ', look.tone('#38b030'), flat ? undefined : look.tone('#38b030'));
+        fill(g, px + size - 1, py, 1, size, look.ascii ? '|' : '┃', flat ? pipeCap : poleLight, flat ? undefined : sky, true);
+        if (tip) fill(g, px + size, py, wide, Math.max(1, size - (size > 1 ? 1 : 0)), look.ascii ? '>' : ' ', grassTop, flat ? undefined : grassTop);
       }
     }
     for (const walker of state.walkers) {
       const px = Math.round((walker.x - 0.5) * wide) - shift, py = base + Math.round(walker.y * size);
       if (px < -wide || px >= g.w || (!walker.alive && walker.flat === 0)) continue;
-      if (!walker.alive) fill(g, px, py + size - 1, wide, 1, look.ascii ? '_' : '▄', look.tone('#a0522d'), flat ? undefined : sky);
-      else if (big) paint(g, look, px, py, wide, size, picture(six ? WALKER_6 : WALKER, tone({n: '#a0522d', w: '#ffffff', k: '#1a1008', s: '#f0d0a0'})), 'M', sky);
-      else g.write(px, py, look.ascii ? 'mm' : '▟▙', look.tone('#8a3a10'), flat ? undefined : sky);
+      if (!walker.alive) fill(g, px, py + size - 1, wide, 1, look.ascii ? '_' : '▄', walkerMain, flat ? undefined : sky);
+      else if (big) paint(g, look, px, py, wide, size, walkerPic!, 'M', sky);
+      else g.write(px, py, look.ascii ? 'mm' : '▟▙', walkerFlat, flat ? undefined : sky);
     }
     if (state.hurt % 6 < 3) {
       const px = Math.round((state.x - 0.5) * wide) - shift, py = base + Math.round(state.y * size), pose = !state.grounded ? 2 : Math.floor(state.stride * 1.6) % 2, art = (six ? [HERO_6, HERO_STEP_6, HERO_JUMP_6] : [HERO, HERO_STEP, HERO_JUMP])[pose]!;
-      if (big) paint(g, look, px, py, wide, size, picture(state.facing > 0 ? art : art.map(row => [...row].reverse().join('')), tone({r: '#e82010', s: '#fcc898', b: '#2038ec', k: '#5a3008'})), '@', sky);
+      const heroRed = look.tone('#e82010'), heroBlue = look.tone('#2038ec');
+      if (big) paint(g, look, px, py, wide, size, picture(state.facing > 0 ? art : art.map(row => [...row].reverse().join('')), {r: heroRed, s: look.tone('#fcc898'), b: heroBlue, k: look.tone('#5a3008')}), '@', sky);
       else if (flat) g.write(px, py, state.facing > 0 ? '@>' : '<@', look.tone('#ff4030'));
-      else { g.set(px, py, '▀', look.tone('#e82010'), look.tone('#2038ec'), true); g.set(px + 1, py, '▀', look.tone('#e82010'), look.tone('#2038ec'), true); }
+      else { g.set(px, py, '▀', heroRed, heroBlue, true); g.set(px + 1, py, '▀', heroRed, heroBlue, true); }
     }
-    if (state.cleared > 0) g.write(Math.max(0, Math.floor((g.w - 14) / 2)), Math.max(0, Math.floor(g.h / 3)), ' LEVEL CLEAR! ', look.tone('#ffffff'), flat ? undefined : look.tone('#2038ec'));
+    if (state.cleared > 0) g.write(Math.max(0, Math.floor((g.w - 14) / 2)), Math.max(0, Math.floor(g.h / 3)), ' LEVEL CLEAR! ', white, flat ? undefined : look.tone('#2038ec'));
   },
   status: state => ({score: state.score, over: state.over, lives: state.lives, level: state.level, note: `coins ${state.coins}`})
 };

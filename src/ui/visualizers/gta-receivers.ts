@@ -18,17 +18,19 @@ const palm = (p: Pixels, x: number, foot: number, tall: number, lean: number, t:
 };
 const sunset = (p: Pixels, t: number, c: (hex: string) => string, horizon: number): ((x: number, y: number) => string) => {
   const sunX = p.pw * 0.5, sunY = horizon - p.ph * 0.1, sunR = Math.max(3, p.ph * 0.26);
+  const skyRows = Array.from({length: horizon}, (_, y) => ramp(SKY, y / horizon));
+  const waterRows = Array.from({length: Math.max(0, p.ph - horizon)}, (_, dy) => ramp(SKY, 1 - dy / (p.ph - horizon) * 0.8));
   return (x, y) => {
     if (y >= horizon) {
       // Water: the sky's colours upside down, cut into ripples, with the sun's path down the middle.
       const path = Math.exp(-(((x - sunX) / (sunR * (0.7 + (y - horizon) * 0.25))) ** 2));
       const ripple = noise(x * 0.35 + t * 1.2, y * 2.3, 2) > 0.52 - path * 0.3;
-      return c(mix(ramp(SKY, 1 - (y - horizon) / (p.ph - horizon) * 0.8), '#1a0f3a', ripple ? 0.25 - path * 0.2 : 0.62));
+      return c(mix(waterRows[y - horizon]!, '#1a0f3a', ripple ? 0.25 - path * 0.2 : 0.62));
     }
     const d = Math.hypot(x - sunX, (y - sunY) * 1.05) / sunR;
-    if (d < 1) { const low = (y - sunY) / sunR; return low > 0.05 && fract(low * 4 - t * 0.25) < 0.16 + low * 0.25 ? c(ramp(SKY, y / horizon)) : c(mix('#fff0a0', '#ff5a8a', clamp((y - (sunY - sunR)) / (sunR * 2)))); }
+    if (d < 1) { const low = (y - sunY) / sunR; return low > 0.05 && fract(low * 4 - t * 0.25) < 0.16 + low * 0.25 ? c(skyRows[y]!) : c(mix('#fff0a0', '#ff5a8a', clamp((y - (sunY - sunR)) / (sunR * 2)))); }
     const cloud = noise(x * 0.05 + t * 0.03, y * 0.4, 7) > 0.66 && y < horizon * 0.7;
-    return c(mix(ramp(SKY, y / horizon), '#ffe9c0', (cloud ? 0.28 : 0) + 0.35 * Math.max(0, 1 - d / 2.4) ** 2));
+    return c(mix(skyRows[y]!, '#ffe9c0', (cloud ? 0.28 : 0) + 0.35 * Math.max(0, 1 - d / 2.4) ** 2));
   };
 };
 
@@ -49,15 +51,18 @@ const gtaViSunset: Builder = (pulse, width, height, theme) => {
   };
   const scene = sunset(p, t, c, Math.round(p.ph * 0.66));
   const back = (x: number, y: number): string => c(mix('#0d0620', '#1a0b33', y / p.ph + 0.15 * noise(x * 0.1, y * 0.2 + t * 0.1, 3)));
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) p.px(x, y, back(x, y));
+  const outline = c('#05020c');
   const stage = pixels(g);
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) stage.px(x, y, scene(x, y));
+  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
+    if (inside(x, y)) stage.px(x, y, scene(x, y));
+    else if (inside(x - 1, y - 1)) p.px(x, y, outline);
+    else p.px(x, y, back(x, y));
+  }
   const shadow = c('#12061f');
   for (let n = 0; n < Math.max(3, p.pw / 14); n++) palm(stage, Math.round(left + (n + 0.3 + 0.4 * hash(n, 1)) * total / Math.max(3, p.pw / 14)), Math.round(p.ph * 0.72), Math.round(p.ph * (0.36 + 0.26 * hash(n, 2))), hash(n, 3) > 0.5 ? 3 : -3, t, shadow);
   for (let bird = 0; bird < 6; bird++) { const bx = Math.round(fract(t * 0.02 + bird * 0.13) * (p.pw + 10)) - 5, by = Math.round(p.ph * 0.2 + bird * 1.4 + Math.sin(t + bird) * 1.5), up = Math.sin(t * 6 + bird) > 0 ? -1 : 0; stage.px(bx - 1, by + up, shadow); stage.px(bx, by, shadow); stage.px(bx + 1, by + up, shadow); }
   for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
     if (inside(x, y)) p.px(x, y, stage.at(x, y) ?? back(x, y));
-    else if (inside(x - 1, y - 1)) p.px(x, y, c('#05020c'));
   }
   // A slow gleam crosses the numeral.
   const gleam = fract(t * 0.12) * (p.pw + 40) - 20;

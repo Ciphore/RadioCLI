@@ -1,0 +1,274 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/VT323-Regular.woff2') format('woff2');
+}
+
+/* Shared palette for the product, receivers, and documentation. */
+:root {
+  --rc-vhs-font: 'VT323';
+  --rc-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --rc-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --rc-link: #126836;
+  --rc-bg: #ffffff;
+  --rc-panel: #fafafa;
+  --rc-panel-2: #f4f4f4;
+  --rc-line: #e6e6e6;
+  --rc-line-bright: #d4d4d4;
+  --rc-ink: #292929;
+  --rc-strong: #171717;
+  --rc-muted: #626262;
+  --rc-dim: #737373;
+  --rc-accent: #292929;
+  --rc-accent-soft: #171717;
+  --rc-accent-ink: #ffffff;
+  --rc-accent-tint: rgba(0, 0, 0, 0.04);
+  --rc-accent-tint-hover: rgba(0, 0, 0, 0.08);
+  --rc-accent-border: rgba(0, 0, 0, 0.2);
+  --rc-code-bg: #f5f5f5;
+  --rc-code-border: #e6e6e6;
+  --rc-code-ink: #353535;
+  --rc-sky: #346b82;
+  --rc-amber: #926115;
+  --rc-shadow: rgba(0, 0, 0, 0.12);
+}
+.dark {
+  --rc-link: #6ef08a;
+  --rc-bg: #07090d;
+  --rc-panel: #0b0e14;
+  --rc-panel-2: #181818;
+  --rc-line: #272727;
+  --rc-line-bright: #383838;
+  --rc-ink: #e5e5e5;
+  --rc-strong: #f5f5f5;
+  --rc-muted: #ababab;
+  --rc-dim: #929292;
+  --rc-accent: #e5e5e5;
+  --rc-accent-soft: #f5f5f5;
+  --rc-accent-ink: #080808;
+  --rc-accent-tint: rgba(255, 255, 255, 0.06);
+  --rc-accent-tint-hover: rgba(255, 255, 255, 0.1);
+  --rc-accent-border: rgba(255, 255, 255, 0.25);
+  --rc-code-bg: #121212;
+  --rc-code-border: #292929;
+  --rc-code-ink: #dedede;
+  --rc-sky: #a4c6d4;
+  --rc-amber: #dcc28f;
+  --rc-shadow: rgba(0, 0, 0, 0.5);
+}
+
+/* Map the RadioCLI palette onto Fumadocs' own tokens so the nav,
+ * sidebar, TOC, search, prose, and code blocks all inherit it.
+ * Both blocks reference the semantic tokens above, so each theme
+ * resolves to its own values. */
+:root,
+.dark {
+  --color-fd-background: var(--rc-bg);
+  --color-fd-foreground: var(--rc-ink);
+  --color-fd-muted: var(--rc-panel-2);
+  --color-fd-muted-foreground: var(--rc-muted);
+  --color-fd-popover: var(--rc-panel);
+  --color-fd-popover-foreground: var(--rc-ink);
+  --color-fd-card: var(--rc-panel);
+  --color-fd-card-foreground: var(--rc-ink);
+  --color-fd-border: var(--rc-line);
+  --color-fd-primary: var(--rc-accent);
+  --color-fd-primary-foreground: var(--rc-accent-ink);
+  --color-fd-secondary: var(--rc-panel-2);
+  --color-fd-secondary-foreground: var(--rc-ink);
+  --color-fd-accent: var(--rc-accent-tint);
+  --color-fd-accent-foreground: var(--rc-accent-soft);
+  --color-fd-ring: var(--rc-accent);
+  --color-fd-overlay: var(--rc-shadow);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0 !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+body {
+  background: var(--rc-bg);
+  color: var(--rc-ink);
+  font-family: var(--rc-sans);
+  font-kerning: normal;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Brand mark used in the top nav: wordmark + a small spectrum-analyzer
+ * glyph built from the app's own accent colors. */
+.rc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--rc-sans);
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  color: var(--rc-strong);
+}
+
+.rc-brand-wordmark { line-height: 1; }
+.rc-brand .rc-brand-spectrum { display: flex; width: 3.8em; height: 0.8em; }
+.rc-brand-spectrum > span { flex: 1; }
+
+/* ------------------------------------------------------------------ *
+ * Docs content polish
+ * ------------------------------------------------------------------ */
+
+#nd-docs-layout,
+#nd-sidebar {
+  font-family: var(--rc-sans);
+}
+
+#nd-docs-layout :is(h1, h2, h3, h4) {
+  font-family: var(--rc-sans);
+  letter-spacing: -0.01em;
+}
+
+#nd-docs-layout :where(code, pre, kbd, samp),
+#nd-sidebar :where(code, kbd, samp) {
+  font-family: var(--rc-mono);
+}
+
+.prose :where(h2):not(:where([class~='not-prose'] *)) {
+  padding-bottom: 0.3em;
+  border-bottom: 0;
+}
+
+/* Inline code reads like a terminal token. */
+.prose :where(code):not(:where([class~='not-prose'] *, pre code)) {
+  color: var(--rc-code-ink);
+  background: var(--rc-code-bg);
+  border: 1px solid var(--rc-code-border);
+  border-radius: 5px;
+  padding: 0.12em 0.38em;
+  font-weight: 500;
+}
+
+.prose :where(code):not(:where([class~='not-prose'] *, pre code))::before,
+.prose :where(code):not(:where([class~='not-prose'] *, pre code))::after {
+  content: none;
+}
+
+.prose :where(a):not(:where(h1,h2,h3,h4) a):not(:where([class~='not-prose'] *)) {
+  color: var(--rc-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rc-marketing { background: var(--rc-bg); color: var(--rc-ink); }
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 4px;
+}
+.rc-home { min-height: calc(100dvh - var(--fd-nav-height, 0px)); }
+.rc-shell { width: min(1240px, calc(100% - 4rem)); margin: 0 auto; }
+.rc-text-link { font-size: 0.88rem; font-weight: 550; text-underline-offset: 5px; }
+.rc-text-link:hover { text-decoration: underline; }
+
+.rc-demo { min-width: 0; margin: 0; }
+.rc-demo video {
+  display: block; width: 100%; height: auto; border-radius: 8px;
+  background: #070a0f;
+}
+.rc-demo { position: relative; }
+.rc-demo-toggle {
+  position: absolute; bottom: 0.65rem; right: 0.65rem; width: 36px; height: 36px;
+  display: grid; place-items: center; border-radius: 50%; background: #111c; color: #fff;
+  opacity: 0; cursor: pointer; transition: opacity 150ms ease;
+}
+.rc-demo:hover .rc-demo-toggle, .rc-demo-toggle:focus-visible { opacity: 1; }
+.rc-demo-toggle svg { width: 15px; height: 15px; fill: currentColor; }
+@media (hover: none) { .rc-demo-toggle { opacity: 0.7; } }
+.rc-home h2 {
+  color: var(--rc-strong); font-size: clamp(1.9rem, 3.5vw, 3rem);
+  line-height: 1.15; font-weight: 600; letter-spacing: -0.045em;
+}
+/* Real terminal receivers, without decorative frames. */
+.rc-receivers { padding: 4rem 0 0; scroll-margin-top: 5rem; }
+.rc-receiver-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem; }
+.rc-heading h2 { margin-bottom: 0.85rem; }
+.rc-heading p { color: var(--rc-muted); line-height: 1.7; max-width: 39rem; }
+.rc-receiver-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+.rc-receiver { display: block; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.rc-receiver-visual { display: block; width: 100%; height: auto; aspect-ratio: 2; border-radius: 8px; background: #070a0f; }
+.rc-receiver-caption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.15rem 0.5rem; margin-top: 0.65rem; }
+.rc-receiver-palette { color: var(--rc-muted); width: 12px; height: 12px; flex-shrink: 0; align-self: center; }
+.rc-receiver-number { font: 0.78rem ui-monospace, monospace; font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
+.rc-receiver-name { display: block; color: var(--rc-muted); font-family: var(--rc-sans); font-size: 0.85rem; line-height: 1.5; }
+.rc-receiver:is(:hover, :focus-visible) .rc-receiver-name { color: var(--rc-accent); }
+.rc-gallery-link { display: block; width: fit-content; margin: 1.75rem 0 2rem auto; }
+.rc-gallery-page { padding-top: 1.25rem; padding-bottom: 3rem; }
+.rc-gallery-page .rc-receivers { padding-top: 1.5rem; }
+.rc-gallery-page .rc-heading h2 { font-family: var(--rc-sans); font-size: clamp(2.25rem, 5vw, 4rem); letter-spacing: -0.055em; }
+.rc-gallery-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: 4rem; color: var(--rc-muted); font-size: 0.9rem; }
+
+@media (min-width: 768px) { .rc-receiver-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; } }
+@media (max-width: 640px) {
+  .rc-shell { width: calc(100% - 2rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+.prose :where(a):hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The search dialog already provides a focused field within its own surface. */
+[role="dialog"] input[placeholder="Search"]:focus-visible { outline: none; box-shadow: none; }
+
+.rc-snow {
+  display: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rc-snow {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--rc-ink);
+    mask-image: linear-gradient(90deg, black, #0005 35% 65%, black);
+  }
+
+  .rc-snow i {
+    position: absolute;
+    top: -6px;
+    width: 2px;
+    height: 2px;
+    background: currentColor;
+    opacity: 0.55;
+    animation: rc-fall linear infinite;
+  }
+
+  .rc-snow i:nth-child(5n) {
+    box-shadow: -2px 0, 2px 0, 0 -2px, 0 2px;
+  }
+
+  @media (max-width: 700px) {
+    .rc-snow i:nth-child(n + 23) {
+      display: none;
+    }
+  }
+}
+
+@keyframes rc-fall {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(18px, 25vh); }
+  50% { transform: translate(4px, 50vh); }
+  75% { transform: translate(24px, 75vh); }
+  100% { transform: translate(12px, calc(100vh + 12px)); }
+}

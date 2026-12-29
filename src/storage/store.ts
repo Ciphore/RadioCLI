@@ -824,11 +824,17 @@ export class JsonLibraryStore {
   private commit(nextState: LibraryState): LibraryState {
     const release = acquireStoreLock(this.filePath);
     try {
-      const latestState = this.readForCurrentSession();
-      const mergedState = mergeLibraryChanges(this.state, latestState, nextState);
+      let mergedState: LibraryState;
+      if (this.revision && !this.preferenceRepairNeeded && this.diskRevision() === this.revision) {
+        mergedState = nextState;
+      } else {
+        const latestState = this.readForCurrentSession();
+        mergedState = mergeLibraryChanges(this.state, latestState, nextState);
+      }
       mergedState.settings = settingsSchema.parse(mergedState.settings);
       this.write(mergedState);
       this.state = mergedState;
+      this.preferenceRepairNeeded = false;
       return this.cachedSnapshot();
     } finally {
       release();

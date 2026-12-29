@@ -111,21 +111,45 @@ export const rippleTank: Builder = (pulse, width, height, theme) => {
   const shades = Array.from({length: 40}, (_, i) => g.paint.ink(0.87 * (i / 39) ** 1.5));
   const drops = Array.from({length: 14}, (_, k) => {
     const born = Math.floor(t / 0.32) - k;
-    return {x: hash(born, 1) * p.pw, y: hash(born, 2) * p.ph, age: t - born * 0.32, power: 0.6 + 0.4 * hash(born, 3)};
+    const age = t - born * 0.32;
+    const front = age * 9;
+    const power = (0.6 + 0.4 * hash(born, 3)) * Math.exp(-age * 0.3);
+    return {x: hash(born, 1) * p.pw, y: hash(born, 2) * p.ph, age, front, inner: Math.max(0, front - 16), power};
   });
-  const height0 = (x: number, y: number): number => {
-    let h = 0.12 * Math.sin(x * 0.11 + y * 0.07 + t * 0.9);
-    for (const drop of drops) {
-      const r = Math.hypot(x - drop.x, y - drop.y), front = drop.age * 9;
-      const behind = front - r;
-      // Only the water the ring has reached moves, and it settles again once the ring has gone by.
-      if (behind > 0 && behind < 16) h += drop.power * Math.sin(behind * 1.15) * Math.exp(-behind * 0.2) * Math.exp(-drop.age * 0.3) / Math.sqrt(1 + r / 10);
+  const fw = p.pw + 2, fh = p.ph + 2;
+  const field = new Float64Array(fw * fh);
+  for (let fy = 0; fy < fh; fy++) {
+    const y = fy - 1;
+    const rowOff = fy * fw;
+    for (let fx = 0; fx < fw; fx++) {
+      field[rowOff + fx] = 0.12 * Math.sin((fx - 1) * 0.11 + y * 0.07 + t * 0.9);
     }
-    return h;
-  };
-  for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const slope = (height0(x + 1, y) - height0(x - 1, y)) * 0.9 + (height0(x, y + 1) - height0(x, y - 1)) * 0.7;
-    p.px(x, y, shades[Math.round(clamp(0.34 + slope * 1.15) * 39)]!);
+  }
+  for (const drop of drops) {
+    if (drop.front <= 0) continue;
+    const y0 = Math.max(-1, Math.floor(drop.y - drop.front)), y1 = Math.min(p.ph, Math.ceil(drop.y + drop.front));
+    const x0 = Math.max(-1, Math.floor(drop.x - drop.front)), x1 = Math.min(p.pw, Math.ceil(drop.x + drop.front));
+    const front2 = drop.front * drop.front, inner2 = drop.inner * drop.inner;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - drop.y, dy2 = dy * dy;
+      const rowOff = (y + 1) * fw;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - drop.x, r2 = dx * dx + dy2;
+        if (r2 >= front2 || (drop.inner > 0 && r2 <= inner2)) continue;
+        const r = Math.sqrt(r2), behind = drop.front - r;
+        if (behind > 0 && behind < 16) {
+          field[rowOff + x + 1]! += drop.power * Math.sin(behind * 1.15) * Math.exp(-behind * 0.2) / Math.sqrt(1 + r / 10);
+        }
+      }
+    }
+  }
+  for (let y = 0; y < p.ph; y++) {
+    const row = (y + 1) * fw;
+    for (let x = 0; x < p.pw; x++) {
+      const i = row + x + 1;
+      const slope = (field[i + 1]! - field[i - 1]!) * 0.9 + (field[i + fw]! - field[i - fw]!) * 0.7;
+      p.px(x, y, shades[Math.round(clamp(0.34 + slope * 1.15) * 39)]!);
+    }
   }
   for (const drop of drops) if (drop.age < 0.16) p.px(Math.floor(drop.x), Math.floor(drop.y), g.paint.accent);
   p.flush();

@@ -65,16 +65,19 @@ const celestial = (s: Stage, horizon: number, moonAt: readonly [number, number] 
 /** Drifting cloud, lit from above and shaded underneath, in whatever the hour makes of it. */
 const clouds = (s: Stage, horizon: number, cover: number, seed = 0, lit = s.tone(0x232a44, 0xffc9b4, 0xffffff, 0xffa37a), shade = s.tone(0x0c1020, 0x8f6f92, 0xb9c8dc, 0x6f4a72)): void => {
   const {r, W, t} = s;
-  const layer = (y: number) => {
-    const coarse = noiseRow(y * 0.2, 20 + seed), fine = noiseRow(y * 0.55, 21 + seed);
-    return (x: number) => coarse(x * 0.012 + t * 0.012) * 0.62 + fine(x * 0.04 + t * 0.03) * 0.38;
-  };
-  for (let y = 0; y < horizon * 0.9; y++) {
-    const mass = layer(y), shadow = layer(y + 1.3);
-    const thin = 1 - (y / (horizon * 0.9)) ** 3;
+  const maxY = horizon * 0.9, cutoff = 1 - cover;
+  const tCoarse = t * 0.012, tFine = t * 0.03;
+  for (let y = 0; y < maxY; y++) {
+    const c1 = noiseRow(y * 0.2, 20 + seed), f1 = noiseRow(y * 0.55, 21 + seed);
+    const c2 = noiseRow((y + 1.3) * 0.2, 20 + seed), f2 = noiseRow((y + 1.3) * 0.55, 21 + seed);
+    const alphaScale = 0.85 * (1 - (y / maxY) ** 3);
     for (let x = 0; x < W; x++) {
-      const n = mass(x), body = smooth((n - (1 - cover)) / 0.16);
-      if (body > 0) r.mix(x, y, blend(shade, lit, clamp(0.5 + (n - shadow(x + 2)) * 9)), body * 0.85 * thin);
+      const n = c1(x * 0.012 + tCoarse) * 0.62 + f1(x * 0.04 + tFine) * 0.38;
+      if (n <= cutoff) continue;
+      const body = smooth((n - cutoff) / 0.16);
+      const sx = x + 2;
+      const sh = c2(sx * 0.012 + tCoarse) * 0.62 + f2(sx * 0.04 + tFine) * 0.38;
+      r.mix(x, y, blend(shade, lit, clamp(0.5 + (n - sh) * 9)), body * alphaScale);
     }
   }
 };
@@ -84,23 +87,42 @@ const waters = (s: Stage, line: number, shallow: number, deep: number, lights?: 
   const {r, W, H, t, d} = s;
   const crest = s.tone(0x5a6a9a, 0xffe0d0, 0xffffff, 0xffc8a0);
   const moonX = W * (lights?.moonX ?? 0.14);
+  const hasSun = Boolean(lights && lights.sun > 0);
+  const hasMoon = d.night > 0.3;
+  const span = Math.max(1, H - line);
+  const dashCutoff = 0.78 - 0.08 * (chop - 1);
   for (let y = line; y < H; y++) {
     const wave = noiseRow(y * 3.7, 6);
-    const reach = y - line, f = reach / Math.max(1, H - line), base = blend(shallow, deep, f);
+    const sunNoise = hasSun ? noiseRow(y * 5.3, 3) : undefined;
+    const moonNoise = hasMoon ? noiseRow(y * 5.3, 4) : undefined;
+    const dir = y % 2 ? 1 : -1;
+    const reach = y - line, f = reach / span, base = blend(shallow, deep, f);
+    const srcY = line - 1 - Math.floor(reach * 1.5);
+    const amp1 = (0.6 + f * 2.4) * chop, amp2 = f * 1.6 * chop;
+    const ph1 = y * 2.3 + t * 1.6, ph2 = y * 0.9 - t * 0.8, ph3 = y * 3.1 + t;
+    const refStrength = strength * (1 - 0.55 * f);
+    const crestAlpha = 0.16 + 0.1 * f;
+    const waveShift = t * 0.3 * dir;
+    const sunInvSpan = hasSun ? 1 / (lights!.sunR * 2 * (0.9 + f * 3.5)) : 0;
+    const sunGain = hasSun ? lights!.sun * (1 - 0.6 * d.high) : 0;
+    const sunShift = t * 1.2 * dir;
+    const moonInvSpan = 1 / (3 + f * 9);
+    const moonShift = t * dir;
     for (let x = 0; x < W; x++) {
-      const sway = (Math.sin(y * 2.3 + t * 1.6 + x * 0.07) * (0.6 + f * 2.4) + Math.sin(x * 0.03 - t * 0.8 + y * 0.9) * f * 1.6) * chop;
-      const source = r.get(Math.round(x + sway), line - 1 - Math.floor(reach * 1.5));
-      let c = source < 0 ? base : blend(base, source, strength * (1 - 0.55 * f) * (0.8 + 0.2 * Math.sin(y * 3.1 + x * 0.05 + t)));
+      const sway = Math.sin(ph1 + x * 0.07) * amp1 + Math.sin(x * 0.03 + ph2) * amp2;
+      const source = r.get(Math.round(x + sway), srcY);
+      let c = source < 0 ? base : blend(base, source, refStrength * (0.8 + 0.2 * Math.sin(ph3 + x * 0.05)));
       // Wavelets: short level dashes that catch the sky.
-      const dash = wave(x * 0.045 + t * 0.3 * (y % 2 ? 1 : -1));
-      if (dash > 0.78 - 0.08 * (chop - 1)) c = blend(c, crest, 0.16 + 0.1 * f);
-      if (lights && lights.sun > 0) {
-        const road = lights.sun * (1 - 0.6 * d.high) * Math.exp(-(((x - lights.sunX) / (lights.sunR * 2 * (0.9 + f * 3.5))) ** 2));
-        if (road > 0.03 && noise(x * 0.1 + t * 1.2 * (y % 2 ? 1 : -1), y * 5.3, 3) > 0.74 - road * 0.42) c = blend(c, lights.glint, 0.2 + road * 0.5);
+      if (wave(x * 0.045 + waveShift) > dashCutoff) c = blend(c, crest, crestAlpha);
+      if (hasSun) {
+        const dx = (x - lights!.sunX) * sunInvSpan;
+        const road = sunGain * Math.exp(-(dx * dx));
+        if (road > 0.03 && sunNoise!(x * 0.1 + sunShift) > 0.74 - road * 0.42) c = blend(c, lights!.glint, 0.2 + road * 0.5);
       }
-      if (d.night > 0.3) {
-        const road = d.night * Math.exp(-(((x - moonX) / (3 + f * 9)) ** 2));
-        if (road > 0.03 && noise(x * 0.1 + t * (y % 2 ? 1 : -1), y * 5.3, 4) > 0.74 - road * 0.4) c = blend(c, 0xdfe6ff, road * 0.45);
+      if (hasMoon) {
+        const dx = (x - moonX) * moonInvSpan;
+        const road = d.night * Math.exp(-(dx * dx));
+        if (road > 0.03 && moonNoise!(x * 0.1 + moonShift) > 0.74 - road * 0.4) c = blend(c, 0xdfe6ff, road * 0.45);
       }
       r.set(x, y, c);
     }

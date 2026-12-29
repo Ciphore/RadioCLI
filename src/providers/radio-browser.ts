@@ -15,29 +15,6 @@ import {
   withExternalResponse
 } from '../platform/network.js';
 
-const stationSchema = z.object({
-  stationuuid: z.string(),
-  name: z.string().default('Untitled station'),
-  url_resolved: z.string().optional().nullable(),
-  url: z.string().optional().nullable(),
-  homepage: z.string().optional().nullable(),
-  favicon: z.string().optional().nullable(),
-  tags: z.string().optional().nullable(),
-  country: z.string().optional().nullable(),
-  countrycode: z.string().optional().nullable(),
-  state: z.string().optional().nullable(),
-  language: z.string().optional().nullable(),
-  languagecodes: z.string().optional().nullable(),
-  votes: z.number().optional().nullable(),
-  codec: z.string().optional().nullable(),
-  bitrate: z.number().optional().nullable(),
-  hls: z.union([z.number(), z.boolean()]).optional().nullable(),
-  lastcheckok: z.union([z.number(), z.boolean()]).optional().nullable(),
-  clickcount: z.number().optional().nullable(),
-  geo_lat: z.number().optional().nullable(),
-  geo_long: z.number().optional().nullable()
-});
-
 const countrySchema = z.object({
   name: z.string(),
   iso_3166_1: z.string(),
@@ -249,7 +226,7 @@ export class RadioBrowserProvider {
           state.bytes += key.length * 2;
           if (filterStations([station], state.filters).length === 0) continue;
           state.buffer.push(station);
-          state.bytes += JSON.stringify(station).length * 2;
+          state.bytes += estimateStationBytes(station);
         }
       }
       return rawCount;
@@ -276,14 +253,14 @@ export class RadioBrowserProvider {
         }
         state.initialized = true;
       }
-      if (!state.country) state.buffer.sort((left, right) => scoreStation(right, state.query, state.tokens) - scoreStation(left, state.query, state.tokens));
+      if (!state.country) sortStationsByScore(state.buffer, state.query, state.tokens);
       // Failures remain retryable on the next cursor; do not spend four full
       // network deadlines retrying an unavailable source in a single call.
       if (state.sources.some(source => source.status === 'unavailable')) break;
     }
     if (!state.buffer.length && !successfulRequests && requestError) throw requestError;
     const items = state.buffer.splice(0, limit);
-    state.bytes -= items.reduce((sum, station) => sum + JSON.stringify(station).length * 2, 0);
+    state.bytes -= items.reduce((sum, station) => sum + estimateStationBytes(station), 0);
     return {
       items,
       exhausted: state.buffer.length === 0 && state.sources.every(source => source.exhausted),
@@ -356,9 +333,9 @@ export class RadioBrowserProvider {
       throw new Error(`${this.label} search failed: ${message}`);
     }
 
-    return filterStations(dedupeStations(this.normalizeStations(rows)), options)
-      .sort((a, b) => scoreStation(b, trimmed, tokens) - scoreStation(a, trimmed, tokens))
-      .slice(offset, offset + limit);
+    const filtered = filterStations(dedupeStations(this.normalizeStations(rows)), options);
+    sortStationsByScore(filtered, trimmed, tokens);
+    return filtered.slice(offset, offset + limit);
   }
 
   async nearby(location: LocationGuess, limit = 80, options: {signal?: AbortSignal} = {}): Promise<Station[]> {
@@ -451,33 +428,50 @@ export class RadioBrowserProvider {
   }
 
   private normalizeStations(rows: unknown[]): Station[] {
-    return rows
-      .flatMap(row => {
-        const parsed = stationSchema.safeParse(row);
-        return parsed.success ? [parsed.data] : [];
-      })
-      .map(row => ({
-        id: row.stationuuid,
+    const stations: Station[] = [];
+    for (let index = 0; index < rows.length; index += 1) {
+      const raw = rows[index];
+      if (!raw || typeof raw !== 'object') continue;
+      const row = raw as Record<string, unknown>;
+      const stationuuid = row.stationuuid;
+      if (typeof stationuuid !== 'string') continue;
+      const rawName = row.name;
+      if (rawName !== undefined && typeof rawName !== 'string') continue;
+      if (
+        !isOptStr(row.url_resolved) || !isOptStr(row.url) || !isOptStr(row.homepage) ||
+        !isOptStr(row.favicon) || !isOptStr(row.tags) || !isOptStr(row.country) ||
+        !isOptStr(row.countrycode) || !isOptStr(row.state) || !isOptStr(row.language) ||
+        !isOptStr(row.languagecodes) || !isOptStr(row.codec) ||
+        !isOptNum(row.votes) || !isOptNum(row.bitrate) || !isOptNum(row.clickcount) ||
+        !isOptNum(row.geo_lat) || !isOptNum(row.geo_long) ||
+        !isOptNumOrBool(row.hls) || !isOptNumOrBool(row.lastcheckok)
+      ) {
+        continue;
+      }
+      stations.push({
+        id: stationuuid,
         provider: this.id,
-        name: cleanText(row.name) || 'Untitled station',
-        country: cleanText(row.country ?? undefined),
-        countryCode: cleanText(row.countrycode ?? undefined)?.toUpperCase(),
-        state: cleanText(row.state ?? undefined),
-        language: cleanText(row.language ?? undefined),
-        languageCodes: splitCsv(row.languagecodes ?? undefined),
-        tags: splitCsv(row.tags ?? undefined).slice(0, 8),
-        codec: cleanText(row.codec ?? undefined),
-        bitrate: row.bitrate ?? undefined,
-        homepage: safeOptionalExternalUrl(row.homepage),
-        favicon: safeOptionalExternalUrl(row.favicon),
-        streamUrl: safeOptionalMediaTarget(row.url_resolved ?? row.url),
-        votes: row.votes ?? undefined,
-        clickCount: row.clickcount ?? undefined,
-        latitude: row.geo_lat ?? undefined,
-        longitude: row.geo_long ?? undefined,
+        name: cleanText(rawName ?? 'Untitled station') || 'Untitled station',
+        country: cleanText(row.country as string | null | undefined),
+        countryCode: cleanText(row.countrycode as string | null | undefined)?.toUpperCase(),
+        state: cleanText(row.state as string | null | undefined),
+        language: cleanText(row.language as string | null | undefined),
+        languageCodes: splitCsv(row.languagecodes as string | null | undefined),
+        tags: splitCsv(row.tags as string | null | undefined).slice(0, 8),
+        codec: cleanText(row.codec as string | null | undefined),
+        bitrate: (row.bitrate as number | null | undefined) ?? undefined,
+        homepage: safeOptionalExternalUrl(row.homepage as string | null | undefined),
+        favicon: safeOptionalExternalUrl(row.favicon as string | null | undefined),
+        streamUrl: safeOptionalMediaTarget((row.url_resolved ?? row.url) as string | null | undefined),
+        votes: (row.votes as number | null | undefined) ?? undefined,
+        clickCount: (row.clickcount as number | null | undefined) ?? undefined,
+        latitude: (row.geo_lat as number | null | undefined) ?? undefined,
+        longitude: (row.geo_long as number | null | undefined) ?? undefined,
         hls: row.hls === 1 || row.hls === true,
         lastCheckedOk: row.lastcheckok === 1 || row.lastcheckok === true
-      }));
+      });
+    }
+    return stations;
   }
 
   private async geotaggedAtlas(signal?: AbortSignal): Promise<Station[]> {
@@ -546,7 +540,7 @@ export class RadioBrowserProvider {
         if (seen.has(key)) continue;
         seen.add(key);
         if (hasValidCoordinates(station)) {
-          retainedBytes += JSON.stringify(station).length * 2 + 128;
+          retainedBytes += estimateStationBytes(station) + 128;
           if (retainedBytes > geoAtlasMaxBytes) throw new Error('Radio Browser atlas exceeded the local memory budget. Use country or search discovery.');
           stations.push(station);
         }
@@ -890,15 +884,29 @@ async function nearestStations(stations: Station[], location: LocationGuess, lim
   const boundedLimit = Math.max(0, Math.floor(limit));
   if (boundedLimit === 0) return nearest;
 
+  const deg2rad = Math.PI / 180;
+  const radiusKm = 6371;
+  const lat1 = location.latitude;
+  const lon1 = location.longitude;
+  const cosLat1 = Math.cos(lat1 * deg2rad);
+  // Haversine `a` is strictly monotonic with distance on [0, pi*R]. Rejecting
+  // stations above the current K-th cutoff skips sqrt, atan2, and object
+  // cloning for >99% of the 100k-station atlas.
+  let cutoffA = Number.POSITIVE_INFINITY;
+
   for (let index = 0; index < stations.length; index += 1) {
     if (index > 0 && index % 500 === 0) await yieldToEventLoop();
     if (index % 500 === 0) signal?.throwIfAborted();
     const station = stations[index]!;
     if (!hasValidCoordinates(station)) continue;
-    const candidate: Station = {
-      ...station,
-      distanceKm: haversineKm(location.latitude, location.longitude, station.latitude, station.longitude)
-    };
+    const dLat = (station.latitude - lat1) * deg2rad;
+    const dLon = (station.longitude - lon1) * deg2rad;
+    const sinLat = Math.sin(dLat * 0.5);
+    const sinLon = Math.sin(dLon * 0.5);
+    const a = sinLat * sinLat + cosLat1 * Math.cos(station.latitude * deg2rad) * sinLon * sinLon;
+    if (a > cutoffA) continue;
+    const distanceKm = radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+    const candidate: Station = {...station, distanceKm};
     let low = 0;
     let high = nearest.length;
     while (low < high) {
@@ -909,9 +917,47 @@ async function nearestStations(stations: Station[], location: LocationGuess, lim
     if (low < boundedLimit) {
       nearest.splice(low, 0, candidate);
       if (nearest.length > boundedLimit) nearest.pop();
+      if (nearest.length === boundedLimit) {
+        // Add 0.02 km slack so ties within compareNearbyStations' 0.01 km band
+        // are always evaluated with full quality/name tie-breaking.
+        const maxKm = nearest[boundedLimit - 1]!.distanceKm! + 0.02;
+        if (maxKm < Math.PI * radiusKm) {
+          const s = Math.sin(maxKm / (2 * radiusKm));
+          cutoffA = s * s;
+        }
+      }
     }
   }
   return nearest;
+}
+
+function isOptStr(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+function isOptNum(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isOptNumOrBool(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function estimateStationBytes(station: Station): number {
+  let chars = 240 + station.id.length + station.provider.length + station.name.length;
+  if (station.country) chars += station.country.length;
+  if (station.countryCode) chars += station.countryCode.length;
+  if (station.state) chars += station.state.length;
+  if (station.language) chars += station.language.length;
+  if (station.codec) chars += station.codec.length;
+  if (station.homepage) chars += station.homepage.length;
+  if (station.favicon) chars += station.favicon.length;
+  if (station.streamUrl) chars += station.streamUrl.length;
+  for (let i = 0; i < station.tags.length; i += 1) chars += station.tags[i]!.length + 3;
+  if (station.languageCodes) {
+    for (let i = 0; i < station.languageCodes.length; i += 1) chars += station.languageCodes[i]!.length + 3;
+  }
+  return chars * 2;
 }
 
 function nearbyQualityScore(station: Station): number {
@@ -923,40 +969,33 @@ function nearbyQualityScore(station: Station): number {
   );
 }
 
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const radiusKm = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function toRad(value: number): number {
-  return (value * Math.PI) / 180;
-}
-
 function fulfilledRows(results: PromiseSettledResult<unknown[]>[]): unknown[] {
   return results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
 }
 
-function scoreStation(station: Station, query: string, tokens: string[]): number {
-  const searchable = [
-    station.name,
-    station.country,
-    station.state,
-    station.language,
-    station.tags.join(' '),
-    station.codec
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-  const loweredQuery = query.toLowerCase();
-  const tokenScore = tokens.reduce((score, token) => score + (searchable.includes(token.toLowerCase()) ? 4 : 0), 0);
+function scoreStation(station: Station, loweredQuery: string, loweredTokens: string[]): number {
+  let searchable = station.name;
+  if (station.country) searchable += ` ${station.country}`;
+  if (station.state) searchable += ` ${station.state}`;
+  if (station.language) searchable += ` ${station.language}`;
+  if (station.tags.length > 0) searchable += ` ${station.tags.join(' ')}`;
+  if (station.codec) searchable += ` ${station.codec}`;
+  searchable = searchable.toLowerCase();
+  let tokenScore = 0;
+  for (let i = 0; i < loweredTokens.length; i += 1) {
+    if (searchable.includes(loweredTokens[i]!)) tokenScore += 4;
+  }
   const exactScore = searchable.includes(loweredQuery) ? 12 : 0;
   return exactScore + tokenScore + Math.log10((station.clickCount ?? 0) + 1);
+}
+
+function sortStationsByScore(stations: Station[], query: string, tokens: string[]): void {
+  if (stations.length <= 1) return;
+  const loweredQuery = query.toLowerCase();
+  const loweredTokens = tokens.map(token => token.toLowerCase());
+  const scored = stations.map(station => ({station, score: scoreStation(station, loweredQuery, loweredTokens)}));
+  scored.sort((a, b) => b.score - a.score);
+  for (let i = 0; i < scored.length; i += 1) stations[i] = scored[i]!.station;
 }
 
 function discoverySource(source: string, params: Record<string, string>): SearchSource {

@@ -6,36 +6,38 @@
   "type": "module",
   "scripts": {
     "predev": "node ../../scripts/build-receiver-preview.mjs",
-    "dev": "next dev",
+    "dev": "vite dev",
     "prebuild": "node ../../scripts/build-receiver-preview.mjs",
-    "build": "next build",
-    "start": "next start",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs",
     "precheck": "node ../../scripts/build-receiver-preview.mjs",
-    "check": "next typegen && fumadocs-mdx && tsc --noEmit",
+    "check": "fumadocs-mdx && tsr generate && tsc --noEmit",
     "postinstall": "fumadocs-mdx"
   },
   "dependencies": {
+    "@takumi-rs/image-response": "^2.24.2",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
     "fumadocs-core": "16.9.3",
     "fumadocs-mdx": "15.0.10",
     "fumadocs-ui": "16.9.3",
     "lucide-react": "^1.17.0",
-    "next": "16.5.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-cli": "^1.168.4",
     "@types/mdx": "^2.0.13",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.4.0",
     "esbuild": "0.28.1",
-    "postcss": "^8.5.15",
-    "tailwindcss": "^4.3.0",
-    "typescript": "^6.0.3"
-  },
-  "overrides": {
-    "postcss": "$postcss"
+    "nitro": "3.0.26122300",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
   },
   "engines": {
     "node": ">=22"
